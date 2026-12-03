@@ -9,6 +9,7 @@
       "description": "Light plan for daylight and for reading QGIS drawings.",
       "tiles": "light",
       "background": "#eceae4",
+      "imported": ["#006d66", "#854c98", "#a04a19", "#245aa5", "#617426", "#b83b66", "#71562a", "#20788f", "#963e3e", "#526386", "#8a6417", "#416e47"],
       "site": { "fill": "#f8f7f3", "edge": "#9a9ca6" },
       "structure": { "fill": "#d6d8df", "edge": "#6e7280" },
       "surfaces": {
@@ -31,6 +32,7 @@
       "description": "The Nocturne plan: subdued ground so observations read first.",
       "tiles": "dark",
       "background": "#1b1d2b",
+      "imported": ["#62c4b3", "#dca2ef", "#efa871", "#90b8f6", "#c0cc78", "#f697b5", "#c7ac84", "#82c9df", "#f39890", "#a9b8e0", "#ebc563", "#93c99a"],
       "site": { "fill": "#20233a", "edge": "#2f3350" },
       "structure": { "fill": "#24273a", "edge": "#4a4e5e" },
       "surfaces": {

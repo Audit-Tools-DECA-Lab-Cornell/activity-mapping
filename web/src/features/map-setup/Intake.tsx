@@ -45,7 +45,7 @@ type Candidate = {
 	replaceProject: boolean;
 };
 
-const LIMITS = "Up to 64 files, 16 MB together and 20,000 map features. Imagery and QGIS styling are not imported.";
+const LIMITS = "Up to 64 files, 16 MB together and 20,000 map features. Simple QGIS layer colors are imported.";
 
 /**
  * Reading map files. Before a setup exists this is the whole first step: choose a QGIS project. Once a

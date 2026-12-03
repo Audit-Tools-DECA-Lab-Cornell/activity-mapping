@@ -1,6 +1,7 @@
 import type { LngLatBounds, StyleSpecification } from "@maplibre/maplibre-react-native";
 import type { FeatureCollection } from "geojson";
 import type { Coordinate } from "../domain/observation";
+import type { MapColor } from "./map-colors";
 import type { MapPalette } from "./palette";
 
 /**
@@ -97,6 +98,7 @@ export const siteTrees: FeatureCollection = {
 
 export type SiteZone = {
   readonly zoneId: string;
+  readonly mapColor?: MapColor;
   readonly geometrySha256?: string;
   readonly displayAnchor: Coordinate;
   readonly id: string;

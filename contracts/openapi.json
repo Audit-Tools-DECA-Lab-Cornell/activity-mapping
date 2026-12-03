@@ -1427,6 +1427,10 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "HexColor": {
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "type": "string"
+      },
       "HistoricalObservation": {
         "additionalProperties": false,
         "properties": {
@@ -1946,6 +1950,16 @@
         "properties": {
           "collection": {
             "$ref": "#/components/schemas/FeatureCollection"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HexColor"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "title": "Name",
@@ -3084,6 +3098,17 @@
                 "type": "null"
               }
             ]
+          },
+          "layer_colors": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HexColor"
+            },
+            "maxProperties": 64,
+            "propertyNames": {
+              "$ref": "#/components/schemas/SourceId"
+            },
+            "title": "Layer Colors",
+            "type": "object"
           },
           "outline": {
             "anyOf": [
@@ -4947,6 +4972,16 @@
       "SetupLayer": {
         "additionalProperties": false,
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HexColor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "features": {
             "items": {
               "$ref": "#/components/schemas/SetupFeature"

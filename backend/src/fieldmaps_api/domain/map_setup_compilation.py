@@ -1,11 +1,13 @@
 """Compile reviewed setup geometry into the unchanged published-package contract."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from uuid import UUID
 
 from pydantic import TypeAdapter, ValidationError
 
 from fieldmaps_api.domain.geojson import Feature, FeatureCollection, Geometry
+from fieldmaps_api.domain.map_colors import MapColor
 from fieldmaps_api.domain.packages import PreparationCheck, ProjectFile
 from fieldmaps_api.errors import ValidationFailedError
 from fieldmaps_api.map_setup_schemas import MapSetupReplace, SetupIssue, SetupLayer, SetupRole
@@ -14,7 +16,13 @@ from fieldmaps_api.zone_import_schemas import PackageRequest, ZoneIdentityMappin
 
 GEOMETRY: TypeAdapter[Geometry] = TypeAdapter(Geometry)
 CHECK_DETAIL_LIMIT = 2000
-type ReviewedFeatures = list[tuple[str, Feature, SetupRole]]
+type ReviewedFeatures = list[tuple[str, Feature, SetupRole, MapColor, UUID | None]]
+
+
+@dataclass(frozen=True, slots=True)
+class CompiledSetup:
+    package: PackageRequest
+    zone_colors: dict[UUID, MapColor]
 
 
 def validate_map(
@@ -27,13 +35,15 @@ def validate_map(
         raise ValidationFailedError(message)
     validate_zone_names(content)
     source = {
-        (layer.source_id, item.feature_key): (layer.name, item.feature)
-        for layer in layers
+        (layer.source_id, item.feature_key): (
+            layer.name,
+            item.feature,
+            content.layer_colors.get(layer.source_id, layer.color) or index,
+        )
+        for index, layer in enumerate(layers)
         for item in layer.features
     }
-    assigned: dict[tuple[str, str], SetupRole] = {
-        (item.source_id, item.feature_key): item.role for item in content.assignments
-    }
+    assigned = {(item.source_id, item.feature_key): item for item in content.assignments}
     if len(assigned) != len(content.assignments) or set(assigned) != set(source):
         message = "Review every imported feature before saving the map."
         raise ValidationFailedError(message)
@@ -49,14 +59,15 @@ def validate_map(
         "zones": {"Polygon", "MultiPolygon"},
     }
     reviewed: ReviewedFeatures = []
-    for key, (layer_name, feature) in source.items():
-        role = assigned[key]
+    for key, (layer_name, feature, color) in source.items():
+        assignment = assigned[key]
+        role = assignment.role
         if role == "leave_out":
             continue
         if feature.geometry.type not in allowed[role]:
             message = "Choose a role compatible with the imported feature's geometry."
             raise ValidationFailedError(message)
-        reviewed.append((layer_name, feature, role))
+        reviewed.append((layer_name, feature, role, color, assignment.zone_id))
     return reviewed
 
 
@@ -68,25 +79,27 @@ def compile_package(  # noqa: PLR0913, PLR0917 - canonical package context and r
     layers: list[SetupLayer],
     issues: list[SetupIssue],
     project: ProjectFile | None,
-) -> PackageRequest:
+) -> CompiledSetup:
     reviewed = validate_map(content, layers, issues)
     if content.outline is None or content.form_version is None:
         message = "Choose a published observation form before publishing for observers."
         raise ValidationFailedError(message)
+    outline_color = next((color for _, _, role, color, _ in reviewed if role == "outline"), None)
+    zone_colors = {zone_id: color for _, _, _, color, zone_id in reviewed if zone_id is not None}
     ground = [
         Feature(
             type="Feature",
             geometry=GEOMETRY.validate_python(content.outline.model_dump()),
-            properties={"kind": "site"},
+            properties={"kind": "site", "map_color": outline_color},
         )
     ]
     paths: list[Feature] = []
     trees: list[Feature] = []
     references = {"ground": ground, "paths": paths, "trees": trees}
-    for layer_name, feature, role in reviewed:
+    for layer_name, feature, role, color, _ in reviewed:
         if role in references:
             references[role].append(
-                reference_feature(feature, role, layer_name if project else None)
+                reference_feature(feature, role, layer_name if project else None, color)
             )
     zone_features = [
         Feature(
@@ -112,7 +125,7 @@ def compile_package(  # noqa: PLR0913, PLR0917 - canonical package context and r
         body["trees"] = FeatureCollection(type="FeatureCollection", features=trees).model_dump(
             mode="json"
         )
-    return PackageRequest.model_validate(
+    package = PackageRequest.model_validate(
         {
             "site_id": site,
             "request_id": request,
@@ -133,10 +146,14 @@ def compile_package(  # noqa: PLR0913, PLR0917 - canonical package context and r
             "change_note": content.change_note,
         }
     )
+    return CompiledSetup(package, zone_colors)
 
 
-def reference_feature(feature: Feature, role: SetupRole, layer_name: str | None) -> Feature:
+def reference_feature(
+    feature: Feature, role: SetupRole, layer_name: str | None, color: MapColor
+) -> Feature:
     properties = dict(feature.properties)
+    properties["map_color"] = color
     if layer_name is not None:
         properties.setdefault("qgis_layer", layer_name)
     if role == "ground" and (feature.text("kind") or "").casefold() == "site":

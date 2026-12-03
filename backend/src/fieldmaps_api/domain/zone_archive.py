@@ -4,10 +4,12 @@ import zipfile
 from hashlib import sha256
 from io import BytesIO
 from typing import Final, assert_never
+from uuid import UUID
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from fieldmaps_api.domain.geojson import OUTSIDE_WGS84, FeatureCollection, Geometry, positions
+from fieldmaps_api.domain.map_colors import MapColor
 from fieldmaps_api.domain.packages import (
     LAYER_ORDER,
     MAX_ARCHIVE_BYTES,
@@ -136,9 +138,10 @@ def _bounds(points: tuple[Position, ...]) -> tuple[float, float, float, float]:
     )
 
 
-def _manifest_zones(manifest: ZonePackageManifest, payload: bytes) -> tuple[PackageZone, ...]:
+def _manifest_zones(
+    manifest: ZonePackageManifest, collection: ArchiveCollection
+) -> tuple[PackageZone, ...]:
     message = "The retained zone layer does not match its manifest"
-    collection = ArchiveCollection.model_validate_json(payload)
     if len(collection.features) != len(manifest.zones):
         raise PackageError(message)
     zones: list[PackageZone] = []
@@ -153,9 +156,7 @@ def _manifest_zones(manifest: ZonePackageManifest, payload: bytes) -> tuple[Pack
         if isinstance(geometry, GroundMultiPolygon):
             shape = geometry
         else:
-            shape = GroundMultiPolygon(
-                type="MultiPolygon", coordinates=(geometry.coordinates,)
-            )
+            shape = GroundMultiPolygon(type="MultiPolygon", coordinates=(geometry.coordinates,))
         try:
             anchor_position = _POSITION.validate_python(anchor)
         except ValidationError as error:
@@ -219,7 +220,8 @@ def extract_base_archive(archive: bytes, expected_sha256: str | None = None) -> 
         raise PackageError(message) from error
     try:
         ground = _ground(ground_payload)
-        zones = _manifest_zones(manifest, zone_payload)
+        zone_layer = ArchiveCollection.model_validate_json(zone_payload)
+        zones = _manifest_zones(manifest, zone_layer)
     except ValidationError as error:
         message = "The retained package contains an invalid geometry or zone snapshot"
         raise PackageError(message) from error
@@ -229,6 +231,7 @@ def extract_base_archive(archive: bytes, expected_sha256: str | None = None) -> 
         zones=zones,
         site_code=manifest.site_code,
         source_project=None,
+        zone_colors=zone_layer.map_colors,
         checks=(
             PreparationCheck(
                 step="layer-sources", state="passed", detail="Retained layers verified"
@@ -261,6 +264,7 @@ def prepare_import_base(
     forms: PackageForms,
     *,
     layer_check: PreparationCheck | None = None,
+    zone_colors: dict[UUID, MapColor] | None = None,
 ) -> BaseArchive:
     if not {"ground", "zones"} <= submission.layers.keys():
         message = "A package needs a ground and a zones layer"
@@ -304,4 +308,5 @@ def prepare_import_base(
         site_code=site_code,
         source_project=project,
         checks=tuple(checks),
+        zone_colors=zone_colors or {},
     )

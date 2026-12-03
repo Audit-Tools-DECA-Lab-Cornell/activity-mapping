@@ -29,6 +29,7 @@ import {
   zoneFeature,
   zoneSpotlight,
 } from "../../maps/geometry";
+import { mapColorPaint, resolveMapColor, zoneColorProperties } from "../../maps/map-colors";
 import {
   accuracyCircle,
   accuracyLabel,
@@ -142,6 +143,7 @@ const FILTERS: readonly { value: ObservationFilter; label: string }[] = [
 /** A package layer as MapLibre layers. Returned as an array so the source can hand each its id. */
 function packageLayers(paint: LayerPaint, visible: boolean, id: string): readonly ReactElement[] {
   const layout = { visibility: visible ? ("visible" as const) : ("none" as const) };
+  const color = paint.featureColors ? mapColorPaint(paint.featureColors, paint.color) : paint.color;
   if (paint.type === "line")
     return [
       <Layer
@@ -149,7 +151,7 @@ function packageLayers(paint: LayerPaint, visible: boolean, id: string): readonl
         id={`${id}-line`}
         type="line"
         layout={{ ...layout, "line-cap": "round", "line-join": "round" }}
-        paint={{ "line-color": paint.color, "line-width": paint.width }}
+        paint={{ "line-color": color, "line-width": paint.width }}
       />,
     ];
   if (paint.type === "circle")
@@ -159,7 +161,7 @@ function packageLayers(paint: LayerPaint, visible: boolean, id: string): readonl
         id={`${id}-circle`}
         type="circle"
         layout={layout}
-        paint={{ "circle-color": paint.color, "circle-radius": paint.radius }}
+        paint={{ "circle-color": color, "circle-radius": paint.radius }}
       />,
     ];
   return [
@@ -168,7 +170,7 @@ function packageLayers(paint: LayerPaint, visible: boolean, id: string): readonl
       id={`${id}-fill`}
       type="fill"
       layout={layout}
-      paint={{ "fill-color": paint.color }}
+      paint={{ "fill-color": color }}
     />,
     <Layer
       key={`${id}-outline`}
@@ -176,7 +178,9 @@ function packageLayers(paint: LayerPaint, visible: boolean, id: string): readonl
       type="line"
       layout={layout}
       paint={{
-        "line-color": paint.outline,
+        "line-color": paint.featureColors
+          ? mapColorPaint(paint.featureColors, paint.outline)
+          : paint.outline,
         "line-width": 1.5,
         ...(paint.dashed ? { "line-dasharray": [3, 2] } : {}),
       }}
@@ -451,7 +455,16 @@ export function CollectMap({
   const visible = (layer: PackageLayer) => !hidden.includes(layer.id);
 
   const zoneShapes: FeatureCollection = useMemo(
-    () => ({ type: "FeatureCollection", features: sitePackage.zones.map(zoneFeature) }),
+    () => ({
+      type: "FeatureCollection",
+      features: sitePackage.zones.map((zone) => {
+        const feature = zoneFeature(zone);
+        return {
+          ...feature,
+          properties: { ...feature.properties, ...zoneColorProperties(zone.mapColor) },
+        };
+      }),
+    }),
     [sitePackage.zones],
   );
   const focusShape = useMemo(() => zoneFeature(zone), [zone]);
@@ -637,13 +650,19 @@ export function CollectMap({
           <Layer
             id="collect-zones-fill"
             type="fill"
-            paint={{ "fill-color": hexWithAlpha(palette.zone.fill, palette.zone.fillOpacity) }}
+            paint={{
+              "fill-color": mapColorPaint(
+                base,
+                hexWithAlpha(palette.zone.fill, palette.zone.fillOpacity),
+                true,
+              ),
+            }}
           />
           <Layer
             id="collect-zones-edge"
             type="line"
             paint={{
-              "line-color": palette.zone.edge,
+              "line-color": mapColorPaint(base, palette.zone.edge),
               "line-width": 1.5,
               "line-dasharray": [3, 2],
             }}
@@ -686,7 +705,10 @@ export function CollectMap({
           <Layer
             id="collect-focus-edge"
             type="line"
-            paint={{ "line-color": palette.zone.edge, "line-width": 2.5 }}
+            paint={{
+              "line-color": resolveMapColor(zone.mapColor, palette) ?? palette.zone.edge,
+              "line-width": 2.5,
+            }}
           />
         </GeoJSONSource>
         {aiming ? (

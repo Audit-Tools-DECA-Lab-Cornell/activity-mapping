@@ -22,6 +22,7 @@ from fieldmaps_api.domain.zone_package_schemas import (
     ManifestZone,
     PackageIdentity,
     PreparedZonePackage,
+    ZoneArchiveLayer,
     ZoneLayer,
     ZoneLayerFeature,
     ZoneLayerProperties,
@@ -127,16 +128,23 @@ def prepare_zone_package(
                 ),
             )
             for zone in zones
-        )
+        ),
     )
     zone_layer_bytes = zone_layer.model_dump_json().encode()
     layer_map = {layer.name: layer for layer in base.layers}
-    payloads = {
-        name: layer.payload
-        for name, layer in layer_map.items()
-        if name != "zones"
-    }
-    payloads["zones"] = zone_layer_bytes
+    payloads = {name: layer.payload for name, layer in layer_map.items() if name != "zones"}
+    payloads["zones"] = (
+        ZoneArchiveLayer(
+            features=zone_layer.features,
+            map_colors={
+                zone.zone_id: base.zone_colors[zone.zone_id]
+                for zone in zones
+                if zone.zone_id in base.zone_colors
+            },
+        )
+        .model_dump_json()
+        .encode()
+    )
     for name in LAYER_ORDER:
         payloads.setdefault(name, _empty_layer(name).payload)
     manifest = ZonePackageManifest(

@@ -22,6 +22,7 @@ from xml.etree import ElementTree  # noqa: ICN001
 MAX_MEMBERS: Final = 64
 MAX_UNCOMPRESSED_BYTES: Final = 64 * 1024 * 1024
 MAX_DOCUMENT_BYTES: Final = 32 * 1024 * 1024
+MAX_COLOR_CHANNEL: Final = 255
 
 
 class ProjectFileError(ValueError):
@@ -126,6 +127,45 @@ def layer_provider(layer: ElementTree.Element) -> str:
 
 def layer_kind(layer: ElementTree.Element) -> str:
     return (layer.get("type") or "").lower()
+
+
+def layer_color(layer: ElementTree.Element) -> str | None:
+    renderer = layer.find("renderer-v2")
+    if renderer is None or renderer.get("type") != "singleSymbol":
+        return None
+    for symbol in renderer.findall("symbols/symbol/layer"):
+        if symbol.get("enabled") == "0":
+            continue
+        options = {
+            **{item.get("k"): item.get("v") for item in symbol.findall("prop")},
+            **{item.get("name"): item.get("value") for item in symbol.findall("Option/Option")},
+        }
+        match symbol.get("class"):
+            case "SimpleLine":
+                color = _visible_color(options.get("line_color"), options.get("line_style"))
+            case "SimpleFill" | "SimpleMarker":
+                color = _visible_color(
+                    options.get("color"), options.get("style")
+                ) or _visible_color(options.get("outline_color"), options.get("outline_style"))
+            case _:
+                continue
+        if color is not None:
+            return color
+    return None
+
+
+def _visible_color(value: str | None, style: str | None) -> str | None:
+    if value is None or style == "no":
+        return None
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        return value.lower()
+    match = re.match(r"^(\d{1,3}),(\d{1,3}),(\d{1,3}),(\d{1,3})(?:,|$)", value, re.ASCII)
+    if match is None:
+        return None
+    red, green, blue, alpha = (int(channel) for channel in match.groups())
+    if alpha == 0 or max(red, green, blue, alpha) > MAX_COLOR_CHANNEL:
+        return None
+    return f"#{red:02x}{green:02x}{blue:02x}"
 
 
 def datasource_host(layer: ElementTree.Element) -> str | None:

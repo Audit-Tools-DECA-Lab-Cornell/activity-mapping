@@ -11,12 +11,15 @@ import { EMPTY_SITE, FRESH, signInToZones, ZONE_MANIFEST, zoneApi, type ZoneCall
 test.skip(!ZONE_MANIFEST, "Needs local synthetic zone project");
 
 /** Builds a QGIS project archive from named GeoJSON feature collections. */
-function projectArchive(layers: Record<string, unknown>): Buffer {
+function projectArchive(layers: Record<string, unknown>, colors: Record<string, string> = {}): Buffer {
 	const projectLayers = Object.keys(layers)
-		.map(
-			name =>
-				`<maplayer type="vector"><id>${name}</id><layername>${name}</layername><provider>ogr</provider><datasource>${name}.geojson</datasource></maplayer>`
-		)
+		.map(name => {
+			const color = colors[name];
+			const style = color
+				? `<renderer-v2 type="singleSymbol"><symbols><symbol type="fill"><layer class="SimpleFill"><prop k="color" v="${color}"/></layer></symbol></symbols></renderer-v2>`
+				: "";
+			return `<maplayer type="vector"><id>${name}</id><layername>${name}</layername><provider>ogr</provider><datasource>${name}.geojson</datasource>${style}</maplayer>`;
+		})
 		.join("");
 	const files: Record<string, Uint8Array> = {
 		"map.qgs": strToU8(`<qgis><projectlayers>${projectLayers}</projectlayers></qgis>`)
@@ -39,38 +42,41 @@ function referenceProjectArchive(): Buffer {
 
 /** Complete first-map package: outline, one zone, and one tree reference. */
 function completeProjectArchive(): Buffer {
-	return projectArchive({
-		ground: {
-			type: "FeatureCollection",
-			features: [
-				{
-					type: "Feature",
-					properties: { kind: "site" },
-					geometry: { type: "Polygon", coordinates: [FRESH.site] }
-				}
-			]
+	return projectArchive(
+		{
+			ground: {
+				type: "FeatureCollection",
+				features: [
+					{
+						type: "Feature",
+						properties: { kind: "site" },
+						geometry: { type: "Polygon", coordinates: [FRESH.site] }
+					}
+				]
+			},
+			zones: {
+				type: "FeatureCollection",
+				features: [
+					{
+						type: "Feature",
+						properties: { id: "A", label: "Lawn" },
+						geometry: { type: "Polygon", coordinates: [FRESH.a] }
+					}
+				]
+			},
+			trees: {
+				type: "FeatureCollection",
+				features: [
+					{
+						type: "Feature",
+						properties: { label: "Tree" },
+						geometry: { type: "Point", coordinates: FRESH.a[0] }
+					}
+				]
+			}
 		},
-		zones: {
-			type: "FeatureCollection",
-			features: [
-				{
-					type: "Feature",
-					properties: { id: "A", label: "Lawn" },
-					geometry: { type: "Polygon", coordinates: [FRESH.a] }
-				}
-			]
-		},
-		trees: {
-			type: "FeatureCollection",
-			features: [
-				{
-					type: "Feature",
-					properties: { label: "Tree" },
-					geometry: { type: "Point", coordinates: FRESH.a[0] }
-				}
-			]
-		}
-	});
+		{ ground: "111,52,176,255" }
+	);
 }
 
 /** Outline-only package used when zones must be drawn in the app. */
@@ -383,7 +389,7 @@ test("first map keeps an incomplete draft and draws its missing boundaries", asy
 	await page.screenshot({ path: info.outputPath("first-map-published.png"), fullPage: true });
 });
 
-test("a complete imported map publishes without redrawing outline or zones", async ({ page }) => {
+test("a complete imported map publishes its QGIS and custom layer colors", async ({ page }) => {
 	test.setTimeout(180000);
 	const fixture = zoneFixture();
 	const call = await zoneApi("manager");
@@ -399,6 +405,16 @@ test("a complete imported map publishes without redrawing outline or zones", asy
 		buffer: completeProjectArchive()
 	});
 	await awaitLayerReview(page);
+	const groundColor = page.getByLabel("Color for ground", { exact: true });
+	const zoneColor = page.getByLabel("Color for zones", { exact: true });
+	const treeColor = page.getByLabel("Color for trees", { exact: true });
+	await expect(groundColor).toHaveValue("#6f34b0");
+	expect(await zoneColor.inputValue()).not.toEqual(await treeColor.inputValue());
+	await treeColor.fill("#00765e");
+	await expect(page.locator('svg circle[fill="#00765e"]').first()).toBeAttached();
+	await expect(page.getByText("Draft saved. Observers cannot use it yet.", { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(treeColor).toHaveValue("#00765e");
 	await page.getByLabel("ground · feature 1", { exact: true }).selectOption("outline");
 	await page.getByLabel("zones · feature 1", { exact: true }).selectOption("zones");
 	await page.getByLabel("trees · feature 1", { exact: true }).selectOption("trees");
@@ -416,6 +432,9 @@ test("a complete imported map publishes without redrawing outline or zones", asy
 		`/v1/projects/${fixture.projectId}/packages?site_id=${site.site_id}`
 	);
 	expect(history.packages.map(item => item.package_version)).toEqual([1]);
+	await page.goto(`${fixture.path}/sites/${site.code}`);
+	await expect(page.locator('svg path[stroke="#6f34b0"]').first()).toBeAttached();
+	await expect(page.locator('svg circle[fill="#00765e"]').first()).toBeAttached();
 });
 
 test("removing an adopted zone saves its source as left out and resumes without it", async ({ page }) => {

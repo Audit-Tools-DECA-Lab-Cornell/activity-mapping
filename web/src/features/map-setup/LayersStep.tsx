@@ -21,6 +21,7 @@ import {
 	undecidedIn
 } from "./feature-names";
 import { FeatureOverlay, type OverlayShape, overlayShape } from "./FeatureOverlay";
+import { LayerColorField } from "./LayerColorField";
 import { allowedRoles, sourceDisposition } from "./model";
 import { setupPlan } from "./plan";
 import { type Content, type Role, role as roleSchema, type Setup, type SourceLayer } from "./schema";
@@ -370,7 +371,7 @@ export function LayersStep({ setup, content, siteName, onChange, onPending, disa
 								</IslandSection>
 							);
 						})}
-						{setup.layers.map(layer => {
+						{setup.layers.map((layer, index) => {
 							const many = layer.features.length > 1;
 							const left = undecidedIn(layer, content.assignments);
 							const shared = sharedRole(layer, content.assignments);
@@ -439,6 +440,19 @@ export function LayersStep({ setup, content, siteName, onChange, onPending, disa
 											</Select>
 										)}
 									</div>
+									<LayerColorField
+										name={layer.name}
+										index={index}
+										imported={layer.color ?? undefined}
+										override={content.layer_colors[layer.source_id]}
+										disabled={busy}
+										onChange={color => {
+											const colors = { ...latest.current.layer_colors };
+											if (color === undefined) delete colors[layer.source_id];
+											else colors[layer.source_id] = color;
+											onChange({ ...latest.current, layer_colors: colors });
+										}}
+									/>
 									{refusal?.source === layer.source_id && (
 										<Note tone="attention" live="assertive">
 											{refusal.message}

@@ -1648,6 +1648,7 @@ export interface components {
              */
             status: "running";
         };
+        HexColor: string;
         /** HistoricalObservation */
         HistoricalObservation: {
             /** Answers */
@@ -1871,6 +1872,7 @@ export interface components {
         /** ImportedLayer */
         ImportedLayer: {
             collection: components["schemas"]["FeatureCollection"];
+            color?: components["schemas"]["HexColor"] | null;
             /** Name */
             name: string;
             /**
@@ -2266,6 +2268,10 @@ export interface components {
             /** Import Generation */
             import_generation: number;
             inventory_form_version?: components["schemas"]["FormCode"] | null;
+            /** Layer Colors */
+            layer_colors?: {
+                [key: string]: components["schemas"]["HexColor"];
+            };
             outline?: components["schemas"]["ZoneGeometry"] | null;
             /**
              * Zones
@@ -2983,6 +2989,7 @@ export interface components {
         };
         /** SetupLayer */
         SetupLayer: {
+            color?: components["schemas"]["HexColor"] | null;
             /** Features */
             features: components["schemas"]["SetupFeature"][];
             /** Name */

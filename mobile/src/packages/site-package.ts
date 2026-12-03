@@ -3,6 +3,7 @@ import type { FeatureCollection } from "geojson";
 import type { Coordinate } from "../domain/observation";
 import type { PackageIdentity } from "../domain/package-binding";
 import type { FormDefinition } from "../forms/definition";
+import type { MapPaletteKey } from "../maps/palette";
 import type { SiteZone } from "../maps/sample-site";
 
 /**
@@ -13,7 +14,7 @@ import type { SiteZone } from "../maps/sample-site";
 
 export type PackageAvailability = "on-device" | "not-downloaded" | "archived";
 
-export type LayerPaint =
+export type LayerPaint = (
   | { readonly type: "line"; readonly color: string; readonly width: number }
   | {
       readonly type: "fill";
@@ -21,7 +22,8 @@ export type LayerPaint =
       readonly outline: string;
       readonly dashed: boolean;
     }
-  | { readonly type: "circle"; readonly color: string; readonly radius: number };
+  | { readonly type: "circle"; readonly color: string; readonly radius: number }
+) & { readonly featureColors?: MapPaletteKey };
 
 /** An overlay the observer can switch off, drawn above the base and below the observations. */
 export type PackageLayer = {

@@ -1,9 +1,11 @@
 from dataclasses import dataclass
+from operator import not_
 from typing import Annotated, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue
 
+from fieldmaps_api.domain.map_colors import MapColor
 from fieldmaps_api.domain.packages import LayerName, PreparationCheck, SourceProject
 from fieldmaps_api.zone_geometry_schemas import Position, closed_ring
 from fieldmaps_api.zone_response_schemas import PackageForms
@@ -52,6 +54,9 @@ class ArchiveCollection(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
     type: Literal["FeatureCollection"]
     features: tuple[ArchiveFeature, ...]
+    map_colors: Annotated[dict[UUID, MapColor], Field(max_length=250)] = Field(
+        default_factory=dict, exclude_if=not_
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +75,7 @@ class BaseArchive:
     site_code: str
     source_project: SourceProject | None
     checks: tuple[PreparationCheck, ...]
+    zone_colors: dict[UUID, MapColor]
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +117,12 @@ class ZoneLayer(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
     type: Literal["FeatureCollection"] = "FeatureCollection"
     features: tuple[ZoneLayerFeature, ...]
+
+
+class ZoneArchiveLayer(ZoneLayer):
+    map_colors: Annotated[dict[UUID, MapColor], Field(max_length=250)] = Field(
+        default_factory=dict, exclude_if=not_
+    )
 
 
 @dataclass(frozen=True, slots=True)

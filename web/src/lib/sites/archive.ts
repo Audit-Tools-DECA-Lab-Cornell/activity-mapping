@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { z } from "zod";
 
+import { mapColorOf } from "../map-colors";
 import {
 	fitFrame,
 	parseSite,
@@ -71,9 +72,13 @@ const featureCollectionSchema = z.object({
 	)
 });
 
+const zoneCollectionSchema = featureCollectionSchema.extend({
+	map_colors: z.record(uuid, z.unknown()).optional()
+});
+
 const layersSchema = z.object({
 	ground: featureCollectionSchema,
-	zones: featureCollectionSchema,
+	zones: zoneCollectionSchema,
 	paths: featureCollectionSchema.optional(),
 	trees: featureCollectionSchema.optional()
 });
@@ -259,6 +264,7 @@ function backgroundFeatures(layers: CollectionLayers): SiteFeature[] {
 					{
 						kind,
 						id: partId(`ground-${index + 1}`, n),
+						map_color: mapColorOf(properties.map_color),
 						...(label ? { name: label } : {}),
 						...(sourceKind ? { source_kind: sourceKind } : {})
 					},
@@ -274,12 +280,22 @@ function backgroundFeatures(layers: CollectionLayers): SiteFeature[] {
 		lineParts(feature.geometry).forEach((points, n) =>
 			features.push({
 				type: "Feature",
-				properties: { kind: "path", id: partId(`paths-${index + 1}`, n), ...(width ? { width_m: width } : {}) },
+				properties: {
+					kind: "path",
+					id: partId(`paths-${index + 1}`, n),
+					map_color: mapColorOf(properties.map_color),
+					...(width ? { width_m: width } : {})
+				},
 				geometry: { type: "LineString", coordinates: points }
 			})
 		);
 		polygonParts(feature.geometry).forEach((part, n) =>
-			features.push(polygonFeature({ kind: "path", id: partId(`paths-${index + 1}`, n) }, part))
+			features.push(
+				polygonFeature(
+					{ kind: "path", id: partId(`paths-${index + 1}`, n), map_color: mapColorOf(properties.map_color) },
+					part
+				)
+			)
 		);
 	});
 
@@ -292,13 +308,19 @@ function backgroundFeatures(layers: CollectionLayers): SiteFeature[] {
 				properties: {
 					kind: "tree",
 					id: partId(`trees-${index + 1}`, n),
+					map_color: mapColorOf(properties.map_color),
 					...(radius ? { radius_m: radius } : {})
 				},
 				geometry: { type: "Point", coordinates: point }
 			})
 		);
 		polygonParts(feature.geometry).forEach((part, n) =>
-			features.push(polygonFeature({ kind: "tree", id: partId(`trees-${index + 1}`, n) }, part))
+			features.push(
+				polygonFeature(
+					{ kind: "tree", id: partId(`trees-${index + 1}`, n), map_color: mapColorOf(properties.map_color) },
+					part
+				)
+			)
 		);
 	});
 
@@ -312,7 +334,7 @@ const sameNumber = (a: unknown, b: number) => typeof a === "number" && Object.is
  * zones layer agreeing on identity, code, label, anchor and digest, and each shape the canonical
  * MultiPolygon exactly as written. Anything else refuses the package rather than drawing a guess.
  */
-function packageZones(manifest: PackageManifest, layer: LayerData): SiteFeature[] {
+function packageZones(manifest: PackageManifest, layer: PackageLayers["zones"]): SiteFeature[] {
 	const mismatch = () => new PackageArchiveError("The map package's zones do not match its manifest.");
 	if (layer.features.length !== manifest.zones.length) throw mismatch();
 	const byId = new Map<string, LayerData["features"][number]>();
@@ -347,6 +369,7 @@ function packageZones(manifest: PackageManifest, layer: LayerData): SiteFeature[
 				zone_id: zone.zone_id,
 				code: zone.zone_code,
 				name: zone.label,
+				map_color: mapColorOf(layer.map_colors?.[zone.zone_id]),
 				display_anchor: zone.display_anchor,
 				geometry_sha256: zone.geometry_sha256
 			},
@@ -401,7 +424,13 @@ function sourceZones(layer: LayerInput | undefined): SiteFeature[] {
 		return [
 			{
 				type: "Feature",
-				properties: { kind: "zone", id, code: id, name: nonEmpty(feature.properties?.label) ?? id },
+				properties: {
+					kind: "zone",
+					id,
+					code: id,
+					name: nonEmpty(feature.properties?.label) ?? id,
+					map_color: mapColorOf(feature.properties?.map_color)
+				},
 				geometry: read.geometry
 			} as SiteFeature
 		];

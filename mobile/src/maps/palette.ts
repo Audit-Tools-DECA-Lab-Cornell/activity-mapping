@@ -21,6 +21,7 @@ const paletteSchema = z.strictObject({
   description: z.string().min(1),
   tiles: z.enum(["light", "dark"]),
   background: hexColor,
+  imported: z.array(hexColor).min(1),
   site: fillEdge,
   structure: fillEdge,
   surfaces: z.strictObject({

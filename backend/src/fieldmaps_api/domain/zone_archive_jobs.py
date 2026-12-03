@@ -1,7 +1,9 @@
 from typing import Annotated, ClassVar, Final, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
+from fieldmaps_api.domain.map_colors import MapColor
 from fieldmaps_api.domain.packages import OnlineBasemap, PreparationCheck
 from fieldmaps_api.domain.zone_package_schemas import PackageIdentity
 from fieldmaps_api.zone_import_schemas import PackageRequest
@@ -26,6 +28,9 @@ class ImportJob(ArchiveJob):
     validation: ImportValidation
     submission: PackageRequest
     layer_check: PreparationCheck | None = None
+    zone_colors: Annotated[dict[UUID, MapColor], Field(max_length=250)] = Field(
+        default_factory=dict
+    )
 
 
 type Job = Annotated[PublishJob | ImportJob, Field(discriminator="operation")]

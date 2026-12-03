@@ -5,6 +5,7 @@ from typing import ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from fieldmaps_api.domain.geojson import FeatureCollection
+from fieldmaps_api.domain.map_colors import HexColor
 from fieldmaps_api.domain.packages import ProjectFile
 
 
@@ -20,6 +21,7 @@ class ImportedLayer(BaseModel):
     source_id: str = ""
     name: str
     collection: FeatureCollection
+    color: HexColor | None = None
 
 
 class ImportIssue(BaseModel):

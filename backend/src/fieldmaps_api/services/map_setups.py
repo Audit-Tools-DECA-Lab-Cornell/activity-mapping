@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from fieldmaps_api.domain.map_setup_compilation import validate_map
 from fieldmaps_api.domain.map_setup_roles import keep_references
 from fieldmaps_api.domain.packages import ProjectFile
-from fieldmaps_api.errors import DomainError
+from fieldmaps_api.errors import DomainError, ValidationFailedError
 from fieldmaps_api.map_setup_schemas import (
     MapSetup,
     MapSetupCandidate,
@@ -122,7 +122,12 @@ async def replace(  # noqa: PLR0913, PLR0917 - explicit authenticated request bo
     if payload.import_generation != stored.setup.import_generation:
         message = "revision_conflict"
         raise DomainError(message, "The imported map changed. Review it again.", 412)
-    map_fields = {"outline", "zones", "assignments", "confirmed_omissions"}
+    if "layer_colors" not in payload.model_fields_set:
+        payload = payload.model_copy(update={"layer_colors": stored.setup.content.layer_colors})
+    if not payload.layer_colors.keys() <= {layer.source_id for layer in stored.setup.layers}:
+        message = "Choose colors for layers in this map setup."
+        raise ValidationFailedError(message)
+    map_fields = {"outline", "zones", "assignments", "confirmed_omissions", "layer_colors"}
     ready = stored.setup.ready_for_form and (
         payload.model_dump(include=map_fields)
         == stored.setup.content.model_dump(include=map_fields)
@@ -253,6 +258,7 @@ async def update_sources(  # noqa: PLR0913, PLR0917 - explicit authenticated req
         message = "revision_conflict"
         raise DomainError(message, "Source files changed. Review the new preview.", 412)
     keys = {(layer.source_id, f.feature_key) for layer in imported.layers for f in layer.features}
+    layer_ids = {layer.source_id for layer in imported.layers}
     saved = stored.setup.content.assignments
     content = stored.setup.content.model_copy(
         update={
@@ -263,6 +269,11 @@ async def update_sources(  # noqa: PLR0913, PLR0917 - explicit authenticated req
                 else tuple(a for a in saved if (a.source_id, a.feature_key) in keys)
             ),
             "confirmed_omissions": (),
+            "layer_colors": {
+                source_id: color
+                for source_id, color in stored.setup.content.layer_colors.items()
+                if source_id in layer_ids
+            },
         }
     )
     document = {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { coordinateSchema } from "../../domain/observation";
+import { mapColorSchema } from "../../maps/map-colors";
 import {
   boundFormsSchema,
   boundManifestSchema,
@@ -29,7 +30,9 @@ export const featureCollectionSchema = z.object({
 export type LayerData = z.infer<typeof featureCollectionSchema>;
 export const layersSchema = z.object({
   ground: featureCollectionSchema,
-  zones: featureCollectionSchema,
+  zones: featureCollectionSchema.extend({
+    map_colors: z.record(z.uuid(), mapColorSchema).optional(),
+  }),
   paths: featureCollectionSchema.optional(),
   trees: featureCollectionSchema.optional(),
 });

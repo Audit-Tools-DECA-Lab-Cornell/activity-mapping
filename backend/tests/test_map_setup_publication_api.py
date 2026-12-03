@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 
 from fieldmaps_api.domain.geojson import FeatureCollection
-from fieldmaps_api.domain.zone_package_schemas import ZonePackageManifest
+from fieldmaps_api.domain.zone_archive import extract_base_archive
+from fieldmaps_api.domain.zone_package_schemas import ZoneArchiveLayer, ZonePackageManifest
 from fieldmaps_api.map_setup_schemas import MapAwaitingForm, MapSetup
 from fieldmaps_api.schemas import PackageHistory
 from fieldmaps_api.zone_response_schemas import HistoricalZones, Publication
@@ -143,6 +144,10 @@ def test_complete_import_publishes_its_reviewed_geometry_and_zone_identity(
     content = setup.content.model_dump(mode="json")
     content.update(
         {
+            "layer_colors": {
+                layers["zones"].source_id: "#6f34b0",
+                layers["trees"].source_id: "#00765e",
+            },
             "assignments": [
                 {
                     "source_id": layers["ground"].source_id,
@@ -184,6 +189,8 @@ def test_complete_import_publishes_its_reviewed_geometry_and_zone_identity(
         json=content,
     )
     assert reviewed.status_code == 200, reviewed.text
+    restored = api_client.get(setup_url)
+    assert restored.json()["content"]["layer_colors"] == content["layer_colors"]
     validation = api_client.post(
         f"{setup_url}/validate", headers={"If-Match": reviewed.headers["etag"]}
     )
@@ -230,10 +237,15 @@ def test_complete_import_publishes_its_reviewed_geometry_and_zone_identity(
         manifest = ZonePackageManifest.model_validate_json(package.read("manifest.json"))
         ground = FeatureCollection.model_validate_json(package.read("layers/ground.json"))
         trees = FeatureCollection.model_validate_json(package.read("layers/trees.json"))
+        zone_layer = ZoneArchiveLayer.model_validate_json(package.read("layers/zones.json"))
     assert manifest.package_version == 1
     assert manifest.forms.play.form_version == "shell-v1"
     assert ground.features[0].geometry == outline_feature.geometry
     assert trees.features[0].geometry == tree_feature.geometry
+    assert isinstance(ground.features[0].properties["map_color"], int)
+    assert trees.features[0].properties["map_color"] == "#00765e"
+    assert zone_layer.map_colors == {zone_id: "#6f34b0"}
+    assert extract_base_archive(archive.content).zone_colors == zone_layer.map_colors
 
 
 def test_publication_replay_refuses_changed_revision_identity(

@@ -9,7 +9,11 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fieldmaps_api.database_errors import database_error
-from fieldmaps_api.domain.map_setup_compilation import compile_package, reviewed_layer_check
+from fieldmaps_api.domain.map_setup_compilation import (
+    CompiledSetup,
+    compile_package,
+    reviewed_layer_check,
+)
 from fieldmaps_api.domain.packages import PackageError, ProjectFile
 from fieldmaps_api.domain.zone_archive_jobs import ImportJob
 from fieldmaps_api.domain.zone_package_schemas import PackageIdentity
@@ -20,7 +24,6 @@ from fieldmaps_api.repositories import map_setups as db
 from fieldmaps_api.repositories import zones as zone_db
 from fieldmaps_api.services import map_setups, zone_archives, zone_publication, zones
 from fieldmaps_api.services.sites import get_package
-from fieldmaps_api.zone_import_schemas import PackageRequest
 from fieldmaps_api.zone_response_schemas import ImportValidation, PackageForms, Publication
 
 
@@ -38,11 +41,11 @@ async def validate(
     session: AsyncSession,
     reference: zones.DraftReference,
     request: UUID,
-) -> tuple[PackageRequest, ImportValidation]:
+) -> tuple[CompiledSetup, ImportValidation]:
     stored = await db.get(session, reference.project, reference.site, reference.identifier)
     map_setups.check(stored.setup, reference.etag)
     attachment = stored.document.get("project_file")
-    package = compile_package(
+    compiled = compile_package(
         reference.site,
         request,
         stored.setup.expected_current_package_id,
@@ -51,6 +54,7 @@ async def validate(
         list(stored.setup.issues),
         ProjectFile.model_validate(attachment) if attachment else None,
     )
+    package = compiled.package
     result = ImportValidation.model_validate_json(
         await zone_db.invoke(
             session,
@@ -63,7 +67,7 @@ async def validate(
             },
         )
     )
-    return package, result
+    return compiled, result
 
 
 async def publish(
@@ -97,7 +101,8 @@ async def publish(
                 current_package_id=scope.current_package_id,
                 replayed=True,
             )
-        package, validation = await validate(session, reference, payload.request_id)
+        compiled, validation = await validate(session, reference, payload.request_id)
+        package = compiled.package
         if package.expected_current_package_id != payload.expected_current_package_id:
             code = "publication_conflict"
             raise DomainError(code, "A newer map was published. Your setup is still saved.", 409)
@@ -124,6 +129,7 @@ async def publish(
                 forms=forms,
                 validation=validation,
                 submission=package,
+                zone_colors=compiled.zone_colors,
                 layer_check=reviewed_layer_check(
                     stored.setup.content, stored.setup.layers, stored.setup.issues
                 ),

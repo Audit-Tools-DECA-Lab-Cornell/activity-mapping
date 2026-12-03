@@ -40,7 +40,11 @@ def process(directory: Path) -> None:
             base = extract_base_archive((directory / "base.zip").read_bytes())
         case ImportJob():
             base = prepare_import_base(
-                job.submission, job.identity.site_code, job.forms, layer_check=job.layer_check
+                job.submission,
+                job.identity.site_code,
+                job.forms,
+                layer_check=job.layer_check,
+                zone_colors=job.zone_colors,
             )
         case _:
             assert_never(job)

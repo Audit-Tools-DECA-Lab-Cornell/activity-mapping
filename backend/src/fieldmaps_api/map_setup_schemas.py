@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from fieldmaps_api.domain.geojson import Feature
+from fieldmaps_api.domain.map_colors import HexColor
 from fieldmaps_api.domain.packages import ProjectFile
 from fieldmaps_api.zone_draft_schemas import ChangeNote
 from fieldmaps_api.zone_geometry_schemas import (
@@ -61,6 +62,9 @@ class MapSetupReplace(SetupModel):
     inventory_form_version: FormCode | None = None
     change_note: ChangeNote = ""
     confirmed_omissions: Annotated[tuple[SourceId, ...], Field(max_length=64)] = ()
+    layer_colors: Annotated[dict[SourceId, HexColor], Field(max_length=64)] = Field(
+        default_factory=dict
+    )
 
     @model_validator(mode="after")
     def bounded_unique_content(self) -> Self:
@@ -150,6 +154,7 @@ class SetupLayer(SetupModel):
     source_id: SourceId
     name: str
     features: tuple[SetupFeature, ...]
+    color: HexColor | None = None
 
 
 class SetupIssue(SetupModel):

@@ -13,6 +13,12 @@ describe("Exact bound package preparation", () => {
     expect(stored.manifest).toMatchObject({ package_id: ids.package, forms: boundManifest.forms });
     expect(stored.forms.inventory).toBeNull();
   });
+  it("retains published zone colors alongside the verified zone geometry", async () => {
+    const zones = { ...boundLayers.zones, map_colors: { [ids.zone]: "#6f34b0" } };
+    const { site, source } = boundFixture(boundManifest, { ...boundLayers, zones });
+    const stored = await preparePackage(ids.project, site, source);
+    expect(stored.layers.zones.map_colors).toEqual({ [ids.zone]: "#6f34b0" });
+  });
   it("rejects a manifest naming another package despite a valid archive digest", async () => {
     const { site, source } = boundFixture({ ...boundManifest, package_id: ids.site });
     await expect(preparePackage(ids.project, site, source)).rejects.toThrow(/identity|package/i);

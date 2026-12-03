@@ -159,7 +159,14 @@ def import_layers(
                 )
             )
             continue
-        layers.append(ImportedLayer(source_id=source_id, name=name, collection=collection))
+        layers.append(
+            ImportedLayer(
+                source_id=source_id,
+                name=name,
+                collection=collection,
+                color=qgis_project.layer_color(item),
+            )
+        )
     return layers, issues
 
 

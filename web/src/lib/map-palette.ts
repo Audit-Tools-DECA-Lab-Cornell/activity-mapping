@@ -43,6 +43,7 @@ const paletteSchema = z.object({
 	description: z.string(),
 	tiles: z.enum(["light", "dark"]),
 	background: z.string(),
+	imported: z.array(z.string()).min(1),
 	site: swatchSchema,
 	structure: swatchSchema,
 	surfaces: surfaceSchema,

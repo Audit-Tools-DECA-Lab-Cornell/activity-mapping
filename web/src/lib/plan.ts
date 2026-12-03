@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type MapColor, mapColorSchema } from "./map-colors";
 import { METRES_PER_DEGREE, partsOf, readZoneGeometry, type ZoneGeometry } from "./zones/geometry";
 
 /**
@@ -59,6 +60,7 @@ const propertiesSchema = z.object({
 	id: z.string().min(1),
 	name: z.string().optional(),
 	code: z.string().optional(),
+	map_color: mapColorSchema.optional(),
 	/** Paths drawn as lines: their width on the ground. */
 	width_m: z.number().positive().optional(),
 	/** Trees drawn as points: their crown radius. */
@@ -426,7 +428,7 @@ export function interiorAnchor(parts: PlanParts): PlanPoint {
 
 /* ── The projected site ───────────────────────────────────────────────────── */
 
-type ShapeBase = { id: string; name?: string };
+type ShapeBase = { id: string; name?: string; mapColor?: MapColor };
 
 /** A projected feature, ready to draw. Polygons keep every ring; the first is the outer one. */
 export type PlanShape =
@@ -450,6 +452,7 @@ export type PlanZone = {
 	/** The stable zone identity, when the zone comes from a map package. */
 	zoneId?: string;
 	code?: string;
+	mapColor?: MapColor;
 	name: string;
 	/** Longitude and latitude, exactly as read. */
 	geometry: ZoneGeometry;
@@ -499,6 +502,7 @@ export type ZoneInput = {
 	id: string;
 	zoneId?: string;
 	code?: string;
+	mapColor?: MapColor;
 	name: string;
 	geometry: ZoneGeometry;
 	/** The server's point inside the zone; the pill sits there. Without it the plan finds an inside point. */
@@ -512,6 +516,7 @@ export function projectZone(zone: ZoneInput, frame: PlanFrame): PlanZone {
 		id: zone.id,
 		...(zone.zoneId ? { zoneId: zone.zoneId } : {}),
 		...(zone.code ? { code: zone.code } : {}),
+		...(zone.mapColor !== undefined ? { mapColor: zone.mapColor } : {}),
 		name: zone.name,
 		geometry: zone.geometry,
 		parts,
@@ -552,7 +557,11 @@ export function projectSite(collection: SiteCollection): ProjectedSite {
 	};
 
 	for (const { properties, geometry } of collection.features) {
-		const base: ShapeBase = { id: properties.id, ...(properties.name ? { name: properties.name } : {}) };
+		const base: ShapeBase = {
+			id: properties.id,
+			...(properties.name ? { name: properties.name } : {}),
+			...(properties.map_color !== undefined ? { mapColor: properties.map_color } : {})
+		};
 
 		if (properties.kind === "zone") {
 			if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon") continue;
@@ -562,6 +571,7 @@ export function projectSite(collection: SiteCollection): ProjectedSite {
 					...(properties.zone_id ? { zoneId: properties.zone_id } : {}),
 					...(properties.code ? { code: properties.code } : {}),
 					name: properties.name ?? properties.id,
+					...(properties.map_color !== undefined ? { mapColor: properties.map_color } : {}),
 					geometry,
 					...(properties.display_anchor ? { displayAnchor: properties.display_anchor } : {})
 				},

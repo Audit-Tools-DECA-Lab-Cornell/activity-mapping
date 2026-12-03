@@ -38,7 +38,9 @@ def scoped_source_id(project_fingerprint: str, qgis_source_id: str) -> str:
     return f"{project_fingerprint}:{digest(qgis_source_id.encode())}"
 
 
-def review_layer(identifier: str, name: str, collection: FeatureCollection) -> SetupLayer:
+def review_layer(
+    identifier: str, name: str, collection: FeatureCollection, color: str | None = None
+) -> SetupLayer:
     if not declared_crs_is_wgs84(collection) or len(collection.features) > MAX_FEATURES_PER_LAYER:
         message = f"{name}: use WGS84 GeoJSON with at most 20,000 features."
         raise ValidationFailedError(message)
@@ -57,7 +59,7 @@ def review_layer(identifier: str, name: str, collection: FeatureCollection) -> S
         occurrence = counts.get(key, 0)
         counts[key] = occurrence + 1
         features.append(SetupFeature(feature_key=f"{key}:{occurrence}", feature=feature))
-    return SetupLayer(source_id=identifier, name=name, features=tuple(features))
+    return SetupLayer(source_id=identifier, name=name, features=tuple(features), color=color)
 
 
 def normalized_sources(files: list[ProjectFile]) -> list[ProjectFile]:
@@ -163,6 +165,7 @@ async def convert(files: list[ProjectFile], mode: Literal["project", "geojson"])
                             scoped_source_id(fingerprint, layer.source_id),
                             layer.name,
                             layer.collection,
+                            layer.color,
                         )
                         for layer in result.layers
                     ],

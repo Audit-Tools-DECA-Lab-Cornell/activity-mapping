@@ -1,6 +1,7 @@
 import { type KeyboardEvent, memo, type ReactNode, useId } from "react";
 
 import { cx } from "@/lib/cx";
+import { resolveMapColor } from "@/lib/map-colors";
 import { MAP_PALETTES, mapChromeTheme, type MapPalette, type MapPaletteName } from "@/lib/map-palette";
 import {
 	type PlanPoint,
@@ -446,8 +447,9 @@ const PlanBackground = memo(function PlanBackground({
 					key={shape.id}
 					d={polygonPath(shape.rings)}
 					fillRule="evenodd"
-					fill={palette.site.fill}
-					stroke={palette.site.edge}
+					fill={resolveMapColor(shape.mapColor, palette.imported) ?? palette.site.fill}
+					fillOpacity={shape.mapColor === undefined ? undefined : 0.2}
+					stroke={resolveMapColor(shape.mapColor, palette.imported) ?? palette.site.edge}
 					strokeWidth={STROKE.site}
 					strokeLinejoin="round"
 					vectorEffect="non-scaling-stroke"
@@ -456,13 +458,15 @@ const PlanBackground = memo(function PlanBackground({
 
 			{surfaces.map(shape => {
 				const swatch = surfaceSwatch(palette, shape.kind)!;
+				const color = resolveMapColor(shape.mapColor, palette.imported);
 				return (
 					<path
 						key={shape.id}
 						d={polygonPath(shape.rings)}
 						fillRule="evenodd"
-						fill={swatch.fill}
-						stroke={swatch.edge}
+						fill={color ?? swatch.fill}
+						fillOpacity={typeof shape.mapColor === "number" ? 0.44 : undefined}
+						stroke={color ?? swatch.edge}
 						strokeWidth={STROKE.surface}
 						strokeLinejoin="round"
 						vectorEffect="non-scaling-stroke"
@@ -487,7 +491,7 @@ const PlanBackground = memo(function PlanBackground({
 					key={shape.id}
 					d={linePath(shape.points)}
 					fill="none"
-					stroke={palette.surfaces.path.fill}
+					stroke={resolveMapColor(shape.mapColor, palette.imported) ?? palette.surfaces.path.fill}
 					strokeWidth={round(shape.width)}
 					strokeLinejoin="miter"
 				/>
@@ -495,13 +499,15 @@ const PlanBackground = memo(function PlanBackground({
 
 			{built.map(shape => {
 				const swatch = shape.kind === "structure" ? palette.structure : palette.equipment;
+				const color = resolveMapColor(shape.mapColor, palette.imported);
 				return (
 					<path
 						key={shape.id}
 						d={polygonPath(shape.rings)}
 						fillRule="evenodd"
-						fill={swatch.fill}
-						stroke={swatch.edge}
+						fill={color ?? swatch.fill}
+						fillOpacity={typeof shape.mapColor === "number" ? 0.44 : undefined}
+						stroke={color ?? swatch.edge}
 						strokeWidth={STROKE.built}
 						strokeLinejoin="round"
 						vectorEffect="non-scaling-stroke"
@@ -518,8 +524,8 @@ const PlanBackground = memo(function PlanBackground({
 								cx={round(shape.center[0])}
 								cy={round(shape.center[1])}
 								r={round(shape.radius)}
-								fill={palette.tree.fill}
-								stroke={palette.tree.edge}
+								fill={resolveMapColor(shape.mapColor, palette.imported) ?? palette.tree.fill}
+								stroke={resolveMapColor(shape.mapColor, palette.imported) ?? palette.tree.edge}
 								strokeWidth={STROKE.tree}
 								vectorEffect="non-scaling-stroke"
 							/>
@@ -527,8 +533,8 @@ const PlanBackground = memo(function PlanBackground({
 							<path
 								key={shape.id}
 								d={polygonPath(shape.rings)}
-								fill={palette.tree.fill}
-								stroke={palette.tree.edge}
+								fill={resolveMapColor(shape.mapColor, palette.imported) ?? palette.tree.fill}
+								stroke={resolveMapColor(shape.mapColor, palette.imported) ?? palette.tree.edge}
 								strokeWidth={STROKE.tree}
 								vectorEffect="non-scaling-stroke"
 							/>
@@ -648,15 +654,16 @@ export function SitePlan({
 						site.zones.map(zone => {
 							const style = zoneStyles[zone.id] ?? {};
 							const edge = style.emphasis === "focus" || style.hatched ? zoneEdge.focus : zoneEdge.plain;
+							const color = resolveMapColor(zone.mapColor, palette.imported);
 							return (
 								<path
 									key={zone.id}
 									data-zone={zone.id}
 									d={zonePath(zone.parts, zoneDecimals)}
 									fillRule="nonzero"
-									fill={style.hatched ? `url(#${hatchId})` : palette.zone.fill}
+									fill={style.hatched ? `url(#${hatchId})` : (color ?? palette.zone.fill)}
 									fillOpacity={style.hatched ? 1 : palette.zone.fillOpacity}
-									stroke={palette.zone.edge}
+									stroke={color ?? palette.zone.edge}
 									strokeWidth={edge.width}
 									strokeDasharray={edge.dash}
 									strokeLinejoin="round"

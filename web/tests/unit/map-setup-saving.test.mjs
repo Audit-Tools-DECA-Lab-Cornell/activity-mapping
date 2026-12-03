@@ -2,6 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { load } from "./support.mjs";
 const { drainSaves } = await load("features/map-setup/saving.ts");
+const { contentSchema } = await load("features/map-setup/schema.ts");
+
+test("color overrides compare equally after a server round trip that reorders keys", () => {
+	const content = {
+		import_generation: 1,
+		assignments: [],
+		outline: null,
+		zones: [],
+		form_version: null,
+		inventory_form_version: null,
+		change_note: "",
+		confirmed_omissions: []
+	};
+	const local = contentSchema.parse({ ...content, layer_colors: { longer: "#00765e", short: "#6f34b0" } });
+	const saved = contentSchema.parse({ ...content, layer_colors: { short: "#6f34b0", longer: "#00765e" } });
+	assert.equal(JSON.stringify(local), JSON.stringify(saved));
+});
 
 test("leaving waits for changes made while an earlier save is running", async () => {
 	// Given one in-flight acknowledgement and a later local edit.

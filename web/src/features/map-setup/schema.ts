@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { hexColorSchema } from "../../lib/map-colors";
 import { readZoneGeometry, type ZoneGeometry } from "../../lib/zones/geometry";
 
 export const geometry = z.unknown().transform((value, context): ZoneGeometry => {
@@ -25,7 +26,13 @@ export const contentSchema = z.object({
 	form_version: z.string().nullable(),
 	inventory_form_version: z.string().nullable(),
 	change_note: z.string(),
-	confirmed_omissions: z.array(z.string())
+	confirmed_omissions: z.array(z.string()),
+	layer_colors: z
+		.record(z.string(), hexColorSchema)
+		.transform(colors =>
+			Object.fromEntries(Object.entries(colors).sort(([left], [right]) => left.localeCompare(right)))
+		)
+		.default({})
 });
 export type Content = z.infer<typeof contentSchema>;
 export const featureSchema = z.object({
@@ -36,6 +43,7 @@ export const featureSchema = z.object({
 export const layerSchema = z.object({
 	source_id: z.string(),
 	name: z.string(),
+	color: hexColorSchema.nullish(),
 	features: z.array(z.object({ feature_key: z.string(), feature: featureSchema }))
 });
 export type SourceLayer = z.infer<typeof layerSchema>;

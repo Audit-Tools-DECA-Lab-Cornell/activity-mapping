@@ -70,7 +70,7 @@ def test_qgis_sources_keep_custom_names_and_manager_overrides_through_preparatio
     with pytest.raises(DomainError, match="published observation form"):
         compile_package(SITE, REQUEST, None, content, layers, [], imported.project_file)
     bound = content.model_copy(update={"form_version": "play-v1"})
-    package = compile_package(SITE, REQUEST, None, bound, layers, [], imported.project_file)
+    package = compile_package(SITE, REQUEST, None, bound, layers, [], imported.project_file).package
     base = prepare_import_base(
         package, "NORTH", forms(), layer_check=reviewed_layer_check(content, tuple(layers), ())
     )

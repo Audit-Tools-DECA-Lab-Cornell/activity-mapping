@@ -96,6 +96,36 @@ def test_normal_qgis_doctype_is_accepted_without_allowing_entities() -> None:
     assert qgis_project.title(qgis_project.parse(document().decode())) == "Test site"
 
 
+def test_qgis_import_reads_simple_layer_colors_without_guessing_categorized_colors() -> None:
+    styled = (
+        document()
+        .replace(
+            b"<layername>ground</layername>",
+            b"<layername>ground</layername>"
+            b'<renderer-v2 type="singleSymbol"><symbols><symbol type="fill">'
+            b'<layer class="SimpleFill"><Option type="Map">'
+            b'<Option name="color" type="QString" value="111,52,176,255,rgb:0.4,0.2,0.7,1"/>'
+            b"</Option></layer></symbol></symbols></renderer-v2>",
+        )
+        .replace(
+            b"<layername>zones</layername>",
+            b"<layername>zones</layername>"
+            b'<renderer-v2 type="categorizedSymbol"><symbols><symbol type="fill">'
+            b'<layer class="SimpleFill"><prop k="color" v="35,40,45,255"/>'
+            b"</layer></symbol></symbols></renderer-v2>",
+        )
+    )
+    uploaded = request(
+        {
+            "site.qgs": styled,
+            "ground.geojson": json.dumps(ground_layer()).encode(),
+            "zones.geojson": json.dumps(zones_layer()).encode(),
+        }
+    )
+    result = anyio.run(import_project, uploaded)
+    assert [layer.color for layer in result.layers] == ["#6f34b0", None]
+
+
 def test_qgz_with_embedded_layers_converts_without_geojson_uploads() -> None:
     uploaded = request(
         {

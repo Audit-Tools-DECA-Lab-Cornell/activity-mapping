@@ -2,12 +2,13 @@ import type { StyleSpecification } from "@maplibre/maplibre-react-native";
 import type { FeatureCollection } from "geojson";
 import type { PackageIdentity } from "../../domain/package-binding";
 import type { FormDefinition } from "../../forms/definition";
-import { hexWithAlpha, type MapPalette, mapPalettes } from "../../maps/palette";
+import { colorProperties, mapColorPaint, mapColorSchema } from "../../maps/map-colors";
+import { hexWithAlpha, type MapPalette, type MapPaletteKey, mapPalettes } from "../../maps/palette";
 import type { SiteZone } from "../../maps/sample-site";
 import type { LayerPaint, PackageLayer, SitePackage } from "../site-package";
 import { boundFeatureSchema } from "./bound-manifest";
 import { packageCamera } from "./package-camera";
-import type { LayerData, StoredPackage } from "./schemas";
+import type { LayerData, PackageLayers, StoredPackage } from "./schemas";
 
 /**
  * A downloaded site as the field map draws it. The plan is built from the package's own layers in the
@@ -19,13 +20,34 @@ import type { LayerData, StoredPackage } from "./schemas";
 /** Surface kinds the palette colours, drawn in this order so paths sit above the ground under them. */
 const SURFACES = ["dirt", "path", "blacktop", "mulch", "grass"] as const;
 
-function plan(name: string, palette: MapPalette, ground: LayerData): StyleSpecification {
-  const fill = (id: string, kind: string, paint: { fill: string; edge: string }) => ({
+function coloredFeatures(layer: LayerData): LayerData {
+  return {
+    ...layer,
+    features: layer.features.map((feature) => {
+      const color = mapColorSchema.safeParse(feature.properties?.["map_color"]);
+      return {
+        ...feature,
+        properties: { ...feature.properties, ...colorProperties(color.data) },
+      };
+    }),
+  };
+}
+
+function plan(name: string, base: MapPaletteKey, ground: LayerData): StyleSpecification {
+  const palette = mapPalettes[base];
+  const fill = (
+    id: string,
+    kind: string,
+    paint: { fill: string; edge: string },
+  ): StyleSpecification["layers"][number] => ({
     id,
     type: "fill" as const,
     source: "ground",
     filter: ["==", "kind", kind] as ["==", string, string],
-    paint: { "fill-color": paint.fill, "fill-outline-color": paint.edge },
+    paint: {
+      "fill-color": mapColorPaint(base, paint.fill),
+      "fill-outline-color": mapColorPaint(base, paint.edge),
+    },
   });
   return {
     version: 8,
@@ -37,6 +59,20 @@ function plan(name: string, palette: MapPalette, ground: LayerData): StyleSpecif
       ...SURFACES.map((kind) => fill(`surface-${kind}`, kind, palette.surfaces[kind])),
       fill("equipment", "equipment", palette.equipment),
       fill("structures", "structure", palette.structure),
+      {
+        id: "imported-surfaces",
+        type: "fill",
+        source: "ground",
+        filter: [
+          "all",
+          ["has", "map_color_day"],
+          ["!in", "kind", "site", "equipment", "structure", ...SURFACES],
+        ],
+        paint: {
+          "fill-color": mapColorPaint(base, palette.surfaces.grass.fill),
+          "fill-outline-color": mapColorPaint(base, palette.surfaces.grass.edge),
+        },
+      },
     ],
   };
 }
@@ -58,22 +94,25 @@ function zonePaint(palette: MapPalette): LayerPaint {
   };
 }
 
-function treePaint(palette: MapPalette, layer: LayerData): LayerPaint {
+function treePaint(base: MapPaletteKey, layer: LayerData): LayerPaint {
+  const palette = mapPalettes[base];
   if (shape(layer) === "area") {
     return {
       type: "fill",
       color: hexWithAlpha(palette.tree.fill, palette.tree.opacity),
       outline: palette.tree.edge,
+      featureColors: base,
       dashed: false,
     };
   }
-  return { type: "circle", color: palette.tree.fill, radius: 9 };
+  return { type: "circle", color: palette.tree.fill, radius: 9, featureColors: base };
 }
 
-function pathPaint(palette: MapPalette, layer: LayerData): LayerPaint {
+function pathPaint(base: MapPaletteKey, layer: LayerData): LayerPaint {
+  const color = mapPalettes[base].path.line;
   return shape(layer) === "area"
-    ? { type: "fill", color: palette.path.line, outline: palette.path.line, dashed: false }
-    : { type: "line", color: palette.path.line, width: 5 };
+    ? { type: "fill", color, outline: color, dashed: false, featureColors: base }
+    : { type: "line", color, width: 5, featureColors: base };
 }
 
 function overlays(stored: StoredPackage): PackageLayer[] {
@@ -82,33 +121,37 @@ function overlays(stored: StoredPackage): PackageLayer[] {
     id: string,
     name: string,
     data: LayerData,
-    paint: (palette: MapPalette) => LayerPaint,
+    paint: (base: MapPaletteKey) => LayerPaint,
   ): PackageLayer => ({
     id,
     name,
-    data: data as FeatureCollection,
-    day: paint(mapPalettes.day),
-    night: paint(mapPalettes.night),
+    data: coloredFeatures(data) as FeatureCollection,
+    day: paint("day"),
+    night: paint("night"),
     // No imagery: Aerial is never shown for a hosted site, so it repeats the Day paint.
-    aerial: paint(mapPalettes.day),
+    aerial: paint("day"),
   });
   return [
     ...(paths && paths.features.length > 0
-      ? [layer("paths", "Paths", paths, (palette) => pathPaint(palette, paths))]
+      ? [layer("paths", "Paths", paths, (base) => pathPaint(base, paths))]
       : []),
     ...(trees && trees.features.length > 0
-      ? [layer("trees", "Trees", trees, (palette) => treePaint(palette, trees))]
+      ? [layer("trees", "Trees", trees, (base) => treePaint(base, trees))]
       : []),
-    layer("zones", "Zone polygons", zones, zonePaint),
+    layer("zones", "Zone polygons", zones, (base) => zonePaint(mapPalettes[base])),
   ];
 }
 
-function siteZone(zone: StoredPackage["manifest"]["zones"][number], layer: LayerData): SiteZone {
+function siteZone(
+  zone: StoredPackage["manifest"]["zones"][number],
+  layer: PackageLayers["zones"],
+): SiteZone {
   const feature = layer.features.find((entry) => entry.properties?.["zone_id"] === zone.zone_id);
   const { geometry } = boundFeatureSchema.parse(feature);
   const [polygon, ...moreParts] = geometry.coordinates;
   if (!polygon) throw new Error("The zone has no full boundary.");
   const [west, south, east, north] = zone.bbox;
+  const mapColor = layer.map_colors?.[zone.zone_id];
   return {
     id: zone.zone_code,
     label: zone.label,
@@ -116,6 +159,7 @@ function siteZone(zone: StoredPackage["manifest"]["zones"][number], layer: Layer
     zoneId: zone.zone_id,
     displayAnchor: zone.display_anchor,
     geometrySha256: zone.geometry_sha256,
+    ...(mapColor !== undefined ? { mapColor } : {}),
     west,
     south,
     east,
@@ -137,6 +181,7 @@ export function hostedSitePackage(
   identity: PackageIdentity,
 ): SitePackage {
   const { manifest, layers } = stored;
+  const ground = coloredFeatures(layers.ground);
   const camera = packageCamera(layers);
   const zones = manifest.zones.map((zone) => siteZone(zone, layers.zones));
   const count = `${zones.length} ${zones.length === 1 ? "zone" : "zones"}`;
@@ -158,9 +203,9 @@ export function hostedSitePackage(
     centre: camera.centre,
     bounds: camera.bounds,
     bases: {
-      day: plan(`${stored.siteName} plan (day)`, mapPalettes.day, layers.ground),
-      night: plan(`${stored.siteName} plan (night)`, mapPalettes.night, layers.ground),
-      aerial: plan(`${stored.siteName} plan (day)`, mapPalettes.day, layers.ground),
+      day: plan(`${stored.siteName} plan (day)`, "day", ground),
+      night: plan(`${stored.siteName} plan (night)`, "night", ground),
+      aerial: plan(`${stored.siteName} plan (day)`, "day", ground),
     },
     layers: overlays(stored),
     projectId: stored.projectId,
