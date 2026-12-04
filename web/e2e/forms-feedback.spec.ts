@@ -8,6 +8,10 @@ import { manifest, projectPath } from "./support/manifest";
 
 test.use({ storageState: authFile("manager") });
 
+// Both bounds are optional, and their labels say so.
+const MINIMUM = "Minimum (optional)";
+const MAXIMUM = "Maximum (optional)";
+
 test("editor reorders, renames a conditional parent, and saves bounds across reload without narrow overflow", async ({
 	page
 }) => {
@@ -91,10 +95,10 @@ test("editor reorders, renames a conditional parent, and saves bounds across rel
 	await page.getByLabel("Show this question", { exact: true }).selectOption("conditions");
 	await page.getByLabel("Condition", { exact: true }).selectOption("equals");
 	await page.getByLabel("Answer", { exact: true }).selectOption("yes");
-	await page.getByLabel("Minimum", { exact: true }).fill("9");
-	await page.getByLabel("Maximum", { exact: true }).fill("3");
+	await page.getByLabel(MINIMUM, { exact: true }).fill("9");
+	await page.getByLabel(MAXIMUM, { exact: true }).fill("3");
 	await expect(page.getByRole("button", { name: "Save draft", exact: true })).toBeDisabled();
-	await page.getByLabel("Minimum", { exact: true }).fill("-2");
+	await page.getByLabel(MINIMUM, { exact: true }).fill("-2");
 
 	await select("Parent answer").click();
 	await page.getByRole("button", { name: "Edit ID", exact: true }).click();
@@ -119,10 +123,14 @@ test("editor reorders, renames a conditional parent, and saves bounds across rel
 		kind: "all",
 		of: [{ kind: "equals", question: "renamed_parent", option: "yes" }]
 	});
+	// The server has the draft before the editor has the save's reply; a reload before then asks about leaving.
+	await expect(page.getByRole("button", { name: "Save draft", exact: true })).toHaveAccessibleDescription(
+		"All changes saved."
+	);
 	await page.reload();
 	await select("Conditional count").click();
-	await expect(page.getByLabel("Minimum", { exact: true })).toHaveValue("-2");
-	await expect(page.getByLabel("Maximum", { exact: true })).toHaveValue("3");
+	await expect(page.getByLabel(MINIMUM, { exact: true })).toHaveValue("-2");
+	await expect(page.getByLabel(MAXIMUM, { exact: true })).toHaveValue("3");
 	await expect(page.getByLabel("Earlier question", { exact: true })).toHaveValue("renamed_parent");
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(page.getByLabel("Question Text", { exact: true })).toBeVisible();
