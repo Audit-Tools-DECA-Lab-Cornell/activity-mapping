@@ -89,7 +89,7 @@ export function LibraryScreen({ scope, library, search }: LibraryScreenProps) {
 		});
 	}
 
-	const shown = filterEntries(entries, { ...view, q: deferredQuery });
+	const shown = filterEntries(entries, { ...view, q: deferredQuery }, groups);
 	const filtered = hasFilters({ ...view, q: query });
 	const caption = scope === "project" ? "Variables this project can use" : "Variables this organization can use";
 

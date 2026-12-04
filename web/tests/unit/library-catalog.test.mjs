@@ -234,6 +234,37 @@ test("group slugs are readable and stable", () => {
 	);
 });
 
+test("names that give one slug stay separate groups, each with its own slug, in any order", () => {
+	const named = (n, group) =>
+		entry(
+			uuid(400 + n),
+			"project",
+			`Near${n}`,
+			{ label: `Near ${n}`, exportColumn: `Near_${n}`, kind: "text" },
+			{ group }
+		);
+	const entries = [named(1, "Play-Details"), named(2, "play details"), named(3, "Play Details")];
+	const groups = libraryGroups(entries);
+	assert.deepEqual(groups, [
+		{ slug: "play-details", name: "Play Details" },
+		{ slug: "play-details-2", name: "play details" },
+		{ slug: "play-details-3", name: "Play-Details" }
+	]);
+	assert.deepEqual(libraryGroups([...entries].reverse()), groups, "the same slugs whatever the order");
+	for (const group of groups) {
+		const shown = filterEntries(entries, view({ group: group.slug }), groups);
+		assert.deepEqual(
+			shown.map(({ variable }) => variable.group),
+			[group.name],
+			`${group.slug} keeps ${group.name} only`
+		);
+		assert.deepEqual(filterEntries(entries, view({ group: group.slug })), shown, "the same without groups given");
+	}
+	const context = { scope: "project", sites: [], groups };
+	assert.equal(parseLibraryView(new URLSearchParams("group=play-details-3"), context).group, "play-details-3");
+	assert.equal(parseLibraryView(new URLSearchParams("group=play-details-4"), context).group, null);
+});
+
 test("level chips count every level, sites by name, a site with no variables included", () => {
 	assert.deepEqual(
 		levelChips(ENTRIES, SITES, "project").map(chip => [chip.value, chip.label, chip.count]),

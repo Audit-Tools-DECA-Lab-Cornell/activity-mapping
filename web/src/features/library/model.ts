@@ -20,7 +20,7 @@ import {
  * | ---------------------------------------- | -------------------------------------------------------- |
  * | `level=universal\|organization\|project` | that level only (Project only on a project's page)        |
  * | `level=site-<site id>`                   | one of the project's sites, including one with none       |
- * | `group=<slug>`                           | one group, by the slug of its name                        |
+ * | `group=<slug>`                           | one group, by the slug of its name (`libraryGroups`)       |
  * | `format=<kind>`                          | one answer format                                         |
  * | `q=<words>`                              | every word in the code, name, data column or option labels |
  */
@@ -31,7 +31,7 @@ export type LevelFilter = "all" | Exclude<Level, "site"> | `site-${string}`;
 
 export type LibraryView = {
 	readonly level: LevelFilter;
-	/** A group's slug (`groupSlug`). */
+	/** A group's slug, as `libraryGroups` gives it. */
 	readonly group: string | null;
 	readonly format: Format | null;
 	/** The search as typed. */
@@ -111,14 +111,23 @@ export function sortedEntries(entries: readonly LibraryEntry[], sites: readonly 
 
 export type LibraryGroup = { readonly slug: string; readonly name: string };
 
-/** Every group in the list, once per slug, by name. */
+/**
+ * Every group in the list, once per name, by name. A group is its name exactly: "Play Details" and
+ * "Play-Details" are two groups even though their names give the same slug, so the later of the two by
+ * name gets "play-details-2". The same names always give the same slugs, whatever order the list is in.
+ */
 export function libraryGroups(entries: readonly LibraryEntry[]): LibraryGroup[] {
-	const groups = new Map<string, LibraryGroup>();
-	for (const { variable } of entries) {
-		const slug = groupSlug(variable.group);
-		if (!groups.has(slug)) groups.set(slug, { slug, name: variable.group });
-	}
-	return [...groups.values()].sort((a, b) => compare(a.name, b.name));
+	const names = [...new Set(entries.map(({ variable }) => variable.group))].sort(
+		(a, b) => compare(a, b) || (a < b ? -1 : a > b ? 1 : 0)
+	);
+	const taken = new Set<string>();
+	return names.map(name => {
+		const base = groupSlug(name);
+		let slug = base;
+		for (let next = 2; taken.has(slug); next += 1) slug = `${base}-${next}`;
+		taken.add(slug);
+		return { slug, name };
+	});
 }
 
 export type ViewContext = {
@@ -239,13 +248,24 @@ export function matchesSearch(variable: LibraryVariable, words: readonly string[
 	return words.every(word => text.includes(word));
 }
 
-/** The entries the view keeps, in the order given. */
-export function filterEntries(entries: readonly LibraryEntry[], view: LibraryView): LibraryEntry[] {
+/**
+ * The entries the view keeps, in the order given. The view's group is found by its slug among `groups`, the
+ * groups `libraryGroups` gives for these entries, and its variables by its exact name.
+ */
+export function filterEntries(
+	entries: readonly LibraryEntry[],
+	view: LibraryView,
+	groups?: readonly LibraryGroup[]
+): LibraryEntry[] {
 	const words = searchWords(view.q);
+	const group =
+		view.group === null
+			? null
+			: ((groups ?? libraryGroups(entries)).find(candidate => candidate.slug === view.group)?.name ?? null);
 	return entries.filter(
 		({ variable }) =>
 			inLevel(variable, view.level) &&
-			(view.group === null || groupSlug(variable.group) === view.group) &&
+			(view.group === null || variable.group === group) &&
 			(view.format === null || variable.settings.kind === view.format) &&
 			matchesSearch(variable, words)
 	);
