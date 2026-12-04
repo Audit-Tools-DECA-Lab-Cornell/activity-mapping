@@ -21,15 +21,17 @@ import { manifest, projectPath, SEED } from "./support/manifest";
  * (LIBRARY-UI.md 5.1, limited). Local stack only.
  *
  * Each test makes its own form, so the seeded form and its published version stay as they are; the one
- * this file publishes is retired again at the end. Two synthetic Project variables are written straight
+ * this file publishes is retired again at the end. Three synthetic Project variables are written straight
  * into the local database for the run and removed after: one with a display rule and one whose options
- * follow another answer, both naming Universal PlayType1. The copied variables are the Universal starters.
+ * follow another answer, both naming Universal PlayType1, and a standalone Climate question, because no
+ * Universal starter asks about a zone. The other copied variables are the Universal starters.
  */
 
 const SOURCE = "Synthetic local acceptance row";
 const id = (n: number) => `7e730000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const RULE = { id: id(1), code: "SynthRule1", label: "Synthetic climbing height" };
 const FOLLOWS = { id: id(2), code: "SynthFollow1", label: "Synthetic play subtype" };
+const SHADE = { id: id(3), code: "SynthShade1", label: "Synthetic shade conditions" };
 const BROKEN = id(9);
 
 const RULE_REASON =
@@ -38,6 +40,8 @@ const FOLLOWS_REASON =
 	"Its options follow the answer to PlayType1 (Primary Play Type 1). A variable like this needs that variable in the form too, and adding the two together is not available yet.";
 const SHARED_COLUMN =
 	"Question 01, “Child Age range”, already uses the data column Child_AgeRange. Two questions in a form cannot share a data column.";
+const ROUND_REASON =
+	"Removing it would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Remove the questions in the Climate section first.";
 
 function syntheticRows(): SyntheticVariable[] {
 	const { organizationId, projectId } = manifest();
@@ -92,12 +96,31 @@ function syntheticRows(): SyntheticVariable[] {
 				},
 				source: SOURCE
 			}
+		},
+		{
+			id: SHADE.id,
+			level: "project",
+			organizationId,
+			projectId,
+			code: SHADE.code,
+			group: "Synthetic Climate Conditions",
+			section: "Climate",
+			settings: {
+				label: SHADE.label,
+				exportColumn: "Synthetic_Shade",
+				kind: "one",
+				options: [
+					{ code: "sun", label: "Full sun" },
+					{ code: "shade", label: "Full shade" }
+				],
+				source: SOURCE
+			}
 		}
 	];
 }
 
 test.beforeAll(() => putVariables(syntheticRows()));
-test.afterAll(() => removeVariables([RULE.id, FOLLOWS.id, BROKEN]));
+test.afterAll(() => removeVariables([RULE.id, FOLLOWS.id, SHADE.id, BROKEN]));
 
 type Stored = { etag: string; state: string; definition: RawDefinition };
 const versions = () => `/v1/projects/${manifest().projectId}/form-versions`;
@@ -221,7 +244,11 @@ test.describe("a project manager", () => {
 		expect(JSON.stringify(saved.definition)).not.toContain("librarySource");
 
 		// Reload: the copy stays. Nothing in the draft says it came from the library, so it is a question
-		// like the form's others now and is not offered for removal.
+		// like the form's others now and is not offered for removal. Wait for the editor to have the save's
+		// reply too: until then it still counts the copy as unsaved, and leaving asks first.
+		await expect(page.getByRole("button", { name: "Save draft", exact: true })).toHaveAccessibleDescription(
+			"All changes saved."
+		);
 		await page.reload();
 		await questionList(page)
 			.locator("button[data-question-select]")
@@ -283,7 +310,7 @@ test.describe("a project manager", () => {
 		await expect(opener(page)).toHaveCount(0);
 	});
 
-	test("a copy added on this page can be removed before saving, and a failed read can be tried again", async ({
+	test("a copy added on this page can be removed before saving, never so the round changes, and a failed read can be tried again", async ({
 		page
 	}) => {
 		test.setTimeout(120_000);
@@ -325,9 +352,33 @@ test.describe("a project manager", () => {
 		const list = questionList(page);
 		await expect(list).toContainText("Notes typed before the library failed");
 		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Topography");
-		await page.getByRole("button", { name: "Remove question", exact: true }).click();
+
+		// A Climate copy can join a form about play events. The play question then cannot leave first: the form
+		// would ask only about a zone, which map packages use for the Inventory round. The other order is fine.
+		const preview = page.getByRole("region", { name: "Collector view", exact: true });
+		await expect(preview).toContainText("Standard round");
+		await opener(page).click();
+		await dialog.getByRole("radio", { name: new RegExp(`^${SHADE.code} `) }).check();
+		await dialog.getByRole("button", { name: `Add ${SHADE.code}`, exact: true }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Synthetic_Shade");
+		const choose = (label: string) =>
+			list.locator("button[data-question-select]").filter({ hasText: label }).click();
+		const remove = page.getByRole("button", { name: "Remove question", exact: true });
+		await choose("Topography");
+		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Topography");
+		await expect(page.getByRole("main").getByText(`Cannot be removed now. ${ROUND_REASON}`)).toBeVisible();
+		await expect(remove).toHaveCount(0);
+		await expectAxeClean(page, "a copy that cannot be removed yet");
+
+		await choose(SHADE.label);
+		await remove.click();
+		await expect(list).not.toContainText(SHADE.label);
+		await choose("Topography");
+		await remove.click();
 		await expect(list).not.toContainText("Topography");
 		await expect(list.locator(":scope > li")).toHaveCount(1);
+		await expect(preview).toContainText("Standard round");
 		await noSidewaysScroll(page, "the editor");
 	});
 });

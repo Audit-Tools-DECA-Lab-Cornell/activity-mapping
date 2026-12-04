@@ -14,7 +14,7 @@ import { Segmented } from "@/components/contour/Segmented";
 import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
 import { AddFromLibraryDialog } from "@/features/library/AddFromLibraryDialog";
-import type { Pick } from "@/features/library/pick";
+import { type Pick, removalRefusal } from "@/features/library/pick";
 import { projectHref } from "@/features/shell/navigation";
 import { useLeaveGuard } from "@/features/shell/useLeaveGuard";
 import { causeOf, rejected, rejectionCopy } from "@/lib/action-rejection";
@@ -32,7 +32,7 @@ import { changedIds, isZoneForm, previousQuestion, questionNumber, sameDefinitio
 import { moveQuestion, questionIdColumns, renameQuestion } from "./operations";
 import { draftProblems } from "./problems";
 import { QuestionList } from "./QuestionList";
-import { type QuestionPatch, QuestionSettings, saveProblem } from "./QuestionSettings";
+import { isRemovable, type QuestionPatch, QuestionSettings, saveProblem } from "./QuestionSettings";
 import { addQuestion, type QuestionKind, type RawDefinition, removeQuestion, updateQuestion } from "./raw";
 import type { FormActionFailure } from "./result";
 
@@ -312,6 +312,8 @@ export function DraftEditorScreen({
 	}
 
 	function remove(id: string) {
+		// The settings show why instead of the button; this keeps a stale click from changing the round.
+		if (removalRefusal(raw, id) !== null) return;
 		setRaw(current => removeQuestion(current, id));
 		setChosen(null);
 		if (copied.has(id)) setCopied(current => new Set([...current].filter(candidate => candidate !== id)));
@@ -491,6 +493,9 @@ export function DraftEditorScreen({
 							timeZone={collector.timeZone}
 							problems={refused[selected.id] ?? {}}
 							copiedFromLibrary={copied.has(selected.id)}
+							removeRefusal={removalRefusal(raw, selected.id, question =>
+								isRemovable(question, previousQuestion(question, baseRaw), copied.has(question.id))
+							)}
 							onChange={change}
 							onRename={rename}
 							onRemove={questions.length > 1 ? () => remove(selected.id) : undefined}

@@ -1,7 +1,7 @@
 import { questionSchema, validateFormDefinition } from "@/lib/forms";
 
-import { isZoneForm, questionNumber, toForm } from "../forms/model";
-import { placeQuestion, type RawDefinition, type RawQuestion } from "../forms/raw";
+import { isZoneForm, questionNumber, toForm, ZONE_ACTS } from "../forms/model";
+import { ACT_ORDER, placeQuestion, type RawDefinition, type RawQuestion } from "../forms/raw";
 import { ruleText, variableName } from "./model";
 import type { LibraryVariable } from "./schema";
 
@@ -170,6 +170,33 @@ export function refusalOf(
 				: `A ${variable.section} question would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Start an inventory form from the Zone inventory template.`
 		};
 	return null;
+}
+
+/**
+ * Why a question cannot be removed from the draft now, or null. Removing a question must leave the form's round
+ * as it is, as adding a copy does (`refusalOf`): in a draft whose only question is in the Record section, Age1
+ * and then Climate3 can both be added, and removing Age1 afterwards would leave a form that asks only about a
+ * zone. Only a copy added from the library can change the round this way: "Add a question" adds to the Record
+ * section, which every form shares. `removable` says which questions the editor offers to remove; the refusal
+ * says to remove the zone questions first only when every one of them can be.
+ */
+export function removalRefusal(
+	raw: RawDefinition,
+	id: string,
+	removable: (question: RawQuestion) => boolean = () => false
+): string | null {
+	const rest = { questions: raw.questions.filter(question => question.id !== id) };
+	if (rest.questions.length === raw.questions.length || rest.questions.length === 0) return null;
+	const zone = isZoneForm(raw);
+	if (isZoneForm(rest) === zone) return null;
+	if (zone)
+		return "Removing it would leave this form with no question about a zone, so it would become a form about play events and map packages could no longer use it for the Inventory round.";
+	const reason =
+		"Removing it would leave this form asking only about a zone, so map packages would use it for the Inventory round instead.";
+	const about = rest.questions.filter(question => ZONE_ACTS.has(question.act));
+	if (!about.every(removable)) return reason;
+	const sections = ACT_ORDER.filter(act => about.some(question => question.act === act));
+	return `${reason} Remove the questions in the ${sections.join(" and ")} section${sections.length > 1 ? "s" : ""} first.`;
 }
 
 const CHECKS = "Its settings do not pass the checks every form question must pass, so it cannot be added.";

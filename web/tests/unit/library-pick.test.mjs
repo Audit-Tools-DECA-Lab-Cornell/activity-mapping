@@ -4,7 +4,8 @@ import test from "node:test";
 import { uuid } from "./fixtures.mjs";
 import { load } from "./support.mjs";
 
-const { draftContext, libraryCopy, pickVariable, refusalOf } = await load("features/library/pick.ts");
+const { draftContext, libraryCopy, pickVariable, refusalOf, removalRefusal } = await load("features/library/pick.ts");
+const { removeQuestion } = await load("features/forms/raw.ts");
 const { questionSchema, validateFormDefinition } = await load("lib/forms/index.ts");
 const { toForm } = await load("features/forms/model.ts");
 
@@ -438,6 +439,60 @@ test("a copy never turns a play form into an inventory form, or the other way ro
 	assert.equal(toZone?.kind, "round");
 	assert.match(toZone?.reason ?? "", /^A Climate question would leave this form asking only about a zone/);
 	assert.equal(refusalOf(draftContext(PLAY_FORM), SHADE, BY_ID), null, "a play form can ask about the climate");
+});
+
+test("removing a copy never changes the round either: Age1 then Climate3 in a Record-only draft", () => {
+	const recordOnly = draft([question("notes", "Record")]);
+	const withAge = added(recordOnly, AGE1).raw;
+	const both = added(withAge, SHADE).raw;
+	assert.deepEqual(
+		both.questions.map(entry => entry.id),
+		["Child_AgeRange", "Shade", "notes"]
+	);
+	const reason =
+		"Removing it would leave this form asking only about a zone, so map packages would use it for the Inventory round instead.";
+
+	// Removing Age1 first would leave the Climate question and Notes: a form about a zone only.
+	assert.equal(
+		removalRefusal(both, "Child_AgeRange", () => true),
+		`${reason} Remove the questions in the Climate section first.`
+	);
+	// Removing the zone questions first is suggested only when the editor lets every one of them go.
+	assert.equal(removalRefusal(both, "Child_AgeRange"), reason, "the editor's removal rule not given");
+	assert.equal(
+		removalRefusal(both, "Child_AgeRange", entry => entry.id !== "Shade"),
+		reason,
+		"a zone question that cannot be removed"
+	);
+	// The other order keeps a play form all the way back to where it started.
+	assert.equal(removalRefusal(both, "Shade"), null);
+	assert.equal(removalRefusal(removeQuestion(both, "Shade"), "Child_AgeRange"), null);
+	assert.equal(removalRefusal(both, "notes"), null, "the Record section belongs to every form");
+
+	const twoZoneSections = draft([
+		question("child", "Child"),
+		question("weather", "Climate"),
+		question("loose_parts", "Inventory"),
+		question("notes", "Record")
+	]);
+	assert.equal(
+		removalRefusal(twoZoneSections, "child", () => true),
+		`${reason} Remove the questions in the Climate and Inventory sections first.`
+	);
+});
+
+test("removing the last zone question from an inventory form is refused; a form keeps its last question", () => {
+	const zone = draft([question("weather", "Climate"), question("notes", "Record")]);
+	assert.equal(
+		removalRefusal(zone, "weather"),
+		"Removing it would leave this form with no question about a zone, so it would become a form about play events and map packages could no longer use it for the Inventory round."
+	);
+	assert.equal(removalRefusal(zone, "notes"), null);
+
+	const twoZone = draft([question("weather", "Climate"), question("loose_parts", "Inventory")]);
+	assert.equal(removalRefusal(twoZone, "weather"), null, "another zone question keeps it an inventory form");
+	assert.equal(removalRefusal(draft([question("weather", "Climate")]), "weather"), null, "nothing to compare");
+	assert.equal(removalRefusal(zone, "missing"), null);
 });
 
 test("a copy that would not pass the form's checks is refused; problems the draft already has are not counted", () => {
