@@ -42,7 +42,11 @@ test("a manager starts a new draft, saves a change and publishes it", async ({ p
 	const field = page.getByRole("textbox", { name: /^question text/i }).first();
 	await field.fill(wording);
 	await page.getByRole("button", { name: "Save draft", exact: true }).click();
-	await expect(page.getByText(/saved/i).first()).toBeVisible();
+	// The editor's own word that the save went through. "Saved" alone also matches "Unsaved changes", and until
+	// the reply arrives, following a link asks about unsaved changes.
+	await expect(page.getByRole("button", { name: "Save draft", exact: true })).toHaveAccessibleDescription(
+		"All changes saved."
+	);
 	await expect.poll(async () => JSON.stringify(await formVersion(code)), { timeout: 20_000 }).toContain(wording);
 
 	// Publish it.
