@@ -6,7 +6,7 @@ Written 2026-11-12. This is the entry point for every plan of this feature. It s
 | --- | --- |
 | This brief | Purpose, usage profile, fixed and open decisions, scope, future direction |
 | [Web UI plan](../../../web/LIBRARY-UI.md) | Screens, flows, wording, decisions L1 to L17, what the web needs from the API |
-| [Web tasks](../../../web/PLAN.md) | WEB-61 to WEB-72 and their status (WEB-71 is dropped) |
+| [Web tasks](../../../web/PLAN.md) | WEB-61 to WEB-73 and their status (WEB-71 is dropped) |
 | [Backend planning prompt](backend-prompt.md) | The handoff that asks for the database, API and contract plans |
 | Database, API and contract plans | [Database](../../../supabase/LIBRARY.md), [API](../../../backend/LIBRARY.md), [wire contract](contract.md): proposed implementation, with owner/Janet decisions and owning tasks |
 

@@ -75,7 +75,8 @@ const visuals = {
 	"features/forms/AddQuestionDialog.tsx": ["AddQuestionDialog"],
 	"features/forms/CollectorPreview.tsx": ["CollectorPreview"],
 	"features/forms/QuestionList.tsx": ["QuestionList"],
-	"features/forms/QuestionSettings.tsx": ["QuestionSettings"]
+	"features/forms/QuestionSettings.tsx": ["QuestionSettings"],
+	"features/library/AddFromLibraryDialog.tsx": ["AddFromLibraryDialog"]
 };
 for (const [path, names] of Object.entries(visuals)) {
 	mocks.set(

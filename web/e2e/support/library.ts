@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
 import { manifest, SEED } from "./manifest";
 
 /**
@@ -153,4 +156,59 @@ export function libraryReads(operation: LibraryRead): { answered: number; refuse
 		}
 	}
 	return { answered, refused };
+}
+
+/** A Universal variable's identity, by its code: what a synthetic variable's display rule names. */
+export function universalIdOf(code: string): string {
+	const [[id] = []] = sql(
+		`SELECT id FROM fieldmaps.library_variables WHERE level = 'universal' AND code = ${literal(code)}`
+	);
+	if (!id) throw new Error(`The library has no Universal ${code}.`);
+	return checkedUuid(id);
+}
+
+/** A Universal variable's stored settings, to compare a copy with. */
+export function universalSettingsOf(code: string): Record<string, unknown> {
+	const [[settings] = []] = sql(
+		`SELECT settings::text FROM fieldmaps.library_variables WHERE level = 'universal' AND code = ${literal(code)}`
+	);
+	if (!settings) throw new Error(`The library has no Universal ${code}.`);
+	return JSON.parse(settings) as Record<string, unknown>;
+}
+
+export type Reads = ReturnType<typeof libraryReads>;
+
+/** The library reads so far; when this run did not start the API, says so once, and checks nothing. */
+export function readsNow(operation: LibraryRead): Reads {
+	const reads = libraryReads(operation);
+	if (!reads)
+		test.info().annotations.push({
+			type: "not checked",
+			description:
+				"The API's request log is absent (scripts/e2e-local.sh did not start the API), so request counts were not checked."
+		});
+	return reads;
+}
+
+/** Waits until `added` more reads were answered since `before`, and checks none was refused. */
+export async function expectReads(operation: LibraryRead, before: Reads, added: number, refused = 0) {
+	if (!before) return;
+	await expect
+		.poll(() => libraryReads(operation)?.answered, { message: `${operation} answered` })
+		.toBe(before.answered + added);
+	expect(libraryReads(operation)?.refused, `${operation} refused`).toBe(before.refused + refused);
+}
+
+/** axe on the page as it stands, with the honesty scan's rules (WCAG 2.1 A and AA). */
+export async function expectAxeClean(page: Page, what: string) {
+	const results = await new AxeBuilder({ page })
+		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+		.exclude("nextjs-portal")
+		.analyze();
+	expect(
+		results.violations.map(
+			violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`
+		),
+		`axe on ${what}`
+	).toEqual([]);
 }

@@ -300,7 +300,8 @@ export function ruleText(condition: LibraryCondition, byId: ReadonlyMap<string, 
 	return `Shown when ${conditionPhrase(condition, byId, false)}`;
 }
 
-function variableName(id: string, byId: ReadonlyMap<string, LibraryVariable>): string {
+/** A variable a rule names, as "PlayType1 (Primary Play Type 1)". */
+export function variableName(id: string, byId: ReadonlyMap<string, LibraryVariable>): string {
 	const variable = byId.get(id);
 	return variable ? `${variable.code} (${variable.settings.label})` : "a variable this library does not list";
 }

@@ -4,7 +4,6 @@ import { Fragment, type ReactNode, useDeferredValue, useEffect, useMemo, useRef,
 
 import { Button } from "@/components/contour/Button";
 import { buttonClasses } from "@/components/contour/buttonClasses";
-import { FactsList } from "@/components/contour/FactsList";
 import { Field } from "@/components/contour/Field";
 import { Icon } from "@/components/contour/Icon";
 import { Island } from "@/components/contour/Island";
@@ -22,19 +21,17 @@ import {
 	hasFilters,
 	levelChips,
 	levelCount,
-	levelLabel,
 	libraryGroups,
 	libraryQuery,
 	type LibraryScope,
 	type LibraryView,
-	optionGroups,
 	parseLibraryView,
 	SEARCH_MAX,
 	sortedEntries,
-	sortedSites,
-	variableFacts
+	sortedSites
 } from "./model";
 import { FORMATS, type Library, type LibraryEntry, type LibrarySite, type LibraryVariable } from "./schema";
+import { LevelText, VariableDetails } from "./VariableDetails";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -364,58 +361,6 @@ function CardFact({ label, mono = false, children }: { label: string; mono?: boo
 		<div className="col-span-2 grid grid-cols-subgrid items-baseline">
 			<dt className="type-mono-label text-ink-2">{label}</dt>
 			<dd className={cx("min-w-0 text-ink", mono ? "type-mono-data" : "type-body")}>{children}</dd>
-		</div>
-	);
-}
-
-/** The level in words; a Universal variable carries the lock, because no one can change it here. */
-function LevelText({ variable, sites }: { variable: LibraryVariable; sites: readonly LibrarySite[] }) {
-	const label = levelLabel(variable, sites);
-	if (variable.level !== "universal") return <span>{label}</span>;
-	return (
-		<span className="inline-flex items-center gap-1.5">
-			<Icon name="lock" size={16} className="shrink-0" />
-			{label}
-			<span className="sr-only">, read-only</span>
-		</span>
-	);
-}
-
-/** A variable's settings as facts, then its answer options with their codes. Nothing here can be changed. */
-function VariableDetails({
-	variable,
-	byId
-}: {
-	variable: LibraryVariable;
-	byId: ReadonlyMap<string, LibraryVariable>;
-}) {
-	const facts = variableFacts(variable, byId);
-	const options = optionGroups(variable.settings);
-	return (
-		<div className="flex max-w-4xl flex-col gap-5">
-			{variable.level === "universal" && (
-				<p className="flex items-start gap-2 type-small text-ink-2">
-					<Icon name="lock" size={16} className="mt-0.5 shrink-0" />
-					Universal variables are the same for every organization and cannot be changed here.
-				</p>
-			)}
-			<FactsList
-				labelWidth="minmax(7rem, 11rem)"
-				items={facts.map(fact => ({ label: fact.label, value: fact.value, mono: fact.mono }))}
-			/>
-			{options.map(group => (
-				<div key={group.title ?? "options"} className="flex flex-col gap-2">
-					<p className="type-mono-label text-ink-2">{group.title ?? "Answer options"}</p>
-					<ul className="flex flex-col gap-1">
-						{group.options.map(option => (
-							<li key={option.code} className="flex flex-wrap items-baseline gap-x-3">
-								<span className="type-body text-ink">{option.label}</span>
-								<span className="type-mono-data text-ink-2">{option.code}</span>
-							</li>
-						))}
-					</ul>
-				</div>
-			))}
 		</div>
 	);
 }

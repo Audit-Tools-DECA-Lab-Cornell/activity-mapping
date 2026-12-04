@@ -1,12 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { authFile } from "./support/auth";
 import {
-	type LibraryRead,
-	libraryReads,
+	expectAxeClean,
+	expectReads,
 	otherOrgId,
 	putVariables,
+	readsNow,
 	removeVariables,
 	siteIdOf,
 	type SyntheticVariable,
@@ -132,42 +132,6 @@ const entryOf = (page: Page, label: string): Locator =>
 	page.locator("tr:visible, li:visible").filter({ has: page.getByRole("button", { name: label, exact: true }) });
 /** The variables shown, by name, in order. */
 const shownLabels = (page: Page) => variables(page).locator("button[aria-expanded]:visible").allInnerTexts();
-
-type Reads = ReturnType<typeof libraryReads>;
-
-/** The library reads so far; when this run did not start the API, says so once, and checks nothing. */
-function readsNow(operation: LibraryRead): Reads {
-	const reads = libraryReads(operation);
-	if (!reads)
-		test.info().annotations.push({
-			type: "not checked",
-			description:
-				"The API's request log is absent (scripts/e2e-local.sh did not start the API), so request counts were not checked."
-		});
-	return reads;
-}
-
-async function expectReads(operation: LibraryRead, before: Reads, added: number) {
-	if (!before) return;
-	await expect
-		.poll(() => libraryReads(operation)?.answered, { message: `${operation} answered` })
-		.toBe(before.answered + added);
-	expect(libraryReads(operation)?.refused, `${operation} refused`).toBe(before.refused);
-}
-
-/** axe on the page as it stands, with the honesty scan's rules (WCAG 2.1 A and AA). */
-async function expectAxeClean(page: Page, what: string) {
-	const results = await new AxeBuilder({ page })
-		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-		.exclude("nextjs-portal")
-		.analyze();
-	expect(
-		results.violations.map(
-			violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`
-		),
-		`axe on ${what}`
-	).toEqual([]);
-}
 
 test.describe("the owner", () => {
 	test.use({ storageState: authFile("owner") });

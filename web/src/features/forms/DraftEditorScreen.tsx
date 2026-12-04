@@ -13,6 +13,8 @@ import { ScreenState } from "@/components/contour/ScreenState";
 import { Segmented } from "@/components/contour/Segmented";
 import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
+import { AddFromLibraryDialog } from "@/features/library/AddFromLibraryDialog";
+import type { Pick } from "@/features/library/pick";
 import { projectHref } from "@/features/shell/navigation";
 import { useLeaveGuard } from "@/features/shell/useLeaveGuard";
 import { causeOf, rejected, rejectionCopy } from "@/lib/action-rejection";
@@ -103,6 +105,9 @@ export function DraftEditorScreen({
 	const [refused, setRefused] = useState<Record<string, Record<string, string>>>({});
 	const [general, setGeneral] = useState<readonly string[]>([]);
 	const [savedOnce, setSavedOnce] = useState(false);
+	// Questions added from the library on this page. Nothing in a saved draft says a question came from the
+	// library (form schema 2 has no source tag), so this is the only record, and it ends with the page.
+	const [copied, setCopied] = useState<ReadonlySet<string>>(() => new Set());
 	const [pending, start] = useTransition();
 	// The wording of each Save whose outcome is unknown (the reply never arrived) since the page last heard
 	// from the draft. Any of them may have been committed, so a later refusal is checked against them.
@@ -166,6 +171,8 @@ export function DraftEditorScreen({
 		setRaw(result.raw);
 		setChosen(result.id);
 		setRefused({});
+		if (copied.has(selectedId))
+			setCopied(current => new Set([...current].map(id => (id === selectedId ? result.id : id))));
 		return null;
 	}
 
@@ -290,9 +297,24 @@ export function DraftEditorScreen({
 		setChosen(id);
 	}
 
+	/** A library variable's copy, already placed in its section by the picker; the draft is still unsaved. */
+	function addFromLibrary(pick: Extract<Pick, { ok: true }>) {
+		const { question } = pick;
+		setRaw(pick.raw);
+		setChosen(question.id);
+		setCopied(current => new Set(current).add(question.id));
+		const index = pick.raw.questions.findIndex(candidate => candidate.id === question.id);
+		toast({
+			title: `${question.code} added from the library`,
+			description: `It is question ${questionNumber(index)}, in the ${question.act} section. Save the draft to keep it.`,
+			tone: "waiting"
+		});
+	}
+
 	function remove(id: string) {
 		setRaw(current => removeQuestion(current, id));
 		setChosen(null);
+		if (copied.has(id)) setCopied(current => new Set([...current].filter(candidate => candidate !== id)));
 	}
 
 	function startFromThis() {
@@ -443,8 +465,9 @@ export function DraftEditorScreen({
 						/>
 					)}
 					{editable && (
-						<div className="border-t border-rule px-5 py-4">
+						<div className="flex flex-wrap gap-3 border-t border-rule px-5 py-4">
 							<AddQuestionDialog onAdd={add} />
+							<AddFromLibraryDialog org={org} project={project} raw={raw} onAdd={addFromLibrary} />
 						</div>
 					)}
 				</Island>
@@ -467,6 +490,7 @@ export function DraftEditorScreen({
 							readOnly={readOnly}
 							timeZone={collector.timeZone}
 							problems={refused[selected.id] ?? {}}
+							copiedFromLibrary={copied.has(selected.id)}
 							onChange={change}
 							onRename={rename}
 							onRemove={questions.length > 1 ? () => remove(selected.id) : undefined}

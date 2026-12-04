@@ -107,6 +107,7 @@ export function QuestionSettings({
 	readOnly,
 	timeZone = "UTC",
 	problems,
+	copiedFromLibrary = false,
 	onChange,
 	onRename,
 	onRemove
@@ -118,12 +119,15 @@ export function QuestionSettings({
 	readOnly: boolean;
 	timeZone?: string;
 	problems: Readonly<Record<string, string>>;
+	/** Added from the library on this page, so it can be removed until the page is left. */
+	copiedFromLibrary?: boolean;
 	onChange: (patch: QuestionPatch) => void;
 	onRename: (nextId: string) => string | null;
 	onRemove?: () => void;
 }) {
 	const id = useId();
 	const added = !readOnly && isOpenQuestion(question, base);
+	const removable = added || (!readOnly && copiedFromLibrary);
 	const wording = questionChanges(question, base).filter(
 		change =>
 			change.field === "Question Text" ||
@@ -276,13 +280,15 @@ export function QuestionSettings({
 					))}
 				</Note>
 			)}
-			{added && onRemove && (
+			{removable && onRemove && (
 				<div className="border-t border-rule pt-6">
 					<Button variant="danger" icon="trash-2" onClick={onRemove}>
 						Remove question
 					</Button>
 					<p className="mt-2 type-small text-ink-2">
-						Only a question added in this draft can be removed. It leaves the draft when you save.
+						{added
+							? "Only a question added in this draft can be removed. It leaves the draft when you save."
+							: "You added this question from the library on this page, so it can be removed until you leave the page. It leaves the draft when you save."}
 					</p>
 				</div>
 			)}
