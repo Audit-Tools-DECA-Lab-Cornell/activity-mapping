@@ -1,33 +1,172 @@
-import { expect, type Page, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { authFile } from "./support/auth";
-import { orgPath, projectPath } from "./support/manifest";
+import {
+	type LibraryRead,
+	libraryReads,
+	otherOrgId,
+	putVariables,
+	removeVariables,
+	siteIdOf,
+	type SyntheticVariable,
+	universalCount
+} from "./support/library";
+import { manifest, orgPath, projectPath, SEED } from "./support/manifest";
+import { scanRoute } from "./support/scan";
 import { orgTabs, projectTabs } from "./support/ui";
 
 /**
- * Plan WEB-61: the Library tab and its addresses (LIBRARY-UI.md section 3). Every address opens for the
- * roles it is for and shows the no-access state to the rest. Until the library can be read, each page
- * says it is not available yet and shows nothing that looks like data.
+ * Plans WEB-61 and WEB-62: the Library tab and its addresses (LIBRARY-UI.md section 3), and the variables
+ * the project and organization Library pages list (4.2). Local stack only.
+ *
+ * The library has no write endpoint yet, so this file writes three synthetic variables straight into the
+ * local database for its run, and removes them after: one Organization variable, a Project `Age1` beside
+ * the Universal one, and a Site variable on Fall Creek. The seed's empty site keeps none. A failed read
+ * uses a malformed row in the other organization, so no other page is affected.
  */
 
-const NOT_YET = "The library is not available yet.";
 const ORG_ONLY = "Only organization owners and admins can open the organization library.";
 const MANAGERS_ONLY = "Only project managers can add variables to the library.";
+const LATER = {
+	templates: "Starting forms from templates is not available yet.",
+	newVariable: "Adding a variable is not available yet.",
+	variable: "The variable page is not available yet."
+};
 const SOME_ID = "3f0c1a52-6a55-4a37-9d57-1c5c7c2f9a10";
 
-const ORG_PAGES = [
-	"library",
-	"library/variables/new",
-	`library/variables/${SOME_ID}`,
-	"library/templates",
-	"library/templates/new",
-	`library/templates/${SOME_ID}`
+const ORG_PAGES: [string, string][] = [
+	["library/variables/new", LATER.newVariable],
+	[`library/variables/${SOME_ID}`, LATER.variable],
+	["library/templates", LATER.templates],
+	["library/templates/new", LATER.templates],
+	[`library/templates/${SOME_ID}`, LATER.templates]
 ];
-const PROJECT_PAGES = ["library", `library/variables/${SOME_ID}`, "library/templates"];
+const PROJECT_PAGES: [string, string][] = [
+	[`library/variables/${SOME_ID}`, LATER.variable],
+	["library/templates", LATER.templates]
+];
+
+const SOURCE = "Synthetic local acceptance row";
+const id = (n: number) => `7e620000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const ORG_TEMP = { id: id(1), code: "SynthTemp1", label: "Synthetic air temperature" };
+const PROJECT_AGE = { id: id(2), code: "Age1", label: "Synthetic child age for this project" };
+const SITE_SURFACE = { id: id(3), code: "SynthSurface1", label: "Synthetic surface under the event" };
+const BROKEN = id(9);
+const UNIVERSAL_AGE1 = "Child Age range";
+
+function syntheticRows(): SyntheticVariable[] {
+	const { organizationId, projectId } = manifest();
+	return [
+		{
+			id: ORG_TEMP.id,
+			level: "organization",
+			organizationId,
+			code: ORG_TEMP.code,
+			group: "Synthetic Conditions",
+			section: "Climate",
+			settings: {
+				label: ORG_TEMP.label,
+				exportColumn: "Synthetic_Air_Temp",
+				kind: "number",
+				numberMode: "decimal",
+				min: -40,
+				max: 60,
+				source: SOURCE
+			}
+		},
+		{
+			id: PROJECT_AGE.id,
+			level: "project",
+			organizationId,
+			projectId,
+			code: PROJECT_AGE.code,
+			group: "Target Child Details",
+			section: "Child",
+			settings: {
+				label: PROJECT_AGE.label,
+				exportColumn: "Synthetic_Project_Age",
+				kind: "one",
+				options: [
+					{ code: "under_5", label: "Under 5" },
+					{ code: "five_plus", label: "5 or older" }
+				],
+				source: SOURCE
+			}
+		},
+		{
+			id: SITE_SURFACE.id,
+			level: "site",
+			organizationId,
+			projectId,
+			siteId: siteIdOf(SEED.sites.fallCreek),
+			code: SITE_SURFACE.code,
+			group: "Synthetic Surfaces",
+			section: "Setting",
+			settings: {
+				label: SITE_SURFACE.label,
+				exportColumn: "Synthetic_Surface",
+				kind: "many",
+				options: [
+					{ code: "grass", label: "Grass" },
+					{ code: "sand", label: "Sand" }
+				],
+				source: SOURCE
+			}
+		}
+	];
+}
+
+test.beforeAll(() => putVariables(syntheticRows()));
+test.afterAll(() => removeVariables([ORG_TEMP.id, PROJECT_AGE.id, SITE_SURFACE.id, BROKEN]));
 
 async function tabLabels(page: Page, kind: "project" | "organization"): Promise<string[]> {
 	const nav = kind === "project" ? projectTabs(page) : orgTabs(page);
 	return nav.getByRole("link").allInnerTexts();
+}
+
+const variables = (page: Page) => page.getByRole("region", { name: "Variables" });
+const chip = (page: Page, name: RegExp) => page.getByRole("group", { name: "Level" }).getByRole("button", { name });
+/** The row on wide screens, the card below 640 px: whichever holds this variable's visible button. */
+const entryOf = (page: Page, label: string): Locator =>
+	page.locator("tr:visible, li:visible").filter({ has: page.getByRole("button", { name: label, exact: true }) });
+/** The variables shown, by name, in order. */
+const shownLabels = (page: Page) => variables(page).locator("button[aria-expanded]:visible").allInnerTexts();
+
+type Reads = ReturnType<typeof libraryReads>;
+
+/** The library reads so far; when this run did not start the API, says so once, and checks nothing. */
+function readsNow(operation: LibraryRead): Reads {
+	const reads = libraryReads(operation);
+	if (!reads)
+		test.info().annotations.push({
+			type: "not checked",
+			description:
+				"The API's request log is absent (scripts/e2e-local.sh did not start the API), so request counts were not checked."
+		});
+	return reads;
+}
+
+async function expectReads(operation: LibraryRead, before: Reads, added: number) {
+	if (!before) return;
+	await expect
+		.poll(() => libraryReads(operation)?.answered, { message: `${operation} answered` })
+		.toBe(before.answered + added);
+	expect(libraryReads(operation)?.refused, `${operation} refused`).toBe(before.refused);
+}
+
+/** axe on the page as it stands, with the honesty scan's rules (WCAG 2.1 A and AA). */
+async function expectAxeClean(page: Page, what: string) {
+	const results = await new AxeBuilder({ page })
+		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+		.exclude("nextjs-portal")
+		.analyze();
+	expect(
+		results.violations.map(
+			violation => `${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(" | ")}`
+		),
+		`axe on ${what}`
+	).toEqual([]);
 }
 
 test.describe("the owner", () => {
@@ -37,10 +176,13 @@ test.describe("the owner", () => {
 		await page.goto(orgPath());
 		expect(await tabLabels(page, "organization")).toEqual(["Projects", "Members", "Library", "Settings"]);
 
-		for (const rest of ORG_PAGES) {
-			const response = await page.goto(orgPath(rest));
-			expect(response?.status(), rest).toBe(200);
-			await expect(page.getByRole("main"), rest).toContainText(NOT_YET);
+		const response = await page.goto(orgPath("library"));
+		expect(response?.status()).toBe(200);
+		await expect(variables(page)).toBeVisible();
+		for (const [rest, note] of ORG_PAGES) {
+			const each = await page.goto(orgPath(rest));
+			expect(each?.status(), rest).toBe(200);
+			await expect(page.getByRole("main"), rest).toContainText(note);
 			await expect(orgTabs(page).getByRole("link", { name: "Library" }), rest).toHaveAttribute(
 				"aria-current",
 				"page"
@@ -48,9 +190,47 @@ test.describe("the owner", () => {
 		}
 	});
 
-	test("may add a variable from inside a project", async ({ page }) => {
-		await page.goto(projectPath("library/variables/new"));
-		await expect(page.getByRole("main")).toContainText(NOT_YET);
+	test("reads Universal and Organization variables on the organization page, with one request", async ({ page }) => {
+		const universal = universalCount();
+		const before = readsNow("listOrgLibraryVariables");
+		await page.goto(orgPath("library"));
+
+		await expect(chip(page, /^All/)).toHaveAccessibleName(`All ${universal + 1} variables`);
+		await expect(chip(page, /^All/)).toHaveAttribute("aria-pressed", "true");
+		await expect(chip(page, /^Universal/)).toHaveAccessibleName(`Universal ${universal} variables`);
+		await expect(chip(page, /^Organization/)).toHaveAccessibleName("Organization 1 variable");
+		await expect(page.getByRole("group", { name: "Level" }).getByRole("button")).toHaveCount(3);
+		await expect(page.getByRole("main")).not.toContainText(PROJECT_AGE.label);
+		await expect(page.getByRole("main")).not.toContainText(SITE_SURFACE.label);
+
+		const row = entryOf(page, ORG_TEMP.label);
+		await expect(row).toContainText(ORG_TEMP.code);
+		await expect(row).toContainText("Organization");
+		await expect(row).not.toContainText("read-only");
+		await row.getByRole("button", { name: ORG_TEMP.label }).click();
+		await expect(row.getByRole("button", { name: ORG_TEMP.label })).toHaveAttribute("aria-expanded", "true");
+		const details = page.locator(
+			`#${await row.getByRole("button", { name: ORG_TEMP.label }).getAttribute("aria-controls")}`
+		);
+		await expect(details).toContainText("Synthetic_Air_Temp");
+		await expect(details).toContainText("Decimals allowed");
+		await expect(details).toContainText("-40 to 60");
+		await expect(details).toContainText(SOURCE);
+		await expectReads("listOrgLibraryVariables", before, 1);
+	});
+
+	test("the organization page passes the honesty scan and axe", async ({ page }, testInfo) => {
+		await scanRoute(page, testInfo, orgPath("library"), { name: "library-organization", workspace: true });
+	});
+});
+
+test.describe("an admin", () => {
+	test.use({ storageState: authFile("admin") });
+
+	test("reads the organization library", async ({ page }) => {
+		await page.goto(orgPath("library?level=organization"));
+		await expect(chip(page, /^Organization/)).toHaveAttribute("aria-pressed", "true");
+		expect(await shownLabels(page)).toEqual([ORG_TEMP.label]);
 	});
 });
 
@@ -63,15 +243,128 @@ test.describe("a project manager who is not an owner or admin", () => {
 		expect(labels).toHaveLength(9);
 		expect(labels.indexOf("Library")).toBe(labels.indexOf("Forms") + 1);
 
-		for (const rest of [...PROJECT_PAGES, "library/variables/new"]) {
-			const response = await page.goto(projectPath(rest));
-			expect(response?.status(), rest).toBe(200);
-			await expect(page.getByRole("main"), rest).toContainText(NOT_YET);
+		const response = await page.goto(projectPath("library"));
+		expect(response?.status()).toBe(200);
+		await expect(variables(page)).toBeVisible();
+		for (const [rest, note] of [...PROJECT_PAGES, ["library/variables/new", LATER.newVariable]]) {
+			const each = await page.goto(projectPath(rest));
+			expect(each?.status(), rest).toBe(200);
+			await expect(page.getByRole("main"), rest).toContainText(note);
 			await expect(projectTabs(page).getByRole("link", { name: "Library" }), rest).toHaveAttribute(
 				"aria-current",
 				"page"
 			);
 		}
+	});
+
+	test("sees every level with counts, the empty site, the Universal lock and both Age1 variables", async ({
+		page
+	}) => {
+		const universal = universalCount();
+		const before = readsNow("listProjectLibraryVariables");
+		await page.goto(projectPath("library"));
+
+		await expect(chip(page, /^All/)).toHaveAccessibleName(`All ${universal + 3} variables`);
+		await expect(chip(page, /^Universal/)).toHaveAccessibleName(`Universal ${universal} variables`);
+		await expect(chip(page, /^Organization/)).toHaveAccessibleName("Organization 1 variable");
+		await expect(chip(page, /^Project/)).toHaveAccessibleName("Project 1 variable");
+		await expect(chip(page, /Empty test site/)).toHaveAccessibleName("Site: Empty test site 0 variables");
+		await expect(chip(page, /Fall Creek test site/)).toHaveAccessibleName("Site: Fall Creek test site 1 variable");
+
+		// Universal rows carry the lock; the others do not.
+		await expect(entryOf(page, UNIVERSAL_AGE1)).toContainText("Universal, read-only");
+		await expect(entryOf(page, ORG_TEMP.label)).not.toContainText("read-only");
+
+		// Two variables share the code Age1: two rows, each its own level, opened and closed on its own.
+		const universalAge = entryOf(page, UNIVERSAL_AGE1);
+		const projectAge = entryOf(page, PROJECT_AGE.label);
+		await expect(universalAge).toContainText("Age1");
+		await expect(projectAge).toContainText("Age1");
+		await expect(projectAge).toContainText("Project");
+		await projectAge.getByRole("button", { name: PROJECT_AGE.label }).click();
+		const opened = page.locator(
+			`#${await projectAge.getByRole("button", { name: PROJECT_AGE.label }).getAttribute("aria-controls")}`
+		);
+		await expect(opened).toContainText("Synthetic_Project_Age");
+		await expect(opened).toContainText("5 or older");
+		await expect(opened).toContainText("five_plus");
+		await expect(universalAge.getByRole("button", { name: UNIVERSAL_AGE1 })).toHaveAttribute(
+			"aria-expanded",
+			"false"
+		);
+		await expectAxeClean(page, "an opened Project variable");
+
+		await universalAge.getByRole("button", { name: UNIVERSAL_AGE1 }).click();
+		const universalDetails = page.locator(
+			`#${await universalAge.getByRole("button", { name: UNIVERSAL_AGE1 }).getAttribute("aria-controls")}`
+		);
+		await expect(universalDetails).toContainText(
+			"Universal variables are the same for every organization and cannot be changed here."
+		);
+		await expect(universalDetails).toContainText("Child_AgeRange");
+
+		// The empty site has its chip and its own empty state.
+		await chip(page, /Empty test site/).click();
+		await expect(page).toHaveURL(url => url.searchParams.get("level") === `site-${siteIdOf(SEED.sites.empty)}`);
+		await expect(variables(page)).toContainText("No variables belong to this site");
+		await expect(variables(page)).toContainText("Adding variables to the library is not available yet.");
+		await expectAxeClean(page, "the empty site");
+
+		await chip(page, /Fall Creek test site/).click();
+		await expect.poll(() => shownLabels(page)).toEqual([SITE_SURFACE.label]);
+		await expect(entryOf(page, SITE_SURFACE.label)).toContainText("Site · Fall Creek test site");
+
+		// Every filter ran in the browser: one library request for the whole visit.
+		await expectReads("listProjectLibraryVariables", before, 1);
+	});
+
+	test("keeps the level, group, format and search through a reload, and clears them", async ({ page }) => {
+		await page.goto(projectPath("library"));
+		await chip(page, /^Universal/).click();
+		await page.getByRole("combobox", { name: "Group" }).selectOption({ label: "Target Child Details" });
+		await page
+			.getByRole("combobox", { name: "Answer format" })
+			.selectOption({ label: "Allow single response only" });
+		await page.getByRole("searchbox", { name: "Search variables" }).fill("age range");
+		await expect(page).toHaveURL(
+			url =>
+				url.searchParams.get("level") === "universal" &&
+				url.searchParams.get("group") === "target-child-details" &&
+				url.searchParams.get("format") === "one" &&
+				url.searchParams.get("q") === "age range"
+		);
+		const filtered = await shownLabels(page);
+		expect(filtered).toContain(UNIVERSAL_AGE1);
+		expect(filtered).not.toContain(PROJECT_AGE.label);
+
+		await page.reload();
+		await expect(chip(page, /^Universal/)).toHaveAttribute("aria-pressed", "true");
+		await expect(page.getByRole("combobox", { name: "Group" })).toHaveValue("target-child-details");
+		await expect(page.getByRole("combobox", { name: "Answer format" })).toHaveValue("one");
+		await expect(page.getByRole("searchbox", { name: "Search variables" })).toHaveValue("age range");
+		expect(await shownLabels(page)).toEqual(filtered);
+		await expect(page.getByRole("status").filter({ hasText: "shown" })).toHaveText(
+			new RegExp(`^${filtered.length} of \\d+ shown$`)
+		);
+
+		await page.getByRole("searchbox", { name: "Search variables" }).fill("no variable has this name");
+		await expect(variables(page)).toContainText("No variables match these filters");
+		await variables(page).getByRole("button", { name: "Clear filters" }).first().click();
+		await expect(chip(page, /^All/)).toHaveAttribute("aria-pressed", "true");
+		await expect(chip(page, /^All/)).toBeFocused();
+		await expect(page).toHaveURL(url => url.search === "");
+		// The search clears a moment after the address does, so wait for the whole list.
+		await expect.poll(async () => (await shownLabels(page)).length).toBe(universalCount() + 3);
+	});
+
+	test("opens a shared filtered address as it was shared", async ({ page }) => {
+		await page.goto(projectPath("library?level=project&q=synthetic"));
+		await expect(chip(page, /^Project/)).toHaveAttribute("aria-pressed", "true");
+		expect(await shownLabels(page)).toEqual([PROJECT_AGE.label]);
+		// An address naming another project's site, or nothing this page has, shows the whole list.
+		await page.goto(projectPath(`library?level=site-${SOME_ID}&group=no-such-group&format=checkbox`));
+		await expect(chip(page, /^All/)).toHaveAttribute("aria-pressed", "true");
+		expect((await shownLabels(page)).length).toBe(universalCount() + 3);
 	});
 
 	test("goes to the Library with g then l", async ({ page }) => {
@@ -82,15 +375,17 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await expect(page).toHaveURL(url => url.pathname === projectPath("library"));
 	});
 
-	test("has no organization Library tab, and its address says who can open it", async ({ page }) => {
+	test("has no organization Library tab, and its addresses refuse without reading the library", async ({ page }) => {
 		await page.goto(orgPath());
 		expect(await tabLabels(page, "organization")).toEqual(["Projects"]);
 
-		for (const rest of ORG_PAGES) {
+		const before = readsNow("listOrgLibraryVariables");
+		for (const rest of ["library", ...ORG_PAGES.map(([path]) => path)]) {
 			await page.goto(orgPath(rest));
 			await expect(page.getByRole("main"), rest).toContainText(ORG_ONLY);
-			await expect(page.getByRole("main"), rest).not.toContainText(NOT_YET);
+			await expect(page.getByRole("region", { name: "Variables" }), rest).toHaveCount(0);
 		}
+		await expectReads("listOrgLibraryVariables", before, 0);
 	});
 
 	test("keeps the page from scrolling sideways at 768 px with nine tabs", async ({ page }) => {
@@ -102,30 +397,87 @@ test.describe("a project manager who is not an owner or admin", () => {
 		);
 		expect(sideways).toBeLessThanOrEqual(0);
 	});
+
+	test("the project page passes the honesty scan and axe", async ({ page }, testInfo) => {
+		await scanRoute(page, testInfo, projectPath("library?level=project"), {
+			name: "library-project",
+			workspace: true
+		});
+	});
 });
 
 test.describe("a viewer", () => {
 	test.use({ storageState: authFile("viewer") });
 
-	test("reads the project library but cannot add a variable", async ({ page }) => {
-		for (const rest of PROJECT_PAGES) {
+	test("reads the project library but cannot add or change a variable", async ({ page }) => {
+		const before = readsNow("listProjectLibraryVariables");
+		await page.goto(projectPath("library"));
+		await expect(entryOf(page, PROJECT_AGE.label)).toBeVisible();
+		await expect(entryOf(page, SITE_SURFACE.label)).toBeVisible();
+		await expect(
+			page.getByRole("main").getByRole("button", { name: /\b(new variable|add|edit|delete|save|templates?)\b/i })
+		).toHaveCount(0);
+		await expect(page.getByRole("main").getByRole("link", { name: /\b(new variable|templates?)\b/i })).toHaveCount(
+			0
+		);
+		await expectReads("listProjectLibraryVariables", before, 1);
+
+		for (const [rest, note] of PROJECT_PAGES) {
 			await page.goto(projectPath(rest));
-			await expect(page.getByRole("main"), rest).toContainText(NOT_YET);
+			await expect(page.getByRole("main"), rest).toContainText(note);
 		}
 		expect(await tabLabels(page, "project")).toContain("Library");
 
 		await page.goto(projectPath("library/variables/new"));
 		await expect(page.getByRole("main")).toContainText(MANAGERS_ONLY);
-		await expect(page.getByRole("main")).not.toContainText(NOT_YET);
+		await expect(page.getByRole("main")).not.toContainText(LATER.newVariable);
 	});
 });
 
 test.describe("an observer", () => {
 	test.use({ storageState: authFile("observer") });
 
-	test("is sent to the collect page, not into the library", async ({ page }) => {
+	test("is sent to the collect page, and the library is not read", async ({ page }) => {
+		const before = readsNow("listProjectLibraryVariables");
 		await page.goto(projectPath("library"));
 		await expect(page).toHaveURL(url => url.pathname === orgPath("collect"));
-		await expect(page.getByRole("main")).not.toContainText(NOT_YET);
+		await expect(page.getByRole("region", { name: "Variables" })).toHaveCount(0);
+		await expectReads("listProjectLibraryVariables", before, 0);
+	});
+});
+
+test.describe("an owner whose library read fails", () => {
+	test.use({ storageState: authFile("other-owner") });
+
+	test("is told it could not load, with Try again, and sees the list once it loads", async ({ page }) => {
+		const other = otherOrgId();
+		// A row the API cannot send (no label) fails the whole read for this organization only.
+		putVariables([
+			{
+				id: BROKEN,
+				level: "organization",
+				organizationId: other,
+				code: "Broken1",
+				group: "Synthetic Conditions",
+				section: "Record",
+				settings: { exportColumn: "Broken", kind: "text", source: SOURCE }
+			}
+		]);
+		try {
+			await page.goto(`/o/${SEED.otherOrgSlug}/library`);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText("Library");
+			await expect(page.getByRole("main")).toContainText("Couldn't load the library.");
+			await expect(page.getByRole("region", { name: "Variables" })).toHaveCount(0);
+			await expect(page.getByRole("main")).not.toContainText("No variables");
+			await expectAxeClean(page, "the failed read");
+		} finally {
+			removeVariables([BROKEN]);
+		}
+
+		await page.getByRole("button", { name: "Try again" }).click();
+		await expect(variables(page)).toBeVisible();
+		await expect(chip(page, /^Universal/)).toHaveAccessibleName(`Universal ${universalCount()} variables`);
+		await chip(page, /^Organization/).click();
+		await expect(variables(page)).toContainText("This organization has no variables of its own");
 	});
 });

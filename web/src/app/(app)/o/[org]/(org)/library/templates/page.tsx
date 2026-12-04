@@ -15,6 +15,7 @@ export default async function OrgTemplatesPage({ params }: { params: Promise<{ o
 				title="Form templates"
 				breadcrumbs={[{ label: "Library", href: orgHref(org, "library") }, { label: "Form templates" }]}
 				place="organization"
+				feature="templates"
 			/>
 		</OrgLibraryGate>
 	);

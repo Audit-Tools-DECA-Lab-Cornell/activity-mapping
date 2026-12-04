@@ -15,6 +15,7 @@ export default async function OrgVariablePage({ params }: { params: Promise<{ or
 				title="Variable"
 				breadcrumbs={[{ label: "Library", href: orgHref(org, "library") }, { label: "Variable" }]}
 				place="organization"
+				feature="variable"
 			/>
 		</OrgLibraryGate>
 	);

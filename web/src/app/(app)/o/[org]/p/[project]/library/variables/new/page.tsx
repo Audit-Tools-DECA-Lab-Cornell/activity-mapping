@@ -22,6 +22,7 @@ export default async function ProjectNewVariablePage({
 					{ label: "New variable" }
 				]}
 				place="project"
+				feature="new-variable"
 			/>
 		</ProjectLibraryGate>
 	);
