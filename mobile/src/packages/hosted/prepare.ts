@@ -1,9 +1,14 @@
-import type { FormDefinition } from "../../forms/definition";
+import { type FormDefinition, UnknownSchemaVersionError } from "../../forms/definition";
 import { PackageArchiveError, readArchive } from "./archive";
 import { cachedForm } from "./form-upgrade";
 import { packageCamera } from "./package-camera";
 import type { FormVersion, HostedSite, StoredPackage } from "./schemas";
-import { historicalForm, verifyBoundIdentity, verifyBoundZones } from "./verify-bound";
+import {
+  BoundPackageError,
+  historicalForm,
+  verifyBoundIdentity,
+  verifyBoundZones,
+} from "./verify-bound";
 export type PreparePart = 0 | 1 | 2 | 3;
 export type PackageSource = {
   readonly archive: (packageId: string) => Promise<Uint8Array>;
@@ -73,10 +78,29 @@ export function storedForms(stored: StoredPackage): {
   readonly play: FormDefinition;
   readonly inventory: FormDefinition | null;
 } {
+  const read = (
+    binding: StoredPackage["manifest"]["forms"]["play"],
+    schemaVersion: number | undefined,
+    definition: Record<string, unknown>,
+  ) => {
+    const { version, status } = definition;
+    if (version !== binding.form_version || status !== "published")
+      throw new BoundPackageError("The bound form definition is not a published snapshot.");
+    return cachedForm(schemaVersion, definition);
+  };
+  const inventory = stored.manifest.forms.inventory;
+  const versions = stored.formSchemaVersions;
+  if (versions && (versions.inventory === null) !== (inventory === null))
+    throw new UnknownSchemaVersionError("inconsistent cached inventory schema metadata");
+  if (inventory && !stored.forms.inventory)
+    throw new BoundPackageError("The bound inventory form is missing.");
+  if (!inventory && stored.forms.inventory)
+    throw new BoundPackageError("An unbound inventory form was substituted.");
   return {
-    play: cachedForm(stored.formSchemaVersions?.play, stored.forms.play),
-    inventory: stored.forms.inventory
-      ? cachedForm(stored.formSchemaVersions?.inventory ?? undefined, stored.forms.inventory)
-      : null,
+    play: read(stored.manifest.forms.play, versions?.play, stored.forms.play),
+    inventory:
+      inventory && stored.forms.inventory
+        ? read(inventory, versions?.inventory ?? undefined, stored.forms.inventory)
+        : null,
   };
 }

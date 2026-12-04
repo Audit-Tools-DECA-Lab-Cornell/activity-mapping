@@ -21,7 +21,8 @@ USAGE: Final = text(
 WITH matched AS MATERIALIZED (
  SELECT v.id,v.form_id,v.code,v.version,v.state,v.definition->>'title' AS title
  FROM fieldmaps.form_versions v
- WHERE v.organization_id=:org AND (CAST(:project AS uuid) IS NULL OR v.project_id=:project)
+ WHERE v.schema_version=3 AND v.organization_id=:org
+ AND (CAST(:project AS uuid) IS NULL OR v.project_id=:project)
  AND EXISTS (SELECT FROM jsonb_array_elements(CASE
  WHEN jsonb_typeof(v.definition->'questions')='array'
    THEN v.definition->'questions' ELSE '[]'::jsonb END) q(value)

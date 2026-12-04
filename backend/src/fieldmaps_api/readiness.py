@@ -9,14 +9,16 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from fieldmaps_api.errors import StorageUnavailableError
+from fieldmaps_api.queries.forms import FORM_SCHEMA_DEFAULT, FORM_SCHEMA_READY
 
 if TYPE_CHECKING:
     from sqlalchemy import Result
 
-SCHEMA_READY: Final = text("""
+SCHEMA_READY: Final = text(f"""
 SELECT to_regprocedure('fieldmaps_private.zone_package_metadata(uuid)') IS NOT NULL
    AND to_regprocedure('fieldmaps_private.zone_authoring_available(uuid,uuid)') IS NOT NULL
-""")
+   AND {FORM_SCHEMA_READY}
+""").bindparams(form_schema_default=FORM_SCHEMA_DEFAULT)
 
 
 class DatabaseRole(BaseModel):

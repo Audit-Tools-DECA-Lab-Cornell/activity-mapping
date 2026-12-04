@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import re
+from datetime import datetime
 from typing import Annotated, ClassVar, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
@@ -10,7 +12,7 @@ from pydantic.alias_generators import to_camel
 
 from fieldmaps_api.domain.form_temporal import valid_time_zone
 
-FORM_SCHEMA_VERSION: Final = 2
+FORM_SCHEMA_VERSION: Final = 3
 MAX_SAFE_INTEGER: Final = 9_007_199_254_740_991
 
 
@@ -81,6 +83,39 @@ class DateTimeConfig(ContractModel):
         return value
 
 
+class LibrarySource(ContractModel):
+    model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid", regex_engine="python-re")
+
+    variable_id: Annotated[
+        str,
+        Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\s\S])"),
+    ]
+    level: Literal["universal", "organization", "project", "site"]
+    code: Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,99}(?![\s\S])")]
+    copied_revision: Annotated[int, Field(ge=1, le=MAX_SAFE_INTEGER)]
+    copied_at: str
+    edited: bool
+
+    @field_validator("copied_revision", mode="before")
+    @classmethod
+    def integer_json_number(cls, value: JsonValue) -> JsonValue:
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        return value
+
+    @field_validator("copied_at")
+    @classmethod
+    def utc_timestamp(cls, value: str) -> str:
+        if not re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z",
+            value,
+        ):
+            message = "copiedAt must be a UTC timestamp with at most six fractional digits"
+            raise ValueError(message)
+        datetime.fromisoformat(value)
+        return value
+
+
 class Question(ContractModel):
     id: NonEmpty
     code: NonEmpty
@@ -105,6 +140,7 @@ class Question(ContractModel):
     min: Annotated[int | float, Field(allow_inf_nan=False)] | None = None
     max: Annotated[int | float, Field(allow_inf_nan=False)] | None = None
     source: NonEmpty
+    library_source: LibrarySource | None = None
     protocol_flag: NonEmpty | None = None
     options_pending: NonEmpty | None = None
 

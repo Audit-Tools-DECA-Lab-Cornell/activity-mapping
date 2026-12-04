@@ -4,7 +4,14 @@ From the repository root, run `pnpm db:migrate:guide` for the command reminder.
 Database migrations are a separate release step: deploying web/API code does not
 apply them to hosted Supabase. Canonical SQL lives in `supabase/migrations/`.
 
-## Your current next step
+## Preparing the schema 3 cutover
+
+The [schema 3 rollout procedure](../database/hosted/form-schema3-rollout.md) covers
+migration `20261204015429`, its exact-inventory gate for form versions and
+whole-definition templates, and the coordinated release. The preparation
+command `pnpm db:forms:prepare-schema3` reads an authorized snapshot from stdin.
+
+## Completed schema 2 application
 
 **Hosted schema2 was applied and verified on October 26, 2026**, after explicit
 user approval, through the connected Supabase SQL tool. All eight forms are at
@@ -102,9 +109,10 @@ establish backup readiness or approve a release. The transaction locks the form
 table and refuses stale/incomplete reports, unexpected schema state or an existing
 migration-history entry. Matching API/web/mobile release and acceptance remain necessary.
 
-For future ordinary migrations, after schema2 is complete and target/history/release
-checks pass, use `pnpm dlx supabase@2.118.0 db push --linked`. Preview with the same
-command plus `--dry-run`. Never reset or repair history as a routine update.
+For an ordinary hosted migration, complete any pending guarded transitions on the
+target first. Verify target, history and release, then preview
+`pnpm dlx supabase@2.118.0 db push --linked --dry-run`. Use `db push --linked` when
+the preview shows only the intended ordinary migrations.
 See the official [CLI reference](https://supabase.com/docs/reference/cli/supabase-db-push)
 and [migration workflow](https://supabase.com/docs/guides/deployment/database-migrations).
 
@@ -119,7 +127,8 @@ and [migration workflow](https://supabase.com/docs/guides/deployment/database-mi
 
 ## Local development
 
-For ordinary pending migrations, with local Supabase running:
+For ordinary pending migrations, with local Supabase running and any guarded
+transitions complete:
 
 ```sh
 pnpm dlx supabase@2.118.0 migration up --local

@@ -1,6 +1,6 @@
 import { strToU8 } from "fflate";
 import type { FormDefinition } from "../../forms/definition";
-import { parseServedDefinition } from "../../forms/definition";
+import { isUnknownSchemaVersion, parseServedDefinition } from "../../forms/definition";
 import { type BoundManifest, boundFeatureSchema } from "./bound-manifest";
 import type { FormVersion, HostedSite, PackageLayers } from "./schemas";
 
@@ -90,7 +90,13 @@ export function historicalForm(
     version.state === "draft"
   )
     throw new BoundPackageError("The exact bound form identity could not be verified.");
-  const form = parseServedDefinition(version.schema_version, version.definition);
+  let form: FormDefinition;
+  try {
+    form = parseServedDefinition(version.schema_version, version.definition);
+  } catch (error) {
+    if (isUnknownSchemaVersion(error) || !(error instanceof Error)) throw error;
+    throw new BoundPackageError("The site's form could not be read.", { cause: error });
+  }
   if (form.version !== expected.form_version || form.status !== "published")
     throw new BoundPackageError("The bound form definition is not a published snapshot.");
   return form;

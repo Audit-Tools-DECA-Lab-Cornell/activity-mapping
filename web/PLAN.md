@@ -884,7 +884,7 @@ Verified 2026-11-07: the three new packages-spec tests fail on master's web code
 
 ## Variable library and form templates (added 2026-11-12)
 
-Start at the [feature brief](../docs/plan/library/README.md); design and decisions are in [LIBRARY-UI.md](LIBRARY-UI.md). Order: WEB-61 to WEB-67 deliver the variable library; WEB-68 to WEB-70 deliver form templates (WEB-71 is dropped); version 1 is both. WEB-72 follows version 1. The [library contract](../docs/plan/library/contract.md) now specifies those reads and writes; hard API/contract prerequisites are recorded below. WEB-61 remains independent because it explicitly permits unavailable pages, and WEB-64 can start from the contract before writes. WEB-63 can ship variable operations before reference templates; WEB-69 verifies their template blockers when templates arrive. WEB-72 remains after version 1 and needs no new server-search task.
+Start with the [smallest usable release](../docs/plan/library/README.md#smallest-usable-release-2026-12-03). Wire the existing WEB-61 routes in WEB-62 first. WEB-73 is the approved early copy into a form draft, with free-text provenance. OPS-21 owns the first hosted catalog rollout. The complete design and decisions remain in [LIBRARY-UI.md](LIBRARY-UI.md) and the [wire contract](../docs/plan/library/contract.md). WEB-63 to WEB-67 complete the variable workflows, WEB-68 to WEB-70 complete reference templates, and WEB-72 follows version 1.
 
 ### WEB-61: Library tab, routes and navigation
 Status: done · Post-pilot · Size S · Depends: none · Blocks: WEB-62
@@ -893,12 +893,12 @@ Do: add Library as the ninth project tab (after Forms) and the fourth organizati
 Done when: every route in section 3 resolves for the right roles and shows the no-access note for the others; the tab bar has no page-level sideways scroll at 768 px.
 Verify: `pnpm web:check`, the removed-routes and navigation specs.
 
-### WEB-62: Library page lists variables at every level
-Status: todo · Post-pilot · Size M · Depends: WEB-61, BE-27 · Blocks: WEB-63, WEB-65, WEB-68
+### WEB-62: Browse the live variable library
+Status: todo · Post-pilot · Size M · Depends: WEB-61, BE-27 · Blocks: OPS-21, WEB-63, WEB-65, WEB-68, WEB-73
 Read first: [library wire contract](../docs/plan/library/contract.md) (its frontend clarifications are applied as C1 to C5 in LIBRARY-UI.md 2.1); [LIBRARY-UI.md](LIBRARY-UI.md) 4.1, 4.2 and section 8; `features/forms/ProjectFormsScreen.tsx`; `components/contour/Table.tsx`.
-Do: `features/library/{model,read}.ts` and `LibraryScreen`: level chips with counts, group and format filters, search, the table, URL-held filters, per-level empty states, loading and failure states. Project and organization pages share the screen.
-Done when: a seeded project shows Universal, Organization, Project and two sites' variables; each filter narrows the table and survives a reload; Universal rows show the lock.
-Verify: `pnpm web:check`, `pnpm --dir web test:unit` (filter parsing), a library spec at 1440 and 390 with axe.
+Do: replace `LibraryNotYet` on the two catalog routes using their existing authorization gates and the generated BE-27 API types. Share one authenticated read and list screen with full settings available from the response. Show code, label, level/site, column and options with a read-only detail view, URL-held level/site/group/format filters, browser search and distinct loading, empty and failed states. Reuse the existing settings and detail routes as useful. Present any usage count as tracked usage from tagged forms and explain the coverage, or defer the column until tags are available. Add edit controls and reference-template navigation as their own tasks land.
+Done when: a manager and viewer can browse a seeded project, an owner/admin can browse its organization, and unauthorized/direct-link access follows the existing gates. All four levels and an empty site appear in a local test setup, same-code alternatives remain distinct, Universal is read-only, filters survive reload, and an API failure offers retry instead of showing an empty catalog. The project and organization pages use real API data.
+Verify: `pnpm web:check`, `pnpm --dir web test:unit` (filter parsing), and a library spec at 1440 and 390 with axe. Use the provisional Universal seed and local-only tenant/site fixture rows. OPS-21 verifies hosted access separately.
 
 ### WEB-63: Create, edit and delete a variable
 Status: todo · Post-pilot · Size L · Depends: WEB-62, BE-29 · Blocks: WEB-66
@@ -917,7 +917,7 @@ Verify: `pnpm --dir web test:unit`.
 ### WEB-65: "Add from library" panel in the draft editor
 Status: todo · Post-pilot · Size L · Depends: WEB-62, WEB-64, BE-28 · Blocks: WEB-66, WEB-69
 Read first: [library wire contract](../docs/plan/library/contract.md) (its frontend clarifications are applied as C1 to C5 in LIBRARY-UI.md 2.1); [LIBRARY-UI.md](LIBRARY-UI.md) 5.1; `features/forms/DraftEditorScreen.tsx` (the three-column grid and `add`); `QuestionList.tsx`.
-Do: `LibraryPanel` in place of the settings and preview columns (a sheet below 1024 px): search, level filter, groups, row states, expandable detail, the parent note and the counted footer; insert through WEB-64; load on first open.
+Do: `LibraryPanel` in place of the settings and preview columns (a sheet below 1024 px): search, level filter, groups, row states, expandable detail, the parent note and the counted footer; insert through WEB-64; load on first open. If WEB-73 shipped, extend its existing entry point and replace the limited copy behaviour with this tagged, dependency-aware flow.
 Done when: a manager adds three variables in one action, one bringing its parent; Age2 is blocked while Age1 is in the form, with the sentence from the design; the draft saves and publishes; focus returns to the button on close.
 Verify: `pnpm web:check`, the forms specs plus a picker spec at 1440, 1024 and 390 with axe.
 
@@ -965,3 +965,11 @@ Read first: [library wire contract](../docs/plan/library/contract.md) (its front
 Do: suggestions under the wording field from a typo-tolerant search over the already-loaded list, ranked by recent picks; choosing one adds it by the picker's rules; hidden when the list is slow or failed. Measure before considering server search.
 Done when: "wether" suggests Climate1; typing is never delayed by the list; blocked variables explain why instead of adding.
 Verify: `pnpm web:check`, unit tests for matching and ranking, the picker spec.
+
+### WEB-73 — Copy a standalone library variable into a schema 2 draft
+Status: todo · Post-pilot · Size M · Depends: WEB-62 · Blocks: none
+Owner decision (2026-12-03): browse first and then ship the limited copy before L3 structured source tags. These copies are ordinary questions with free-text provenance. Tracked usage and catalog backlinks require a tag, and there is no reliable automatic backfill for these copies.
+Read first: [smallest usable release](../docs/plan/library/README.md#smallest-usable-release-2026-12-03), C1 to C3 in [LIBRARY-UI.md](LIBRARY-UI.md), `features/forms/DraftEditorScreen.tsx`, `features/forms/raw.ts`, and `features/forms/actions.ts`.
+Do: add a manager-only "Add from library" entry in the existing draft editor, reusing the project library read and list. Start with a single variable at a time and load the list on first open. Offer variables whose canonical settings can be copied without `dependsOn` or `dynamicFrom`. Give unsupported rows a clear explanation. Copy wording, format, options, settings and free-text `source`. Use the data column as the question ID and `exportColumn` and preserve the library code. Refuse a duplicate against the draft's effective data columns or question IDs, including dynamic option-set columns where present. Place the question in its section, then use the ordinary revision-checked form save and publish flow. Preserve the existing new-form and map-assignment flows.
+Done when: a manager can copy a variable, edit the copy, save and reload the draft, then publish with the same column and answer option codes. Copying Age2 after Age1 is refused with the conflicting column named. Cancel, a failed read or a stale save leaves edits intact. Reviewers can tell that tracked usage excludes these copies. Publish and use the existing map form assignment in the local manager flow.
+Verify: `pnpm web:check`, `pnpm --dir web test:unit` (copy and collisions), and focused local form and library browser specs. When releasing, record the authorized workspace browser smoke using the OPS-21 checks and the copy/save/publish flow.

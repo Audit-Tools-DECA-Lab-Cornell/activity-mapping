@@ -42,7 +42,12 @@ for zone_migration in supabase/migrations/*.sql; do
   if [ "$zone_name" = '20261024090000_form_schema2.sql' ]; then
     sh database/form-schema2.sh apply-local "$zone_container"
   else
-    zone_psql --single-transaction -f "$zone_root/supabase/migrations/$zone_name" >/dev/null
+    if [ "$zone_name" = '20261204015429_form_schema3.sql' ]; then
+      # Exercise the canonical fresh-reset proof through the migration's own transaction.
+      zone_psql -f "$zone_root/supabase/migrations/$zone_name" >/dev/null
+    else
+      zone_psql --single-transaction -f "$zone_root/supabase/migrations/$zone_name" >/dev/null
+    fi
     zone_version=${zone_name%%_*}
     zone_psql -c "INSERT INTO supabase_migrations.schema_migrations(version,name,statements)
       VALUES ('$zone_version','$zone_name',ARRAY[]::text[]);" >/dev/null

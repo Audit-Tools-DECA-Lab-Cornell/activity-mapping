@@ -121,3 +121,23 @@ Three changes after review of PR #66; no route, table or permission changed.
   `test_library_contract.py` fails if an optional settings field gains a default.
 - **Benchmark output (review comment).** The saved query plan goes to a freshly created private
   temporary file whose path is printed, never a fixed name in the shared temporary directory.
+
+## Schema 2 copy rehearsal (2026-12-03)
+
+On source `c69873c`, a disposable local API run took questions from the ten-row catalog response
+and saved eight with distinct columns using the existing draft endpoint. A manager reloaded and
+published the form with the same question IDs, columns, option codes, and free-text sources.
+The published version was assigned to a map that had been saved without a form. The current site
+package exposed the form binding and the map left the awaiting-form queue.
+
+The API refused both duplicate-column pairs with HTTP 422 (`Age1` and `Age2` share
+`Child_AgeRange`, while `CARS1` and `CARS2` share `CARS`). A stale draft save returned 412 and
+preserved the saved revision. A viewer could read the catalog and received 404 for the draft.
+Tracked usage stayed zero after publication, as expected for schema 2 copies.
+
+`database/zone-api-rehearsal.sh` ran a one-off workflow fixture alongside the library API,
+contract and seed suites. **18 passed**, with the 10× stress case deselected. The starter project
+GET returned **8,796 UTF-8 bytes**. Five warm in-process reads took **13.861–15.405 ms**.
+The fixture used signed local test identities. Browser picker behavior, hosted authentication
+and network latency still need their respective WEB-73 and OPS-21 checks.
+[Hosted rollout evidence](hosted-2026-12-03.md).

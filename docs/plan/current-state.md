@@ -1,6 +1,8 @@
 # Current position and next work
 
-Reconciled 2026-10-15 against the checked-in source, owning task plans and dated local acceptance reports. This is a navigation and sequencing guide, not a second task board. Status and completion criteria live only in the linked owners. No hosted service, physical device or deployment was reverified for this documentation pass.
+The general roadmap below was reconciled on 2026-10-15 against source, owning task plans and local acceptance reports. Status and completion criteria live in the linked owners.
+
+**December 3 library update.** The variable-library API and navigation are on `master`. Start WEB-62 now to replace the placeholder catalog with a live read. The hosted database now has the additive schema and ten approved starter variables. OPS-21 completes signed-in acceptance after WEB-62. The owner approved WEB-73 for copying a standalone variable into a form draft with free-text provenance. The current Forms workflow can assign the published result to a map already saved in map setup. [Evidence and delivery sequence](library/README.md#smallest-usable-release-2026-12-03).
 
 ## Where we are
 

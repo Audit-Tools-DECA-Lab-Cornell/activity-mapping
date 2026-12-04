@@ -60,11 +60,11 @@ SELECT pg_temp.assert_true(
       AND p.inventory_form_version_id = '10000000-0000-4000-8000-000000000105'
       AND octet_length(p.archive) > 0 AND p.archive_sha256 = encode(sha256(p.archive), 'hex')
       AND (SELECT count(*) = 2 FROM fieldmaps.package_zones z WHERE z.package_id = p.id))
-  AND (SELECT count(*) = 2 AND bool_and(state = 'published' AND schema_version = 2
+  AND (SELECT count(*) = 2 AND bool_and(state = 'published' AND schema_version = 3
         AND definition ? 'questions' AND NOT definition ? 'fields'
         AND definition ->> 'version' = code AND definition ->> 'status' = 'published')
       FROM fieldmaps.form_versions WHERE project_id = '10000000-0000-4000-8000-000000000102')
-  AND (SELECT count(*) = 2 AND bool_and(schema_version = 2 AND definition ? 'questions')
+  AND (SELECT count(*) = 2 AND bool_and(schema_version = 3 AND definition ? 'questions')
       FROM fieldmaps.form_templates),
   'migrations seed Training with a current package, its two forms and the form templates');
 

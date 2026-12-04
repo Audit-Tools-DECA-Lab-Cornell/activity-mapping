@@ -20,16 +20,23 @@ for (const scenario of suite.cases) {
 		};
 		if (Object.hasOwn(scenario, "schemaVersion")) {
 			// The version is served beside the definition, never inside it.
-			if (scenario.valid) assert.equal(parseServedDefinition(scenario.schemaVersion, input).questions.length, 1);
-			else
+			if (scenario.valid) {
+				const { questions } = parseServedDefinition(scenario.schemaVersion, input);
+				assert.equal(questions.length, 1);
+				assert.deepEqual(questions[0].librarySource, scenario.patch.librarySource);
+				assert.equal(questions[0].source, input.questions[0].source);
+			} else
 				assert.throws(
 					() => parseServedDefinition(scenario.schemaVersion, input),
 					error => isUnknownSchemaVersion(error) && error.code === scenario.refusal
 				);
 			return;
 		}
-		if (scenario.valid) assert.equal(parseFormDefinition(input).questions.length, 1);
-		else assert.throws(() => parseFormDefinition(input));
+		if (scenario.valid) {
+			const { questions } = parseFormDefinition(input);
+			assert.equal(questions.length, 1);
+			assert.deepEqual(questions[0].librarySource, scenario.patch.librarySource);
+		} else assert.throws(() => parseFormDefinition(input));
 		const loaded = loadDefinition(input);
 		assert.equal(loaded.form !== null, scenario.valid);
 		assert.equal(loaded.problems.length === 0, scenario.valid);

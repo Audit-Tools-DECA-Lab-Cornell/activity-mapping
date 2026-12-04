@@ -1,5 +1,5 @@
 {
-  "currentSchemaVersion": 2,
+  "currentSchemaVersion": 3,
   "definition": {
     "version": "synthetic-validation-v1",
     "title": "Synthetic validation checks",
@@ -261,19 +261,19 @@
     },
     {
       "id": "schema-version-current",
-      "schemaVersion": 2,
+      "schemaVersion": 3,
       "patch": {},
       "valid": true
     },
     {
       "id": "schema-version-current-written-as-float",
-      "schemaVersion": 2.0,
+      "schemaVersion": 3.0,
       "patch": {},
       "valid": true
     },
     {
       "id": "unknown-schema-version-next",
-      "schemaVersion": 3,
+      "schemaVersion": 4,
       "patch": {},
       "valid": false,
       "refusal": "unknown_schema_version"
@@ -308,7 +308,7 @@
     },
     {
       "id": "unknown-schema-version-previous",
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "patch": {},
       "valid": false,
       "refusal": "unknown_schema_version"
@@ -322,7 +322,7 @@
     },
     {
       "id": "unknown-schema-version-text-current",
-      "schemaVersion": "2",
+      "schemaVersion": "3",
       "patch": {},
       "valid": false,
       "refusal": "unknown_schema_version"
@@ -495,6 +495,668 @@
       "patch": {
         "kind": "text",
         "role": true
+      },
+      "valid": false
+    },
+    {
+      "id": "standalone-question-with-workbook-source",
+      "patch": {
+        "id": "Child_AgeRange",
+        "code": "Age1",
+        "exportColumn": "Child_AgeRange",
+        "kind": "one",
+        "options": [
+          {
+            "code": "child",
+            "label": "Child"
+          }
+        ],
+        "source": "Synthetic workbook wording"
+      },
+      "valid": true,
+      "schemaVersion": 3
+    },
+    {
+      "id": "library-source-universal",
+      "patch": {
+        "id": "Child_AgeRange",
+        "code": "Age1",
+        "exportColumn": "Child_AgeRange",
+        "kind": "one",
+        "options": [
+          {
+            "code": "child",
+            "label": "Child"
+          }
+        ],
+        "source": "Synthetic workbook wording",
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": true,
+      "schemaVersion": 3
+    },
+    {
+      "id": "library-source-organization-edited",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "organization",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": true
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-project-max-revision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "project",
+          "code": "Age1",
+          "copiedRevision": 9007199254740991,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-site-milliseconds",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "site",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00.123Z",
+          "edited": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-six-fractional-digits-leap-day",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2000-02-29T23:59:59.123456Z",
+          "edited": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-min-year",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "0001-01-01T00:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-max-year",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "9999-12-31T23:59:59Z",
+          "edited": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-code-max-length",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "A_0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000-",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-integer-written-as-float",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1.0,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "library-source-null",
+      "patch": {
+        "librarySource": null
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-array",
+      "patch": {
+        "librarySource": []
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-string",
+      "patch": {
+        "librarySource": "Age1"
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-missing-variableId",
+      "patch": {
+        "librarySource": {
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-null-variableId",
+      "patch": {
+        "librarySource": {
+          "variableId": null,
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-missing-level",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-null-level",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": null,
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-missing-code",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-null-code",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": null,
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-missing-copiedRevision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-null-copiedRevision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": null,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-missing-copiedAt",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-null-copiedAt",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": null,
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-missing-edited",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-null-edited",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-unexpected-key",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false,
+          "unexpected": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-wrong-key-spelling",
+      "patch": {
+        "librarySource": {
+          "variable_id": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-malformed-uuid",
+      "patch": {
+        "librarySource": {
+          "variableId": "not-a-uuid",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-uppercase-uuid",
+      "patch": {
+        "librarySource": {
+          "variableId": "123E4567-E89B-42D3-A456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-unknown-level",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "global",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-code-begins-with-digit",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "1Age",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-code-too-long",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-code-trailing-newline",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1\n",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-zero-revision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 0,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-fractional-revision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1.5,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-unsafe-revision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 9007199254740992,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-string-revision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": "1",
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-boolean-revision",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": true,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-impossible-date",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-02-30T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-non-leap-century",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "1900-02-29T15:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-zero-year",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "0000-01-01T00:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-missing-seconds",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-offset",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00+00:00",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-too-many-fractional-digits",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00.1234567Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-invalid-hour",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T24:00:00Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-leap-second",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:60Z",
+          "edited": false
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-numeric-edited",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": 0
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "library-source-string-edited",
+      "patch": {
+        "librarySource": {
+          "variableId": "123e4567-e89b-42d3-a456-426614174000",
+          "level": "universal",
+          "code": "Age1",
+          "copiedRevision": 1,
+          "copiedAt": "2026-11-12T15:00:00Z",
+          "edited": "false"
+        }
       },
       "valid": false
     }

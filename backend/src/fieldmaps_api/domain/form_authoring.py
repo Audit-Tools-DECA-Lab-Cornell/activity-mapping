@@ -45,3 +45,31 @@ def normalize_draft_columns(definition: dict[str, JsonValue]) -> dict[str, JsonV
             for question in questions
         ]
     return normalized
+
+
+def submitted_column_collision(definition: dict[str, JsonValue]) -> str | None:
+    """Find a nonempty data column submitted by more than one question."""
+    questions = definition.get("questions")
+    if not isinstance(questions, list):
+        return None
+    seen: set[str] = set()
+    for question in questions:
+        if not isinstance(question, dict):
+            continue
+        columns = submitted_question_columns(question)
+        for column in columns:
+            if column in seen:
+                return column
+        seen.update(columns)
+    return None
+
+
+def submitted_question_columns(question: dict[str, JsonValue]) -> list[str]:
+    submitted = [question.get("exportColumn")]
+    dynamic = question.get("dynamicFrom")
+    sets = dynamic.get("sets") if isinstance(dynamic, dict) else None
+    if isinstance(sets, dict):
+        submitted.extend(
+            group.get("exportColumn") for group in sets.values() if isinstance(group, dict)
+        )
+    return [column for column in submitted if isinstance(column, str) and column]

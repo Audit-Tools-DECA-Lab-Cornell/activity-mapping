@@ -10,16 +10,15 @@ case "${1:-guide}" in
       'Hosted Forms: start with this read-only check:' \
       'pnpm db:migrations:hosted   Compare local files with the linked hosted history (read-only)' \
       '' \
-      'If 20261024090000 is missing remotely, the hosted migration is still pending.' \
-      'The repaired preflight preserves valid legacy fields-only forms without conversion.' \
-      'Local migration commands do not repair the hosted Forms page.' \
+      'If 20261204015429 is pending, use database/hosted/form-schema3-rollout.md.' \
+      'For a pending 20261024090000, use database/hosted/form-schema2-rollout.md.' \
       '' \
       'Preparation requires an authorized snapshot file that already exists.' \
       'pnpm db:forms:prepare --help   Show offline SQL preparation; does not capture a snapshot' \
+      'pnpm db:forms:prepare-schema3 --help   Show offline schema3 SQL preparation' \
       'Do not run a bare db push, delete forms or relabel versions to bypass validation.' \
       '' \
-      'Current release gates and error explanations: docs/Database-Migrations.md' \
-      'Operator procedure for review and approved application: database/hosted/form-schema2-rollout.md'
+      'Current release gates and error explanations: docs/Database-Migrations.md'
     ;;
   status)
     if [ "$#" -ne 1 ]; then
@@ -27,6 +26,15 @@ case "${1:-guide}" in
       exit 2
     fi
     exec pnpm dlx supabase@2.118.0 migration list --linked
+    ;;
+  prepare-schema3)
+    shift
+    if [ ! -x backend/.venv/bin/python ]; then
+      printf '%s\n' 'Python runtime missing. Run pnpm backend:setup first.' >&2
+      exit 2
+    fi
+    cd backend/src
+    exec ../.venv/bin/python -m fieldmaps_api.form_schema3_bundle "$@"
     ;;
   prepare)
     shift

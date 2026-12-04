@@ -22,7 +22,7 @@ class StoredDefinition(BaseModel):
 async def require_current_storage(session: AsyncSession) -> None:
     result: Result[tuple[bool]] = await session.execute(queries.SCHEMA_READY)
     if result.scalar_one_or_none() is not True:
-        message = "Form schema2 migration is required before authoring forms"
+        message = f"The database must support form schema {FORM_SCHEMA_VERSION} for form writes"
         raise StorageUnavailableError(message)
 
 

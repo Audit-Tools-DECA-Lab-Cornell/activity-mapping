@@ -9,7 +9,8 @@ WITH abilities AS MATERIALIZED (
  OR (CAST(:project AS uuid) IS NOT NULL AND v.project_id=:project)
 ), scoped_versions AS MATERIALIZED (
  SELECT v.form_id,v.definition FROM fieldmaps.form_versions v
- WHERE v.organization_id=:org AND (CAST(:project AS uuid) IS NULL OR v.project_id=:project)
+ WHERE v.schema_version=3 AND v.organization_id=:org
+ AND (CAST(:project AS uuid) IS NULL OR v.project_id=:project)
 ), usage AS (
  SELECT q.value->'librarySource'->>'variableId' AS variable_id,count(DISTINCT v.form_id) AS forms
  FROM scoped_versions v

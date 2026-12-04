@@ -60,7 +60,12 @@ for baseline_migration in "$@"; do
     # Genuine all-row Python validation, report and history are one explicit local operation.
     sh database/form-schema2.sh apply-local "$baseline_container"
   else
-    baseline_psql --single-transaction -f "$baseline_root/supabase/migrations/$baseline_name" >/dev/null
+    if [ "$baseline_name" = '20261204015429_form_schema3.sql' ]; then
+      # Exercise the canonical fresh-reset proof through the migration's own transaction.
+      baseline_psql -f "$baseline_root/supabase/migrations/$baseline_name" >/dev/null
+    else
+      baseline_psql --single-transaction -f "$baseline_root/supabase/migrations/$baseline_name" >/dev/null
+    fi
     baseline_version=${baseline_name%%_*}
     baseline_psql -c "INSERT INTO supabase_migrations.schema_migrations(version,name,statements)
       VALUES ('$baseline_version','$baseline_name',ARRAY[]::text[]);" >/dev/null

@@ -2,6 +2,8 @@ from typing import Final
 
 from sqlalchemy import text
 
+from fieldmaps_api.domain.form_definition import FORM_SCHEMA_VERSION
+
 #: Every form with its versions, newest first. RLS leaves drafts to the project's managers.
 FORMS: Final = text("""
 SELECT json_build_object('form_id', f.id, 'code', f.code, 'name', f.name,
@@ -75,12 +77,20 @@ RETURNING id
 PUBLISH: Final = text("SELECT fieldmaps_private.publish_form_version(:project, :id, :revision)")
 RETIRE: Final = text("SELECT fieldmaps_private.retire_form_version(:project, :id)")
 
-SCHEMA_READY: Final = text("""
-SELECT pg_catalog.pg_get_expr(d.adbin,d.adrelid) = '2'
-FROM pg_catalog.pg_attrdef d
-JOIN pg_catalog.pg_attribute a ON a.attrelid=d.adrelid AND a.attnum=d.adnum
-WHERE d.adrelid='fieldmaps.form_versions'::regclass AND a.attname='schema_version'
-""")
+FORM_SCHEMA_READY: Final = """
+(SELECT count(*) = 2
+ FROM pg_catalog.pg_attrdef d
+ JOIN pg_catalog.pg_attribute a ON a.attrelid=d.adrelid AND a.attnum=d.adnum
+ WHERE d.adrelid IN (
+   to_regclass('fieldmaps.form_versions'), to_regclass('fieldmaps.form_templates'))
+   AND a.attname='schema_version'
+   AND pg_catalog.pg_get_expr(d.adbin,d.adrelid)=:form_schema_default)
+"""
+
+FORM_SCHEMA_DEFAULT: Final = str(FORM_SCHEMA_VERSION)
+SCHEMA_READY: Final = text(f"SELECT {FORM_SCHEMA_READY}").bindparams(
+    form_schema_default=FORM_SCHEMA_DEFAULT
+)
 
 #: Whether the caller manages anything: an owner or admin of an organization, or a manager of a
 #: project. A template list belongs to no organization, so this is its role check; the role

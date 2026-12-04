@@ -300,6 +300,58 @@
             "type": "string",
             "minLength": 1
           },
+          "librarySource": {
+            "type": "object",
+            "properties": {
+              "variableId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "organization",
+                  "project",
+                  "site"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,99}(?![\\s\\S])"
+              },
+              "copiedRevision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "copiedAt": {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?Z(?![\\s\\S])"
+                  }
+                ]
+              },
+              "edited": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "variableId",
+              "level",
+              "code",
+              "copiedRevision",
+              "copiedAt",
+              "edited"
+            ],
+            "additionalProperties": false
+          },
           "protocolFlag": {
             "type": "string",
             "minLength": 1

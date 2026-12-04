@@ -360,12 +360,23 @@ Disposable SQL/API acceptance uses `pnpm db:test ZONE_REHEARSAL=1` and `sh datab
 ## Provisional variable library (DB-21)
 
 `library_variables` has four checked ownership levels with read-only, caller-scoped API
-access. No application write path exists. The local/test `seed.sql` inserts 10 provisional
-Universal variables from `contracts/library/universal.json`; 97 workbook rows are held
-for Janet and the two round variables are excluded. This content is **not authorized
-for hosted databases**, and is absent from the schema migration. No templates are seeded.
+access. No application write path exists. The local/test `seed.sql` inserts ten provisional
+Universal variables from `contracts/library/universal.json`. The owner separately approved
+those ten exact rows for hosted DECA Mark GIS, where they were applied with migration
+`20261114134000`. The migration file contains schema only. The 97 workbook rows held for Janet,
+the two round variables and all templates remain unseeded.
+[Hosted rollout evidence](../docs/reviews/library-seed-and-read/hosted-2026-12-03.md).
 Seed/workbook parity is checked by `backend/tests/test_library_seed.py`. Disposable SQL
 tests include scope, uniqueness, lineage, read roles, denied writes and replay. The
 baseline rehearsal runs `database/library-benchmark.py` on its disposable database only when
 `LIBRARY_BENCHMARK=1` is set, because it loads a million fixture tags and measures, not asserts;
 [evidence and measured scaling limits](../docs/reviews/library-seed-and-read/README.md).
+
+## Source-tag form schema (DB-22)
+
+`20261204015429_form_schema3.sql` advances all whole definitions in
+`fieldmaps.form_versions` and `fieldmaps.form_templates` to schema 3 and sets
+both defaults to 3. The fresh canonical chain uses the exact prevalidated
+DB-20 definitions. The local practice form in `supabase/seed.sql` already
+inherits the form-version default. To prepare a transition against an existing
+installation, use the [schema 3 rollout procedure](hosted/form-schema3-rollout.md).

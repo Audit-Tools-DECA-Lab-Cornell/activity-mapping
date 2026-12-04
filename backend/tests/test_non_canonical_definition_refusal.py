@@ -33,7 +33,7 @@ def test_api_refuses_to_serve_or_copy_a_stored_definition_that_is_not_canonical(
         "INSERT INTO fieldmaps.form_versions(id,organization_id,project_id,form_id,version,"
         "code,definition,state,schema_version,published_at) "
         "VALUES(:'version',:'org',:'project',:'form',1,'old-v1',:'definition'::jsonb,"
-        "'published',2,now());",
+        "'published',3,now());",
         *tenant.variables(),
         f"form={form}",
         f"version={version}",
@@ -55,10 +55,10 @@ def test_api_refuses_to_serve_or_copy_a_stored_definition_that_is_not_canonical(
 @pytest.mark.parametrize(
     ("definition", "schema_version", "code"),
     [
-        (OLD_SHAPE, 2, "validation_failed"),
-        (SUITE.definition | {"questions": [SUITE.question]}, 3, "unknown_schema_version"),
+        (OLD_SHAPE, 3, "validation_failed"),
+        (SUITE.definition | {"questions": [SUITE.question]}, 2, "unknown_schema_version"),
     ],
-    ids=["old-shape-at-2", "canonical-at-3"],
+    ids=["old-shape-at-3", "canonical-at-2"],
 )
 def test_export_refuses_a_form_it_cannot_read_with_that_form_s_own_error(
     api_client: TestClient,

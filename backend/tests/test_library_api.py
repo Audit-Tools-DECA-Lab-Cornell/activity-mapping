@@ -171,9 +171,16 @@ def test_usage_is_distinct_forms_and_readable_versions(
 ) -> None:
     url = f"{scope.url}/{scope.org_var}"
     before = api_client.get(url)
-    tag = {"variableId": str(scope.org_var)}
+    tag = {
+        "variableId": str(scope.org_var),
+        "level": "organization",
+        "code": "Age1",
+        "copiedRevision": 1,
+        "copiedAt": "2026-12-01T14:20:00.100Z",
+        "edited": False,
+    }
     questions = json.dumps([{"id": "a", "librarySource": tag}, {"id": "b", "librarySource": tag}])
-    # Unknown tag properties are direct privileged fixtures, never API-authored.
+    # Two schema 3 drafts have the same tag twice.
     admin_sql(
         "INSERT INTO "
         "fieldmaps.form_versions(id,organization_id,project_id,form_id,code,version,state,definition) "  # noqa: E501 - SQL column list
@@ -188,13 +195,38 @@ def test_usage_is_distinct_forms_and_readable_versions(
     related = uuid4()
     admin_sql(
         "INSERT INTO fieldmaps.forms(id,organization_id,project_id,code,name) "
-        "VALUES (:'related',:'org',:'project','related','Related form'); "
+        "VALUES (:'related',:'org',:'project','related','Related form'),"
+        "(:'legacy',:'org',:'project','legacy','Legacy form'),"
+        "(:'same_code',:'org',:'project','same-code','Same variable code'); "
         "INSERT INTO fieldmaps.form_versions(id,organization_id,project_id,form_id,"
-        "code,version,state,published_at,definition) SELECT gen_random_uuid(),:'org',"
-        ":'project',:'related','related-'||n,n,CASE WHEN n=1 THEN 'published' ELSE 'retired' END,"
-        "now(),jsonb_build_object('title','Related version','questions',:'questions'::jsonb) "
-        "FROM generate_series(1,2)n;",
+        "code,version,state,published_at,definition,schema_version) SELECT "
+        "gen_random_uuid(),:'org',"
+        ":'project',CASE WHEN n=4 THEN :'legacy'::uuid ELSE :'related'::uuid END,"
+        "'related-'||n,n,CASE WHEN n IN (1,4) THEN 'published' ELSE 'retired' END,"
+        "now(),jsonb_build_object('title','Related version','questions',:'questions'::jsonb),"
+        "CASE WHEN n>=3 THEN 2 ELSE 3 END "
+        "FROM generate_series(1,4)n; "
+        "INSERT INTO fieldmaps.form_versions(id,organization_id,project_id,form_id,"
+        "code,version,state,published_at,definition,schema_version) VALUES "
+        "(gen_random_uuid(),:'org',:'project',:'same_code','same-code-v1',1,'published',"
+        "now(),jsonb_build_object('title','Same display code','questions',"
+        ":'same_code_questions'::jsonb),3);",
         f"related={related}",
+        f"same_code={uuid4()}",
+        "same_code_questions="
+        + json.dumps(
+            [
+                {
+                    "id": "a",
+                    "librarySource": {
+                        **tag,
+                        "level": "project",
+                        "variableId": str(scope.project_var),
+                    },
+                }
+            ]
+        ),
+        f"legacy={uuid4()}",
         f"org={scope.tenant.org}",
         f"project={scope.tenant.project}",
         f"questions={questions}",
@@ -202,17 +234,26 @@ def test_usage_is_distinct_forms_and_readable_versions(
     usage = VariableUsage.model_validate_json(api_client.get(url + "/usage").content)
     assert usage.used_in_forms == 2
     assert len(usage.forms) == 2
-    assert len(usage.forms[0].versions) == 2
+    assert all(len(form.versions) == 2 for form in usage.forms)
+    assert {version.version_code for form in usage.forms for version in form.versions} == {
+        "library-fixture-2",
+        "library-fixture-3",
+        "related-1",
+        "related-2",
+    }
     assert usage.templates == []
     assert [x.id for x in usage.dependent_variables] == [scope.dependent]
-    assert (
-        next(
-            x
-            for x in read_library(api_client, scope.url).variables
-            if x.variable.id == scope.org_var
-        ).used_in_forms
-        == 2
+    library = {entry.variable.id: entry for entry in read_library(api_client, scope.url).variables}
+    assert library[scope.org_var].variable.code == library[scope.project_var].variable.code
+    assert library[scope.org_var].used_in_forms == 2
+    assert library[scope.project_var].used_in_forms == 1
+    same_code_usage = VariableUsage.model_validate_json(
+        api_client.get(f"{scope.url}/{scope.project_var}/usage").content
     )
+    assert same_code_usage.used_in_forms == 1
+    assert [
+        version.version_code for form in same_code_usage.forms for version in form.versions
+    ] == ["same-code-v1"]
     after = api_client.get(url)
     assert after.headers["etag"] == before.headers["etag"]
     assert after.content == before.content

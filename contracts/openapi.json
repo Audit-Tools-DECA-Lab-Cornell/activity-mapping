@@ -658,7 +658,7 @@
           },
           "schema_version": {
             "$ref": "#/components/schemas/JsonValue",
-            "default": 2
+            "default": 3
           }
         },
         "title": "DraftCreate",
@@ -866,7 +866,7 @@
           },
           "schema_version": {
             "$ref": "#/components/schemas/JsonValue",
-            "default": 2
+            "default": 3
           }
         },
         "required": [
@@ -1144,7 +1144,7 @@
           },
           "schema_version": {
             "$ref": "#/components/schemas/JsonValue",
-            "default": 2
+            "default": 3
           }
         },
         "required": [

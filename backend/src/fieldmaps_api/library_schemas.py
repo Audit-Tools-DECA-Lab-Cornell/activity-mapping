@@ -1,4 +1,4 @@
-"""Library wire types. These do not add write routes or change form schema 2."""
+"""Library wire types. These do not add write routes."""
 
 from datetime import datetime
 from typing import Annotated, Literal, Self

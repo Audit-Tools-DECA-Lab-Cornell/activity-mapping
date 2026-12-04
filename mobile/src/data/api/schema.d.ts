@@ -1347,7 +1347,7 @@ export interface components {
             definition?: {
                 [key: string]: components["schemas"]["JsonValue"];
             } | null;
-            /** @default 2 */
+            /** @default 3 */
             schema_version: components["schemas"]["JsonValue"];
         };
         /** DraftPublish */
@@ -1437,7 +1437,7 @@ export interface components {
             definition: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
-            /** @default 2 */
+            /** @default 3 */
             schema_version: components["schemas"]["JsonValue"];
         };
         /** DynamicFrom */
@@ -1524,7 +1524,7 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
             name: components["schemas"]["Name"];
-            /** @default 2 */
+            /** @default 3 */
             schema_version: components["schemas"]["JsonValue"];
         };
         /**
