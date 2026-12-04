@@ -72,6 +72,24 @@ export const ACT_ORDER: readonly Act[] = ["Child", "Social", "Play", "Setting", 
 /** Provenance for questions authored in the editor. */
 export const ADDED_SOURCE = "Added in DECA Mark — no workbook row";
 
+/**
+ * Insert a question after the last question in its act. A form without that act gets it after the last
+ * question of an earlier act, in ACT_ORDER, or first.
+ */
+export function placeQuestion(raw: RawDefinition, question: RawQuestion): RawDefinition {
+	let at = -1;
+	raw.questions.forEach((candidate, index) => {
+		if (candidate.act === question.act) at = index;
+	});
+	if (at < 0) {
+		const order = ACT_ORDER.indexOf(question.act);
+		at = raw.questions.findLastIndex(candidate => ACT_ORDER.indexOf(candidate.act) <= order);
+	}
+	const questions = [...raw.questions];
+	questions.splice(at + 1, 0, question);
+	return { ...raw, questions };
+}
+
 /** Insert a question after the last question in its act, with its ID as the dataset column. */
 export function addQuestion(
 	raw: RawDefinition,
@@ -94,15 +112,5 @@ export function addQuestion(
 		...(kind === "dateTime" ? { dateTime: { mode: "dateTime" as const, timeZone } } : {}),
 		source: ADDED_SOURCE
 	};
-	let at = -1;
-	raw.questions.forEach((candidate, index) => {
-		if (candidate.act === act) at = index;
-	});
-	if (at < 0) {
-		const order = ACT_ORDER.indexOf(act);
-		at = raw.questions.findLastIndex(candidate => ACT_ORDER.indexOf(candidate.act) <= order);
-	}
-	const questions = [...raw.questions];
-	questions.splice(at + 1, 0, question);
-	return { raw: { ...raw, questions }, id };
+	return { raw: placeQuestion(raw, question), id };
 }

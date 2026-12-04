@@ -10,15 +10,23 @@ import { readOrg } from "@/features/org/read";
 import { resolveOrg, resolveProject } from "@/lib/api/workspace";
 import { stateOf } from "@/lib/contour";
 import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
+import type { OrgRef, ProjectRef } from "@/lib/workspace/types";
 
 /**
  * Who may open each library page (LIBRARY-UI.md section 3). A page renders its gate first and puts its
  * content inside, so nothing is read for someone the page is not for. Hiding the tab is not enough,
- * because people open addresses directly.
+ * because people open addresses directly. Content that reads the library is a function of what the gate
+ * resolved: it runs only after the gate has decided, so the request carries the identity it checked.
  */
 
+type Gated<T> = ReactNode | ((ref: T) => ReactNode);
+
+function content<T>(children: Gated<T>, ref: T): ReactNode {
+	return typeof children === "function" ? children(ref) : children;
+}
+
 /** The organization library and its form templates: owners and admins only. */
-export async function OrgLibraryGate({ address, children }: { address: string; children: ReactNode }) {
+export async function OrgLibraryGate({ address, children }: { address: string; children: Gated<OrgRef> }) {
 	const found = await readOrg(address);
 	if (!found.ok) return <LoadFailure failure={found.failure} what="the library" />;
 	if (!orgAbilities(found.data.role).manage)
@@ -28,13 +36,26 @@ export async function OrgLibraryGate({ address, children }: { address: string; c
 				noAccess="Only organization owners and admins can open the organization library."
 			/>
 		);
-	return children;
+	return content(children, found.data);
+}
+
+function ProjectNoAccess({ title, message, noAccess }: { title: string; message: string; noAccess: string }) {
+	return (
+		<div className="flex flex-col gap-6">
+			<PageHeader title={title} />
+			<LoadFailure
+				failure={{ code: "role_required", kind: "rejected", message }}
+				what="this page"
+				noAccess={noAccess}
+			/>
+		</div>
+	);
 }
 
 /**
- * A project's library pages. Everyone who sees Forms may read them (the project layout has already sent
- * observers to the collect page). `change` is for pages that add to the library: project managers, and
- * the organization's owners and admins.
+ * A project's library pages. Project managers and viewers may read them, as the API allows (the project
+ * layout has already sent observers to the collect page). `change` is for pages that add to the library:
+ * project managers, and the organization's owners and admins.
  */
 export async function ProjectLibraryGate({
 	org,
@@ -48,25 +69,27 @@ export async function ProjectLibraryGate({
 	needs?: "read" | "change";
 	/** The page's name, shown above the no-access state. */
 	title: string;
-	children: ReactNode;
+	children: Gated<ProjectRef>;
 }) {
 	const [ref, orgRef] = await Promise.all([resolveProject(org, project), resolveOrg(org)]);
 	if (!ref) notFound();
+	const role = stateOf("role", ref.role).label.toLowerCase();
+	if (!projectAbilities(ref.role).read)
+		return (
+			<ProjectNoAccess
+				title={title}
+				message={`You are a ${role} on ${ref.name}. Ask a project manager if you need to see the library.`}
+				noAccess="Only project managers and viewers can open the project library."
+			/>
+		);
 	const mayChange = projectAbilities(ref.role).manage || orgAbilities(orgRef?.role ?? null).manage;
 	if (needs === "change" && !mayChange)
 		return (
-			<div className="flex flex-col gap-6">
-				<PageHeader title={title} />
-				<LoadFailure
-					failure={{
-						code: "role_required",
-						kind: "rejected",
-						message: `You are a ${stateOf("role", ref.role).label.toLowerCase()} on ${ref.name}. Ask a project manager if the library needs a new variable.`
-					}}
-					what="this page"
-					noAccess="Only project managers can add variables to the library."
-				/>
-			</div>
+			<ProjectNoAccess
+				title={title}
+				message={`You are a ${role} on ${ref.name}. Ask a project manager if the library needs a new variable.`}
+				noAccess="Only project managers can add variables to the library."
+			/>
 		);
-	return children;
+	return content(children, ref);
 }

@@ -6,7 +6,14 @@ import { loopbackOrigin, manifest, type Role } from "./manifest";
  * state the screen under test does not create (a join code to redeem) and to undo what a spec changed
  * (a membership), and to confirm a screen's write landed. Everything a person does goes through the UI.
  */
-export async function api<T = unknown>(role: Role, method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T = unknown>(
+	role: Role,
+	method: string,
+	path: string,
+	body?: unknown,
+	/** Sent as If-Match, for a change the API makes only to the revision named. */
+	etag?: string
+): Promise<T> {
 	const origin = loopbackOrigin(manifest().apiUrl, "The API address");
 	const response = await fetch(`${origin}${path}`, {
 		method,
@@ -14,6 +21,7 @@ export async function api<T = unknown>(role: Role, method: string, path: string,
 		signal: AbortSignal.timeout(20_000),
 		headers: {
 			Authorization: `Bearer ${accessToken(role)}`,
+			...(etag ? { "If-Match": etag } : {}),
 			...(body === undefined ? {} : { "Content-Type": "application/json" })
 		},
 		...(body === undefined ? {} : { body: JSON.stringify(body) })

@@ -275,3 +275,12 @@ Progress 2026-10-23: the owner set `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` in Verce
 Done when: two consecutive deploys of the same commit produce the same action ids (compare the `Next-Action` header of one save before and after), and the runbook has the rule.
 Verify: the header comparison, recorded here.
 Verified 2026-11-09: the owner redeployed the production deployment on Vercel with the build cache unticked; before and after, the orchestrator read the Server Action id that the production sign-in page's client bundle sends as the `Next-Action` header. The page's build id changed (`e67bfb13…` to `9dc11dbd…`, so the second read came from the new build) and the action id stayed `603adca3f8c88d1e10b1be9c9e535e19fcbc66aa15`, in the same chunk file. The key set on 2026-10-23 therefore keeps action ids stable across builds of one commit; the runbook already has the variable and the "deploy outside manager editing sessions" rule. Read from the public page, not from a signed-in save; a renamed or moved action still changes its id, which WEB-44 handles.
+
+### OPS-21: Signed-in hosted checks of the library browse release
+Status: todo · Post-pilot · Size S · Depends: WEB-62 · Blocks: none
+Added 2026-12-03. The owner approved releasing library browsing (WEB-62) before a limited copy of one variable into a form draft, and reports that the hosted library migration and the ten approved Universal variables are live. WEB-62 was verified on the local stack only; this task holds the signed-in checks on the hosted deployment that remain.
+Read first: WEB-62; OPS-20 (deploy outside manager editing sessions); `docs/Launch-Runbook.md`.
+Do: deploy the reviewed WEB-62 revision to the web; then, signed in on the production domain, open the project Library page as a project manager and as a viewer, the organization Library page as an owner and as an admin, and the organization page's address directly as a manager who is not an owner or admin; apply a level, group, format and search, reload, and record what each person sees with the deployed commit. Write nothing to the hosted library.
+Needs user: authorization for the web deploy, and the signed-in hosted accounts for those roles.
+Done when: managers and viewers see the ten Universal variables with the lock on their project's Library page; owners and admins see them on the organization page; the manager's direct address shows the no-access note; the filters survive a reload; a read that fails shows Try again rather than an empty list.
+Verify: the signed-in checks above, recorded here.

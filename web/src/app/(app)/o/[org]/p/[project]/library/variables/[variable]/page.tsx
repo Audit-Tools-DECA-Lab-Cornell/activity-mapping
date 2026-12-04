@@ -15,6 +15,7 @@ export default async function ProjectVariablePage({ params }: { params: Promise<
 				title="Variable"
 				breadcrumbs={[{ label: "Library", href: projectHref(org, project, "library") }, { label: "Variable" }]}
 				place="project"
+				feature="variable"
 			/>
 		</ProjectLibraryGate>
 	);
