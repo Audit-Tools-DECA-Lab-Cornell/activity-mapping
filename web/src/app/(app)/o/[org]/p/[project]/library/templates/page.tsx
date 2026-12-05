@@ -18,6 +18,7 @@ export default async function ProjectTemplatesPage({ params }: { params: Promise
 					{ label: "Form templates" }
 				]}
 				place="project"
+				feature="templates"
 			/>
 		</ProjectLibraryGate>
 	);

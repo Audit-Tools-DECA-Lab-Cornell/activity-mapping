@@ -390,7 +390,10 @@ Each context also serves `/variables/{variable_id}` with a strong entity ETag an
 `/variables/{variable_id}/usage` with readable version links, dependent variables and
 an empty reference-template list until DB-24. Usage counts distinct forms in the route's
 context and never reveal unreadable drafts. No application write routes exist, and this
-slice does not add source-tag authoring or advance form schema 2. Local/test content is
-provisional (10 Universal variables; 97 workbook rows held for Janet), not authorized
-for hosted seeding. See [contract](../docs/plan/library/contract.md) and
+read slice originally shipped on schema 2. BE-28 now preserves optional typed source
+metadata through schema-3 create/save/copy/publish and counts tagged usage. The
+standalone web picker still supplies free-text provenance only. The ten manifest
+variables were approved separately for hosted seeding on December 3; the 97 held
+workbook rows remain excluded. Activate schema 3 only through the coordinated
+[cutover](../database/hosted/form-schema3-rollout.md). See [contract](../docs/plan/library/contract.md) and
 [verification/scaling evidence](../docs/reviews/library-seed-and-read/README.md).

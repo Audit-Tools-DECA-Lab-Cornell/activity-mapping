@@ -6,9 +6,15 @@ Written 2026-11-12. This is the entry point for every plan of this feature. It s
 | --- | --- |
 | This brief | Purpose, usage profile, fixed and open decisions, scope, future direction |
 | [Web UI plan](../../../web/LIBRARY-UI.md) | Screens, flows, wording, decisions L1 to L17, what the web needs from the API |
-| [Web tasks](../../../web/PLAN.md) | WEB-61 to WEB-72 and their status (WEB-71 is dropped) |
+| [Web tasks](../../../web/PLAN.md) | WEB-61 to WEB-73 and their status (WEB-71 is dropped) |
 | [Backend planning prompt](backend-prompt.md) | The handoff that asks for the database, API and contract plans |
 | Database, API and contract plans | [Database](../../../supabase/LIBRARY.md), [API](../../../backend/LIBRARY.md), [wire contract](contract.md): the full design, including the implemented read slice and outstanding decisions |
+
+## Integration checkpoint (2026-12-05)
+
+WEB-62 and WEB-73 merged in PR #67, followed by the browser-save checks in PR #68 (`master` at `2cd9b77`). The recovered `work` commit `0f8988a` contains CON-09, DB-22, MOB-53 and BE-28. This checkout combines those changes; its API and paired form engines use schema 3. The picker still copies one standalone variable with free-text provenance. Tagged picking, related-variable closure and usage presentation remain WEB-64/WEB-65.
+
+The December 3 sequence below records the approved release scope and its evidence at that time. Browsing and standalone copying are now implemented. OPS-21 and OPS-22 still require hosted acceptance. Schema 3 activation requires the separate [coordinated cutover](../../../database/hosted/form-schema3-rollout.md); recovering its source does not apply that migration or release clients. See [local integration evidence](../../reviews/library-pr67-takeover/README.md).
 
 ## Smallest usable release (2026-12-03)
 

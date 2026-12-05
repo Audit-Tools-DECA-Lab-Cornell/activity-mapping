@@ -57,6 +57,8 @@ const visuals = {
 	"features/forms/ProtocolNotes.tsx": ["ProtocolNotes"],
 	"components/shell/LoadFailure.tsx": ["LoadFailure"]
 };
+// The pure helpers DraftEditorScreen takes from QuestionSettings, beside its stubbed component.
+const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemovable=()=>false;";
 for (const [path, names] of Object.entries(visuals)) {
 	mocks.set(
 		path,
@@ -65,7 +67,7 @@ for (const [path, names] of Object.entries(visuals)) {
 				name =>
 					`export const ${name}=p=>${name === "Dialog" ? "p.open === false ? null :" : ""} React.createElement("${name}",p,...[p.children,p.actions,p.footer].filter(x=>x!==undefined));`
 			)
-			.join("\n")} ${path.includes("QuestionSettings") ? "export const saveProblem=()=>null;" : ""}`
+			.join("\n")} ${path.includes("QuestionSettings") ? SETTINGS_HELPERS : ""}`
 	);
 }
 mocks.set("components/contour/Toast.tsx", "export const useToast=()=>globalThis.__formFlowTest.toast;");

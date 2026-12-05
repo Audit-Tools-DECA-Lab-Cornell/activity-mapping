@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, type Request, test } from "@playwright/test";
 
 import { blankDefinition } from "../src/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
 import { api, getProject } from "./support/api";
 import { accessToken, authFile } from "./support/auth";
 import { loopbackOrigin, manifest, projectPath } from "./support/manifest";
@@ -134,7 +135,7 @@ async function newDraft(): Promise<Draft> {
 	await api("manager", "POST", `/v1/projects/${manifest().projectId}/forms`, {
 		code,
 		name: "Action failure acceptance",
-		schema_version: 2,
+		schema_version: FORM_SCHEMA_VERSION,
 		definition: blankDefinition(code, "Action failure acceptance")
 	});
 	return { version: `${code}-v1` };
@@ -156,7 +157,7 @@ async function anotherManagerSaves(draft: Draft, label: string) {
 	const response = await fetch(`${origin}${draftPath(draft)}`, {
 		method: "PUT",
 		headers: { ...headers, "Content-Type": "application/json", "If-Match": current.etag },
-		body: JSON.stringify({ definition, schema_version: 2 })
+		body: JSON.stringify({ definition, schema_version: FORM_SCHEMA_VERSION })
 	});
 	expect(response.ok, "the other manager's save").toBe(true);
 }

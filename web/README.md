@@ -40,6 +40,12 @@ Filters and the selected record live in the URL, so a filtered view can be sent 
 
 Form editing carries the loaded draft ETag through save and discard. Each successful save replaces the editor's ETag with the returned value. The publication review retains its own ETag; publication never reads a newer draft just to obtain a precondition. A conflict keeps unsaved wording in the editor and offers the latest draft in another tab for comparison. Saving waits for explicit reconciliation/reload. Publication reloads the review and clears confirmation when its ETag changes. The focused component/action regression is `tests/unit/forms-concurrency.test.mjs` (also in `pnpm test:unit`).
 
+## Variable library
+
+Project managers and viewers can browse their project's variable library; organization owners and admins can browse the organization's library. The page reads the full catalog once and filters it locally by level, exact group name, format and search. Filters survive a reload. Rows expand to show their settings and provenance.
+
+Managers can use **Add from library** in an editable form draft to copy one standalone variable. Save draft persists the copy through the existing revision check. Variables with dependencies, conflicting columns or incompatible round settings explain why they cannot be added. Removing a copy is refused if it would switch the form's round. Copies retain free-text provenance; the API and form engines support schema-3 source tags, but tagged picking, usage presentation, variable editing and reference templates remain separate work.
+
 ## Import a QGIS project for a site
 
 Open **Sites → the site → Set up map** (or **Upload a new version**). QGIS and Overview actions open the same manager workflow, with the map beside each step: **Map layers → Site outline → Zones → Save map**. Choose a QGIS project and its vector sources. Reading starts automatically. Add missing data when prompted or upload a ZIP containing the project and its vector files. Once saved, the map appears in **Forms → Maps awaiting a form**. From there, select a published form and check and publish a package for observers.

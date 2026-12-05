@@ -91,6 +91,11 @@ export function isOpenQuestion(question: RawQuestion, base: RawQuestion | undefi
 	return question.source === ADDED_SOURCE && base === undefined;
 }
 
+/** Whether an editable draft offers to remove the question: added in this draft, or from the library on this page. */
+export function isRemovable(question: RawQuestion, base: RawQuestion | undefined, copiedFromLibrary: boolean): boolean {
+	return isOpenQuestion(question, base) || copiedFromLibrary;
+}
+
 export function saveProblem(question: RawQuestion, base?: RawQuestion): string | null {
 	void base;
 	if (question.label.trim() === "") return "Enter the question text first.";
@@ -107,6 +112,8 @@ export function QuestionSettings({
 	readOnly,
 	timeZone = "UTC",
 	problems,
+	copiedFromLibrary = false,
+	removeRefusal = null,
 	onChange,
 	onRename,
 	onRemove
@@ -118,12 +125,17 @@ export function QuestionSettings({
 	readOnly: boolean;
 	timeZone?: string;
 	problems: Readonly<Record<string, string>>;
+	/** Added from the library on this page, so it can be removed until the page is left. */
+	copiedFromLibrary?: boolean;
+	/** Why removing the question now would change the form's round, or null when it can be removed. */
+	removeRefusal?: string | null;
 	onChange: (patch: QuestionPatch) => void;
 	onRename: (nextId: string) => string | null;
 	onRemove?: () => void;
 }) {
 	const id = useId();
 	const added = !readOnly && isOpenQuestion(question, base);
+	const removable = !readOnly && isRemovable(question, base, copiedFromLibrary);
 	const wording = questionChanges(question, base).filter(
 		change =>
 			change.field === "Question Text" ||
@@ -276,14 +288,25 @@ export function QuestionSettings({
 					))}
 				</Note>
 			)}
-			{added && onRemove && (
+			{removable && onRemove && (
 				<div className="border-t border-rule pt-6">
-					<Button variant="danger" icon="trash-2" onClick={onRemove}>
-						Remove question
-					</Button>
-					<p className="mt-2 type-small text-ink-2">
-						Only a question added in this draft can be removed. It leaves the draft when you save.
-					</p>
+					{removeRefusal ? (
+						<p className="type-small text-ink">
+							<span className="font-semibold">Cannot be removed now. </span>
+							{removeRefusal}
+						</p>
+					) : (
+						<>
+							<Button variant="danger" icon="trash-2" onClick={onRemove}>
+								Remove question
+							</Button>
+							<p className="mt-2 type-small text-ink-2">
+								{added
+									? "Only a question added in this draft can be removed. It leaves the draft when you save."
+									: "You added this question from the library on this page, so it can be removed until you leave the page. It leaves the draft when you save."}
+							</p>
+						</>
+					)}
 				</div>
 			)}
 		</div>

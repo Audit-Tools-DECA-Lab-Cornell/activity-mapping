@@ -19,6 +19,7 @@ export default async function OrgNewTemplatePage({ params }: { params: Promise<{
 					{ label: "New form template" }
 				]}
 				place="organization"
+				feature="templates"
 			/>
 		</OrgLibraryGate>
 	);
