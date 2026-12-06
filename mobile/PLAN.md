@@ -820,8 +820,9 @@ Verify: `pnpm mobile:check`, `pnpm mobile:test`, `pnpm tokens:check`, `pnpm plan
 ## Library source metadata (no collector library feature)
 
 ### MOB-53 — Accept schema-3 source metadata without changing collection
-Status: todo · Post-pilot · Size M · Depends: CON-09 · Blocks: BE-28, DB-24, WEB-64
+Status: done (shared/schema generation, focused collector checks and web unit suite passed) · Post-pilot · Size M · Depends: CON-09 · Blocks: BE-28, DB-24, WEB-64
 Read first: `../docs/plan/library/contract.md` source tag/schema transition; `../contracts/README.md`; `src/forms/definition.ts`, its byte-identical web engine copy, schema generator, package/served-definition consumers and current cache transition rules; MOB-44's preservation rule.
 Do: add typed optional librarySource and schema version 3 to the canonical engine and its web mirror, regenerate form-definition.schema.json and land the authored shared boundary cases. Verify served/cached form consumers retain or safely ignore metadata for rendering/answers while honoring the one-current-version gate. Preserve existing cached work/queued immutable bodies through the established schema-transition/refusal flow; do not add a schema-2 fallback reader, library API calls, new round handling or package binding.
 Done when: schema-3 tagged/untagged definitions are accepted and malformed tags/unknown versions refuse clearly; tagging changes no visibility, answers or recorded/uploaded/exported fields; Standard/Reliability still share the play form; schema metadata survives ordinary cache read/write paths and unfinished work is not silently lost.
 Verify: `pnpm forms:parity`, `pnpm --dir mobile contracts:forms` twice without drift, shared form cases and focused served/cache tests, `pnpm mobile:check`, `pnpm --dir web test:unit` and `pnpm plan:check`.
+Verified: both engines accept the typed tag on schema 3, and known local schema 2 caches retain their bound forms and queued work. Two schema generations matched. Focused mobile checks passed 225 tests, web unit passed 64 files, and parity, mobile and plan checks passed. The hosted device cutover remains separate.

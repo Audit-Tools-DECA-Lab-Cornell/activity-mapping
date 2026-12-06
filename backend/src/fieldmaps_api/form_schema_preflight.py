@@ -16,7 +16,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter
 
-from fieldmaps_api.domain.form_definition import FORM_SCHEMA_VERSION
 from fieldmaps_api.domain.forms import FormDefinition
 from fieldmaps_api.form_schema_fields_only_parser import FieldsOnlyDefinition
 
@@ -42,7 +41,7 @@ class PreflightReport(BaseModel):
     format: Literal["decamark-schema2-preflight-1", "decamark-schema2-preflight-2"] = (
         "decamark-schema2-preflight-1"
     )
-    validated_schema_version: int = FORM_SCHEMA_VERSION
+    validated_schema_version: int = 2
     rows: list[ValidatedRow]
 
 
@@ -59,6 +58,21 @@ def contains_new_property(value: JsonValue) -> bool:
             return False
         case _:
             assert_never(value)
+
+
+def schema2_validation_input(raw: JsonValue) -> JsonValue:
+    """Keep the old parser's treatment of question-level properties introduced by schema 3."""
+    if isinstance(raw, dict) and isinstance(questions := raw.get("questions"), list):
+        return {
+            **raw,
+            "questions": [
+                {key: value for key, value in question.items() if key != "librarySource"}
+                if isinstance(question, dict)
+                else question
+                for question in questions
+            ],
+        }
+    return raw
 
 
 def preflight(rows: list[PreflightRow]) -> PreflightReport:
@@ -83,7 +97,7 @@ def preflight(rows: list[PreflightRow]) -> PreflightReport:
             FieldsOnlyDefinition.model_validate(raw)
             definition_format = "legacy_fields"
         else:
-            FormDefinition.model_validate(raw)
+            FormDefinition.model_validate(schema2_validation_input(raw))
         validated.append(
             ValidatedRow(
                 id=row.id,

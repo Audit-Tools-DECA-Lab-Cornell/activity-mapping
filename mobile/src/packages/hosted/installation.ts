@@ -1,17 +1,13 @@
 import { strToU8 } from "fflate";
 import { z } from "zod";
 import { identityKey, type PackageIdentity } from "../../domain/package-binding";
-import {
-  FORM_SCHEMA_VERSION,
-  isUnknownSchemaVersion,
-  UnknownSchemaVersionError,
-} from "../../forms/definition";
+import { isUnknownSchemaVersion, UnknownSchemaVersionError } from "../../forms/definition";
 import type { LocalDatabase } from "../../storage/observation-store";
 import { installPackage, readCatalog } from "../../storage/package-catalog";
 import { packageCamera } from "./package-camera";
 import { storedForms } from "./prepare";
 import { type StoredPackage, storedPackageSchema } from "./schemas";
-import { historicalForm, verifyBoundIdentity, verifyBoundZones } from "./verify-bound";
+import { verifyBoundIdentity, verifyBoundZones } from "./verify-bound";
 
 export interface ImmutablePackageFiles {
   read(path: string): string | null;
@@ -36,7 +32,6 @@ export function packageIdentity(issuer: string, stored: StoredPackage): PackageI
 }
 
 export async function validateStored(stored: StoredPackage, sha256: PackageHash): Promise<void> {
-  storedForms(stored);
   packageCamera(stored.layers);
   verifyBoundIdentity(stored.manifest, {
     site_id: stored.siteId,
@@ -49,29 +44,7 @@ export async function validateStored(stored: StoredPackage, sha256: PackageHash)
     },
   });
   await verifyBoundZones(stored.manifest, stored.layers, sha256);
-  const checkForm = (
-    binding: StoredPackage["manifest"]["forms"]["play"],
-    definition: Record<string, unknown>,
-  ) =>
-    historicalForm(
-      {
-        code: binding.form_version,
-        version_id: binding.form_version_id,
-        state: "published",
-        form_code: "retained",
-        schema_version: FORM_SCHEMA_VERSION,
-        definition,
-      },
-      binding,
-    );
-  checkForm(stored.manifest.forms.play, stored.forms.play);
-  const inventory = stored.manifest.forms.inventory;
-  if (inventory) {
-    if (!stored.forms.inventory)
-      throw new InstallationError("The bound inventory form is missing.");
-    checkForm(inventory, stored.forms.inventory);
-  } else if (stored.forms.inventory !== null)
-    throw new InstallationError("An unbound inventory form was substituted.");
+  storedForms(stored);
 }
 
 export async function readInstalledPackage(

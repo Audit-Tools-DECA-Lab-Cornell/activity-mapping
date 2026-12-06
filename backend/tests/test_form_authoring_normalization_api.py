@@ -31,9 +31,14 @@ def assert_authored(detail: FormVersionDetail) -> None:
 def test_copied_historical_form_publishes_without_editor_save_and_keeps_source(
     api_client: TestClient, tenant: Tenant
 ) -> None:
-    # Given an immutable synthetic schema2 publication with historical column mappings.
+    # Given an immutable synthetic schema 3 publication with historical column mappings.
     assert disposable_database_selected(), "Historical fixture is restricted to disposable DB"
     source = historical_definition() | {"version": "historical-v1"}
+    questions = source["questions"]
+    assert isinstance(questions, list)
+    assert isinstance(questions[0], dict)
+    questions[0]["exportColumn"] = "Legacy_Detail"
+    source["knownExportCollisions"] = ["Legacy_Detail"]
     source_form, source_version = uuid4(), uuid4()
     admin_sql(
         "INSERT INTO fieldmaps.forms(id,organization_id,project_id,code,name) "
@@ -41,7 +46,7 @@ def test_copied_historical_form_publishes_without_editor_save_and_keeps_source(
         "INSERT INTO fieldmaps.form_versions(id,organization_id,project_id,form_id,version,"
         "code,definition,state,schema_version,published_at) "
         "VALUES(:'source_version',:'org',:'project',:'source_form',1,'historical-v1',"
-        ":'definition'::jsonb,'published',2,now());",
+        ":'definition'::jsonb,'published',3,now());",
         *tenant.variables(),
         f"source_form={source_form}",
         f"source_version={source_version}",
@@ -143,3 +148,51 @@ def test_created_and_copied_templates_preserve_observer_role(
         )
         == copy
     )
+
+
+def test_submitted_dynamic_column_collision_keeps_existing_draft(
+    api_client: TestClient, tenant: Tenant
+) -> None:
+    base = f"/v1/projects/{tenant.project}"
+    source = historical_definition()
+    forms = f"{base}/forms"
+    created = api_client.post(
+        forms, json={"code": "column-check", "name": "Column check", "definition": source}
+    )
+    assert created.status_code == 201, created.text
+    detail = FormVersionDetail.model_validate_json(created.content)
+    url = f"{base}/form-versions/{detail.code}"
+
+    questions = source["questions"]
+    assert isinstance(questions, list)
+    assert isinstance(questions[0], dict)
+    questions[0]["exportColumn"] = "Old_A"
+    source["knownExportCollisions"] = ["Old_A"]
+    for response in (
+        api_client.post(
+            forms, json={"code": "duplicate", "name": "Column check", "definition": source}
+        ),
+        api_client.post(f"{forms}/column-check/versions", json={"definition": source}),
+        api_client.put(url, json={"definition": source}, headers={"If-Match": detail.etag}),
+    ):
+        assert response.status_code == 422, response.text
+        assert 'Duplicate export column "Old_A"' in response.json()["error"]["message"]
+    assert FormVersionDetail.model_validate_json(api_client.get(url).content) == detail
+
+
+@pytest.mark.parametrize("table", ["form_versions", "form_templates"])
+def test_form_writes_require_both_schema_three_defaults(
+    api_client: TestClient, tenant: Tenant, table: str
+) -> None:
+    assert disposable_database_selected(), "Changing defaults requires a disposable database"
+    url = f"/v1/projects/{tenant.project}/forms"
+    body = {"code": "schema-check", "name": "Schema check", "definition": historical_definition()}
+    admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 2;")
+    try:
+        refused = api_client.post(url, json=body)
+        assert refused.status_code == 503, refused.text
+        assert refused.json()["error"]["code"] == "storage_unavailable"
+    finally:
+        admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 3;")
+    succeeded = api_client.post(url, json=body)
+    assert succeeded.status_code == 201, succeeded.text

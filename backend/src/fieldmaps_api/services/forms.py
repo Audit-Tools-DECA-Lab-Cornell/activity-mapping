@@ -11,7 +11,7 @@ from pydantic import JsonValue, ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fieldmaps_api.domain.form_authoring import normalize_draft_columns
+from fieldmaps_api.domain.form_authoring import normalize_draft_columns, submitted_column_collision
 from fieldmaps_api.domain.forms import FormDefinition
 from fieldmaps_api.domain.stored_form_versions import historical_definition
 from fieldmaps_api.errors import (
@@ -42,9 +42,12 @@ def version_code(form_code: str, version: int) -> str:
 
 
 def checked_definition(
-    definition: dict[str, JsonValue], code: str, state: str
+    definition: dict[str, JsonValue], code: str, state: str, *, submitted: bool = True
 ) -> dict[str, JsonValue]:
     """Stamp the definition with its version code and state, or name what is wrong (422)."""
+    if state == "draft" and submitted and (collision := submitted_column_collision(definition)):
+        message = f'This form cannot be used yet. Duplicate export column "{collision}".'
+        raise ValidationFailedError(message, field="definition")
     authored = normalize_draft_columns(definition) if state == "draft" else definition
     stamped: dict[str, JsonValue] = {**authored, "version": code, "status": state}
     try:
@@ -138,7 +141,7 @@ async def create_draft(
         raise ValidationFailedError(message, field="definition")
     number = await forms.next_version(session, form.id)
     code = version_code(form.code, number)
-    definition = checked_definition(source, code, "draft")
+    definition = checked_definition(source, code, "draft", submitted=payload.definition is not None)
     try:
         async with session.begin_nested():
             await forms.insert_draft(

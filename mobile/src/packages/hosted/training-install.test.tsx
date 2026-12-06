@@ -155,12 +155,12 @@ describe.each([
   beforeEach(() => mount(isTraining));
 
   it("is listed for the account to download", async () => {
-    serve(2);
+    serve(3);
     expect(latest().sites[ids.project]).toMatchObject([{ site_id: ids.site }]);
   });
 
-  it("installs when its form is served with schema version 2", async () => {
-    serve(2);
+  it("installs when its form is served with schema version 3", async () => {
+    serve(3);
     await download();
     expect(latest().downloads[ids.site]).toBeUndefined();
     expect(latest().installed).toMatchObject([
@@ -170,10 +170,10 @@ describe.each([
   });
 
   it.each([
-    ["an unknown schema version (3)", 3],
-    ["a schema version this build no longer reads (1)", 1],
+    ["an unknown schema version (4)", 4],
+    ["a schema version this build no longer reads (2)", 2],
     ["no schema version", undefined],
-    ["a schema version that is not a number", "2"],
+    ["a schema version that is not a number", "3"],
   ])("is refused with 'Update DECA Mark to use this form' and nothing installed when its form is served with %s", async (_name, version) => {
     serve(version);
     await download();

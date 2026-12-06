@@ -90,7 +90,7 @@ it.skipIf(!input)(
       const stored = readStoredPackage(site.package?.package_id ?? "");
       const selected = await installedFor(h.database, owner, scope.projectId, site.site_id);
       if (!stored || !selected) throw new Error("Installed Practice garden missing");
-      expect(stored.formSchemaVersions).toEqual({ play: 2, inventory: 2 });
+      expect(stored.formSchemaVersions).toEqual({ play: 3, inventory: 3 });
       const forms = storedForms(stored);
       expect([forms.play.version, forms.inventory?.version]).toEqual([
         stored.manifest.forms.play.form_version,

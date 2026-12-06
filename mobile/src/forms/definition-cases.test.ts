@@ -10,6 +10,7 @@ import {
   parseFormDefinition,
   parseServedDefinition,
 } from "./definition";
+import { exportAnswers, pruneAnswers, reviewProblems, visibleQuestions } from "./engine";
 
 function thrown(run: () => unknown): unknown {
   try {
@@ -50,26 +51,28 @@ describe("shared canonical definition cases", () => {
   for (const scenario of suite.cases) {
     it(scenario.id, () => {
       // Given the same authored input as Python.
+      const question = { ...suite.question, ...scenario.patch };
       const input = {
         ...suite.definition,
         ...scenario.definitionPatch,
-        questions: [{ ...suite.question, ...scenario.patch }],
+        questions: [question],
       };
-      if ("schemaVersion" in scenario) {
-        // When the parser reads the definition with the version the API served beside it.
-        if (scenario.valid)
-          expect(parseServedDefinition(scenario.schemaVersion, input).questions).toHaveLength(1);
-        else {
-          // Then an unknown version is refused with the stable code, not parsed on a guess.
-          const refusal = thrown(() => parseServedDefinition(scenario.schemaVersion, input));
+      const served = "schemaVersion" in scenario;
+      const read = () =>
+        served ? parseServedDefinition(scenario.schemaVersion, input) : parseFormDefinition(input);
+      if (!scenario.valid) {
+        if (served) {
+          const refusal = thrown(read);
           expect(isUnknownSchemaVersion(refusal)).toBe(true);
           expect(refusal).toMatchObject({ code: scenario.refusal });
-        }
+        } else expect(read).toThrow();
         return;
       }
-      // When the production parser reads it, then it agrees with the contract.
-      if (scenario.valid) expect(parseFormDefinition(input).questions).toHaveLength(1);
-      else expect(() => parseFormDefinition(input)).toThrow();
+      const { librarySource, source } = question;
+      const { questions } = read();
+      expect(questions).toHaveLength(1);
+      expect(questions[0]?.librarySource).toEqual(librarySource);
+      expect(questions[0]?.source).toBe(source);
     });
   }
 
@@ -158,4 +161,74 @@ describe("bounded canonical collection", () => {
       );
     });
   }
+});
+
+it("collects and exports a tagged choice exactly as the standalone question", () => {
+  const choice = (id: string) => {
+    const scenario = suite.cases.find((candidate) => candidate.id === id);
+    if (!scenario) throw new Error(`Missing authored case ${id}`);
+    return parseServedDefinition(scenario.schemaVersion, {
+      ...suite.definition,
+      status: "published",
+      questions: [{ ...suite.question, ...scenario.patch }],
+    });
+  };
+  const standalone = choice("standalone-question-with-workbook-source");
+  const tagged = choice("library-source-universal");
+  const binding = packageBindingSchema.parse({
+    issuer: "https://synthetic.invalid/auth/v1",
+    projectId: "10000000-0000-4000-8000-000000000002",
+    siteId: "10000000-0000-4000-8000-000000000003",
+    packageId: "10000000-0000-4000-8000-000000000004",
+    packageVersion: 1,
+    packageSha256: "a".repeat(64),
+    zoneId: "10000000-0000-4000-8000-000000000005",
+    zoneCode: "A",
+    zoneLabel: "Synthetic zone",
+  });
+  const answers = { Child_AgeRange: "child" };
+  const input: ObservationInput = {
+    id: "10000000-0000-4000-8000-000000000006",
+    form: standalone,
+    answers,
+    binding,
+    projectId: binding.projectId,
+    siteId: binding.siteId,
+    observer: "QA",
+    coordinates: [-76.4857, 42.4482],
+    createdAt: "2026-10-17T12:00:00.000Z",
+    startedAt: "2026-10-17T11:59:00.000Z",
+    context: {
+      packageId: binding.packageId,
+      packageVersion: "v1",
+      zoneId: binding.zoneCode,
+      zoneLabel: binding.zoneLabel,
+      roundType: "standard",
+      freshPeriod: true,
+      inheritedFrom: "",
+    },
+    placement: { source: "hand", gpsAccuracyMetres: null },
+  };
+  for (const candidate of [answers, {}, { Child_AgeRange: "unknown" }]) {
+    expect(visibleQuestions(tagged, candidate).map((question) => question.id)).toEqual(
+      visibleQuestions(standalone, candidate).map((question) => question.id),
+    );
+    const problems = (form: typeof tagged) =>
+      reviewProblems(form, candidate).map(({ question, reason }) => [question.id, reason]);
+    expect(problems(tagged)).toEqual(problems(standalone));
+    const pruned = pruneAnswers(tagged, candidate);
+    const original = pruneAnswers(standalone, candidate);
+    expect(pruned.answers).toEqual(original.answers);
+    expect(pruned.dropped.map((question) => question.id)).toEqual(
+      original.dropped.map((question) => question.id),
+    );
+  }
+  expect(exportAnswers(tagged, answers)).toEqual(exportAnswers(standalone, answers));
+  const before = buildObservation(input);
+  const after = buildObservation({ ...input, form: tagged });
+  expect(after).toEqual(before);
+  if (!before.ok || !after.ok) throw new Error("The authored choice could not be collected");
+  const body = serializeBoundObservation(after.record);
+  expect(body).toBe(serializeBoundObservation(before.record));
+  expect(wireBodySchema.parse(JSON.parse(body)).answers).toEqual(answers);
 });

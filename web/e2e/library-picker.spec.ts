@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import type { RawDefinition, RawQuestion } from "../src/features/forms/raw";
 import { blankDefinition } from "../src/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
 import { api } from "./support/api";
 import { authFile } from "./support/auth";
 import {
@@ -17,7 +18,7 @@ import {
 import { manifest, projectPath, SEED } from "./support/manifest";
 
 /**
- * Plan WEB-73: "Add from library" in the draft editor copies one standalone variable into a schema 2 draft
+ * Plan WEB-73: "Add from library" in the draft editor copies one standalone variable into a current-schema draft
  * (LIBRARY-UI.md 5.1, limited). Local stack only.
  *
  * Each test makes its own form, so the seeded form and its published version stay as they are; the one
@@ -132,7 +133,7 @@ async function newDraft(name: string): Promise<string> {
 	await api("manager", "POST", `/v1/projects/${manifest().projectId}/forms`, {
 		code,
 		name,
-		schema_version: 2,
+		schema_version: FORM_SCHEMA_VERSION,
 		definition: blankDefinition(code, name)
 	});
 	return `${code}-v1`;
@@ -269,7 +270,7 @@ test.describe("a project manager", () => {
 			"PUT",
 			`${versions()}/${version}`,
 			{
-				schema_version: 2,
+				schema_version: FORM_SCHEMA_VERSION,
 				definition: {
 					...elsewhere.definition,
 					questions: elsewhere.definition.questions.map(question =>

@@ -40,7 +40,7 @@ The full decision log, the running cost and the open questions are in [decisions
 
 **Current focused feature:** [Zone polygon boundaries](zone-boundaries/README.md), with linked database, API, mobile-data, web/GIS handoffs, contract, edge-case matrix and a Claude frontend-planning prompt. The feature has local implementation and component acceptance evidence; MOB-29 and QA-07 retain the integrated upload/device/release gates. See [current position](current-state.md) before choosing work. Finish its QA gate before taking on the next map feature. Status remains in the owning task files below.
 
-**Next feature (post-pilot):** [Variable library and form templates](library/README.md). The [wire contract](library/contract.md), [database plan](../../supabase/LIBRARY.md) and [API plan](../../backend/LIBRARY.md) work backwards from WEB-61 to WEB-72. Proposed Post-pilot delivery: CON-08 → DB-21 → BE-27 (seed/read); CON-09 → MOB-53 and DB-22 → BE-28 (source schema), DB-23 → BE-29 (variable writes); DB-24 → BE-30 (templates). Status lives only in the owning plans.
+**Immediate library work.** WEB-62 wires the existing API into the catalog. The hosted schema and approved starter content are in place. OPS-21 finishes signed-in rollout after WEB-62. WEB-73 is the approved limited copy into a schema 2 draft with free-text provenance. See the [December 3 delivery sequence and evidence](library/README.md#smallest-usable-release-2026-12-03). The [wire contract](library/contract.md), [database plan](../../supabase/LIBRARY.md) and [API plan](../../backend/LIBRARY.md) remain the full design. The library work can proceed alongside pilot acceptance.
 
 | File | Owns | Task IDs defined there |
 |---|---|---|

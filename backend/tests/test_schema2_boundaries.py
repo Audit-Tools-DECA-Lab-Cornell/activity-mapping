@@ -20,7 +20,7 @@ from fieldmaps_api.zone_observation_schemas import BoundPointUpload
 from tests.test_observation_analysis_domain import canonical, question, snapshot
 
 
-@pytest.mark.parametrize("version", [None, True, "2", 1, 3, 0, 2.1])
+@pytest.mark.parametrize("version", [None, True, "3", 1, 2, 4, 0, 3.1])
 def test_current_version_refusal_is_typed(version: JsonValue) -> None:
     # Given an unsupported served version, when checked, then the update refusal is stable.
     with pytest.raises(DomainError) as failure:
@@ -28,18 +28,18 @@ def test_current_version_refusal_is_typed(version: JsonValue) -> None:
     assert failure.value.code == "unknown_schema_version"
 
 
-@pytest.mark.parametrize("version", [2, 2.0])
+@pytest.mark.parametrize("version", [3, 3.0])
 def test_current_json_number_is_accepted(version: JsonValue) -> None:
-    # Given JSON's single number type, when checking integer or float2, then both are current.
-    assert FORM_SCHEMA_VERSION == 2
+    # Given JSON's single number type, when checking integer or float, then both are current.
+    assert FORM_SCHEMA_VERSION == 3
     require_current_schema(version)
 
 
 def test_form_writes_default_current_but_preserve_explicit_invalid_version() -> None:
     # Given omitted and explicitly null versions, when parsing writes, then the service sees both.
     raw = canonical([question("value", "value")])
-    assert FormCreate(code="synthetic", name="Synthetic", definition=raw).schema_version == 2
-    assert DraftCreate().schema_version == 2
+    assert FormCreate(code="synthetic", name="Synthetic", definition=raw).schema_version == 3
+    assert DraftCreate().schema_version == 3
     assert DraftUpdate(definition=raw, schema_version=None).schema_version is None
 
 
@@ -74,7 +74,7 @@ def test_explicit_column_provenance_keeps_automatic_observer_column() -> None:
     definition = canonical([question("observer", "observer") | {"valueSource": "observerCode"}])
     definition["columnNaming"] = "questionId"
     source = snapshot({"observer": "QA"}, definition)
-    # When exporting schema2, then the authored answer has its own column.
+    # When exporting the current schema, then the authored answer has its own column.
     planned = plan(source.items, source.forms, source.form_schema_versions)
     assert answer_cells(planned, source.items[0]) == {"answer_observer": "QA"}
     # Schema1 ignored that same marker and retains historical omission.
@@ -90,6 +90,15 @@ def test_preflight_validates_real_schema_and_binds_exact_stored_bytes() -> None:
     report = preflight([row])
     assert report.rows[0].definition_sha256 == sha256(text.encode()).hexdigest()
     assert report.rows[0].id == row.id
+
+
+def test_schema2_preflight_ignores_future_source_tags_and_hashes_the_original_bytes() -> None:
+    raw = canonical([question("value", "value") | {"librarySource": None}])
+    text = json.dumps(raw)
+    row = PreflightRow(id=uuid4(), schema_version=1, definition_text=text)
+    report = preflight([row])
+    assert report.validated_schema_version == 2
+    assert report.rows[0].definition_sha256 == sha256(text.encode()).hexdigest()
 
 
 @pytest.mark.parametrize("property_name", ["columnNaming", "numberMode", "valueSource", "dateTime"])

@@ -678,10 +678,10 @@ Verified 2026-10-28: `database/tests/seed-forms.sql` failed 12 statements on the
 
 ## Variable library and form templates
 
-[Design](LIBRARY.md) · [Wire contract](../docs/plan/library/contract.md). Delivery order: approved Universal variables and the read first; source-schema transition and variable writes next; reference templates last. All tasks are Post-pilot. Implementation must recheck QA-08 before relying on the pre-launch reset policy.
+[Design](LIBRARY.md) · [Wire contract](../docs/plan/library/contract.md). DB-21's storage and provisional local/test seed landed. OPS-21 owns the additive hosted rollout and the separately approved starter content. Source schema, writes and reference templates follow the [current library sequence](../docs/plan/library/README.md#smallest-usable-release-2026-12-03). QA-08 still owns pilot acceptance, and the library rollout preserves hosted data.
 
 ### DB-21 — Scoped variable storage and approved Universal seed
-Status: done (2026-11-14; disposable SQL suite, canonical seed/workbook parity and scoped-query measurement passed; stress latency exceeds the proposed budget) · Post-pilot · Size L · Depends: CON-08, DB-05, DB-09 · Blocks: BE-27, DB-23
+Status: done (2026-11-14; disposable SQL suite, canonical seed/workbook parity and scoped-query measurement passed; stress latency exceeds the proposed budget) · Post-pilot · Size L · Depends: CON-08, DB-05, DB-09 · Blocks: BE-27, DB-23, OPS-21
 Read first: `LIBRARY.md` tables, main read, RLS and seed mapping; `../docs/plan/library/contract.md`; current baseline role functions; `../database/README.md`; Additional workbook and its decision list.
 Do: add the one variable table, checked lineage, scoped uniqueness/indexes and SELECT-only API grants/RLS; seed approved Universal variables with stable IDs from the reviewed manifest; implement the scoped grouped usage read shape and local performance fixture. Keep unresolved research rows out with an explicit manifest review list; do not wait for template authoring. No API variable writes yet.
 Done when: an owner, project manager and viewer see exactly the permitted full library, observers/foreign callers see none; two sites and empty sites are covered; no RelRound1/FirstRound1 seed rows; approved seed replay does not change revisions; the restricted-role query is measured at 10× library size and documented version counts without an N+1 scan.
@@ -691,12 +691,13 @@ Needs user: Janet approves research corrections/options before affected rows ent
 Verified DB-21: 10 provisional local/test variables and 97 held rows; no template seed or application writes. All existing disposable SQL/Auth/assertion/race suites and library constraints/RLS checks passed. The 5,700-variable / 10,000-version × 100-question read measured 3,293.038 ms warm p95 and 3,220,488 bytes, exceeding the proposed latency target; [evidence](../docs/reviews/library-seed-and-read/README.md). Tags were direct fixture data, not API-authored.
 
 ### DB-22 — Advance stored forms to the source-tag schema
-Status: todo · Post-pilot · Size M · Depends: CON-09, DB-20 · Blocks: BE-28, DB-24
+Status: done (disposable SQL and guarded transition rehearsals passed) · Post-pilot · Size M · Depends: CON-09, DB-20 · Blocks: BE-28, DB-24
 Read first: `../docs/plan/library/contract.md` source-tag transition; CON-07; current form-version immutability/revision migrations; `../contracts/README.md`; QA-08 and the pre-launch policy.
 Do: plan and implement the single schema-3 transition, preflighting unknown librarySource keys before they gain meaning; preserve definition data/answer IDs/options/columns/package bindings, advance stored schema metadata/defaults, include old definition templates if still present, and restore publication guards. Update schema readiness expectations and seeds; no guessed tags, dual reader or compatibility path.
 Done when: every supported stored form serves at schema 3, untagged forms stay untagged, unknown-key preflight refuses unsafe transitions, and published guards plus recorded observations/bindings remain intact. A reset is used only for explicitly authorized pre-launch incompatible data, never after QA-08.
 Verify: disposable SQL schema-transition/immutability assertions and canonical seed validation; `pnpm db:test`; `pnpm plan:check`.
 Needs user: any hosted application or reset names and authorizes its target separately.
+Verified: migration `20261204015429` advances stored form and template metadata to 3 after exact-inventory validation. Disposable rehearsal preserved definitions, revisions, observations and bindings, refused stale proofs and reserved keys, and verified restored publication guards.
 
 ### DB-23 — Atomic variable writes and dependency protection
 Status: todo · Post-pilot · Size L · Depends: DB-21 · Blocks: BE-29, DB-24

@@ -45,9 +45,10 @@ Each app's adjacent `errors.ts` parses error envelopes into typed errors and loc
 
 The read-only variable library types are generated through OpenAPI; see
 [library contracts](library/README.md) and the [wire contract](../docs/plan/library/contract.md).
-`library/universal.json` is a provisional local/test-only manifest with 10 seed variables
-and 97 held workbook rows; it is not a runtime content source or a hosted seed.
-Source-tag form authoring still belongs to BE-28; this slice keeps form schema 2.
+`library/universal.json` supplies the ten starter variables for the local fixture and records
+97 held workbook rows. The owner separately approved those ten exact rows for the hosted catalog.
+[Hosted catalog evidence](../docs/reviews/library-seed-and-read/hosted-2026-12-03.md).
+Schema 3 forms can record source tags. Usage counts distinct readable schema 3 forms with a tag for the variable UUID.
 
 ## Form lifecycle preconditions
 
@@ -63,9 +64,9 @@ Regenerate OpenAPI and both TypeScript declarations with `pnpm contracts:generat
 
 ## Form schema version
 
-**The source form schema version is 2.** It adds decimal numbers, Date/Time, automatic value sources and explicit new-draft column naming. `FORM_SCHEMA_VERSION` in both engine copies and `currentSchemaVersion` in the shared cases pin it. The number stays beside `definition`, never inside it. Form detail and historical observation detail serve the stored `schema_version`; package bindings remain immutable references and the collector caches the actual detail version.
+**The source form schema version is 3.** It adds an optional `librarySource` tag alongside the question’s existing free-text `source`. `FORM_SCHEMA_VERSION` in both engine copies and `currentSchemaVersion` in the shared cases pin it. The number stays beside `definition`, never inside it. Form detail and historical observation detail serve the stored `schema_version`; package bindings remain immutable references and the collector caches the actual detail version.
 
-The runtime requires the controlled schema-2 transition before serving stored forms. The migration locks/preflights every row, rejects formerly ignored properties that would acquire meaning, preserves definition JSON/IDs/columns/bindings and restores the published trigger. Follow the [rollout procedure](../database/hosted/form-schema2-rollout.md) before application.
+Schema 3 requires the coordinated form/template metadata migration and matching API, web and collector. The preflight rejects reserved tags in old stored definitions before they can acquire meaning. The migration preserves definition JSON, form and answer IDs, columns, revisions and package bindings, and restores the published trigger. [Schema 3 rollout procedure](../database/hosted/form-schema3-rollout.md).
 
 The API no longer reads fields-only definitions (BE-24, D32; the owner confirmed D32 over
 [decision 0002](../docs/decisions/0002-schema2-legacy-preservation.md) on 2026-10-28). The
@@ -73,19 +74,18 @@ The API no longer reads fields-only definitions (BE-24, D32; the owner confirmed
 now applies only to the schema-2 operator preflight: it is the one remaining place that
 recognises a fields-only row, so the interim hosted schema-2 migration can advance the stored
 metadata of those rows to 2 without conversion before OPS-19. OPS-19's reset removes the hosted
-fields-only rows, and the preflight's parser goes after it. The served and written schema number
-remains 2, new authoring is canonical-only, and a stored definition that is not canonical is
+fields-only rows. New authoring uses canonical schema 3, and a stored definition that is not canonical is
 refused with `422 validation_failed` wherever the API serves, reads or exports it (a stored version at another schema number is refused with `unknown_schema_version`). The one exception is a replay of an upload accepted earlier: it returns its stored receipt, by design, before the target is validated again. Known gap (a BE-24 follow-up): a canonical row at schema 1, which only manual SQL can create after the schema-2 migration, is still read by a new record commit and by export, though the form read and observation detail refuse it.
 
 Every party follows one rule:
 
-1. **The API validates writes against the current version and serves only it.** Every form write is checked against the current schema and stored with `schema_version` equal to it; no response carries another number. A write may omit the number, which means the current version; a write that names another number, or `null`, is refused with a typed error (BE-24). After a future schema change, a stale client that omits the number gets the schema's validation error rather than `unknown_schema_version`. The current version is a JSON number equal to it: the clients' JSON readers cannot tell `2.0` from `2`, so the API accepts both and never a boolean or a string.
+1. **The API validates writes against the current version and serves only it.** Every form write is checked against the current schema and stored with `schema_version` equal to it; no response carries another number. A write may omit the number, which means the current version; a write that names another number, or `null`, is refused with a typed error (BE-24). After a future schema change, a stale client that omits the number gets the schema's validation error rather than `unknown_schema_version`. The current version is a JSON number equal to it: the clients' JSON readers cannot tell `3.0` from `3`, so the API accepts both and never a boolean or a string.
 2. **A client that receives a schema version it does not know refuses that site or form.** It reads a served definition through `parseServedDefinition(schemaVersion, definition)`. Any number other than `FORM_SCHEMA_VERSION`, or none, throws `UnknownSchemaVersionError`, whose stable `code` is `unknown_schema_version` (`isUnknownSchemaVersion` tests the code, not the class, so an API error with that code matches too; read `schemaVersion` only from an `UnknownSchemaVersionError` instance). The screen maps that code to "Update DECA Mark to use this form" and does not open the site or form. It never parses on a guess, retries with an older reader or drops the properties it does not recognise.
-3. **A new schema version is a forward migration of stored definitions, never a dual format.** One migration rewrites every stored definition and template to the new shape and sets the new `schema_version`, keeping question IDs, option codes and export columns so collected answers keep their meaning. The schema file, `FORM_SCHEMA_VERSION` in both engine copies, the API validator and `currentSchemaVersion` in the shared cases change in that same release. No reader and no API path accepts two versions. From the pilot launch on (D31), hosted data is never reset to get there, and a build that predates the migration refuses the migrated forms with the sentence above. Published versions are otherwise immutable (the published-version trigger freezes `definition` and `schema_version`); that schema migration is the one sanctioned exception and must say so where it lifts the trigger.
+3. **A new schema version is a forward migration of stored definitions, never a dual format.** One migration advances all stored definitions and templates to the new `schema_version`, updating the definition shape where needed, keeping question IDs, option codes and export columns so collected answers keep their meaning. The schema file, `FORM_SCHEMA_VERSION` in both engine copies, the API validator and `currentSchemaVersion` in the shared cases change in that same release. No reader and no API path accepts two versions. From the pilot launch on (D31), hosted data is never reset to get there, and a build that predates the migration refuses the migrated forms with the sentence above. Published versions are otherwise immutable (the published-version trigger freezes `definition` and `schema_version`); that schema migration is the one sanctioned exception and must say so where it lifts the trigger.
 
 Form details, historical observation details and collector caches carry stored schema metadata. The API serves the form templates from the database (`GET /v1/form-templates`, BE-25), each with its `schema_version` beside its `definition`; the web's "start from" list still compiles `contracts/forms` in until WEB-56 reads that route. Current serving has one schema. Historical upload/export readers retain original schema1 semantics, including ignoring properties that were unknown then; exact immutable replay is checked before target validation. Safe known cached layouts receive a bounded forward conversion; unknown packages/drafts remain stored with an update/refusal action. No queued request body is rewritten.
 
-Hosted release remains held by D36/OPS-19. Do not infer deployment from generated source or local tests.
+Hosted schema 3 activation is tracked by the coordinated rollout procedure and requires the matching deployed release.
 
 ## Definition rules
 

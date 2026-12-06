@@ -28,6 +28,7 @@ from tests.package_fixtures import submission
 from tests.signing import ISSUER
 from tests.tenant_fixtures import observation_payload
 from tests.test_consolidated_audit import audit_api, instrument, live_api, reviewed_publication
+from tests.test_form_definition_cases import LIBRARY_SOURCE
 from tests.test_observation_analysis_exports import files
 from tests.test_zone_api_live import LiveApi
 from tests.zone_api_fixtures import document
@@ -103,6 +104,10 @@ def test_published_history_exports_replays_and_retains_rejected_device_queue(  #
     project = f"/v1/projects/{api.tenant.project}"
     form, event = uuid4(), uuid4()
     raw = historical_definition()
+    authored = raw["questions"]
+    assert isinstance(authored, list)
+    assert isinstance(authored[0], dict)
+    authored[0]["librarySource"] = LIBRARY_SOURCE
     admin_sql(
         "INSERT INTO fieldmaps.form_versions(id,organization_id,project_id,code,definition) "
         "VALUES (:'form',:'org',:'project','past-v1',:'definition'::jsonb);",

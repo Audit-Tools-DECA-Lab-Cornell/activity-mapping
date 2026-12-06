@@ -16,7 +16,12 @@ from fieldmaps_api.auth import JwksVerifier
 from fieldmaps_api.config import Settings
 from fieldmaps_api.database import database_connection
 from fieldmaps_api.main import create_app
-from tests.local_database import database_url, password_file
+from tests.local_database import (
+    admin_sql,
+    database_url,
+    disposable_database_selected,
+    password_file,
+)
 from tests.signing import ISSUER, Signer
 
 pytestmark = pytest.mark.integration
@@ -166,3 +171,21 @@ def test_readiness_rejects_invalid_signing_keys(
 
     monkeypatch.setattr(PyJWKClient, "fetch_data", empty_keys)
     assert fault_client.get("/ready").status_code == 503
+
+
+@pytest.mark.parametrize("table", ["form_versions", "form_templates"])
+def test_readiness_rejects_either_stale_form_schema_default(
+    fault_client: TestClient, table: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cached_keys(_client: PyJWKClient) -> None:
+        return
+
+    monkeypatch.setattr(PyJWKClient, "get_jwk_set", cached_keys)
+    assert disposable_database_selected(), "Changing defaults requires a disposable database"
+    assert fault_client.get("/ready").status_code == 200
+    admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 2;")
+    try:
+        response = fault_client.get("/ready")
+        assert response.status_code == 503, response.text
+    finally:
+        admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 3;")

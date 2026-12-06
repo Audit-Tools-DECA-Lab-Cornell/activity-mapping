@@ -8,7 +8,9 @@ from fieldmaps_api.domain.forms import StoredCanonicalDefinition
 from fieldmaps_api.errors import ValidationFailedError
 from fieldmaps_api.form_schema_version import require_current_schema
 
-NEW_QUESTION_PROPERTIES: Final = frozenset({"numberMode", "valueSource", "dateTime", "role"})
+NEW_QUESTION_PROPERTIES: Final = frozenset(
+    {"numberMode", "valueSource", "dateTime", "role", "librarySource"}
+)
 UNREADABLE: Final = (
     "This form is not stored in the current format, so DECA Mark cannot use it. "
     "Ask the project coordinator to publish it again."

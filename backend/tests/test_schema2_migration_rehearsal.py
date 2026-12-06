@@ -8,10 +8,12 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from shutil import which
+from typing import cast
 
 import pytest
 from pydantic import JsonValue, TypeAdapter
 
+from fieldmaps_api import form_schema3_bundle as schema3
 from fieldmaps_api.form_schema_preflight import PreflightReport
 from fieldmaps_api.form_schema_upgrade import (
     MIGRATION,
@@ -255,3 +257,165 @@ def test_empty_future_schema_default_is_never_downgraded(schema2_container: str)
         run("apply-local", container)
     # Then the named default guard rejects it, leaving default3 and all protected state intact.
     assert protected_state(container) == before
+
+
+@pytest.fixture
+def schema3_container(schema2_container: str) -> str:
+    run("apply-local", schema2_container)
+    for path in sorted((ROOT / "supabase/migrations").glob("*.sql")):
+        if VERSION < path.name.split("_", 1)[0] < schema3.MIGRATION.name.split("_", 1)[0]:
+            psql(schema2_container, path.read_text())
+    return schema2_container
+
+
+_SCHEMA3_SNAPSHOT = (ROOT / "database/form-schema3-snapshot.sql").read_text()
+_SCHEMA3_PROTECTED = """
+SELECT jsonb_build_object(
+ 'forms',(SELECT jsonb_agg(to_jsonb(f)-'schema_version' ORDER BY id)
+   FROM fieldmaps.form_versions f),
+ 'templates',(SELECT jsonb_agg(to_jsonb(t)-'schema_version' ORDER BY code)
+   FROM fieldmaps.form_templates t),
+ 'packages',(SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM fieldmaps.site_packages p),
+ 'observations',(SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM fieldmaps.observations o),
+ 'zone_state',(SELECT jsonb_agg(to_jsonb(z) ORDER BY site_id) FROM fieldmaps.site_zone_state z));
+"""
+
+
+def test_schema3_migrates_all_rows_without_rewriting_records(schema3_container: str) -> None:
+    """Exercise the prepared transaction with a real schema 2 draft and recorded answer."""
+    container = schema3_container
+    source = schema3.MIGRATION.read_text()
+    canonical = schema3.preflight(psql(container, _SCHEMA3_SNAPSHOT).encode())
+    embedded = re.search(r"proof := '(\{.*?\})'::jsonb;", source, re.DOTALL)
+    assert embedded is not None
+    assert canonical == schema3.PreflightReport.model_validate_json(embedded.group(1))
+    psql(
+        container,
+        """
+INSERT INTO fieldmaps.form_versions (id, organization_id, project_id, code, definition, revision)
+SELECT '10000000-0000-4000-8000-000000000199', organization_id, project_id, 'age-draft-v1',
+ jsonb_build_object('version','age-draft-v1','status','draft','title','Age draft',
+  'summary','Schema cutover fixture','source','Schema cutover fixture','inclusion','All',
+  'questions',jsonb_build_array(jsonb_build_object('id','Child_AgeRange','code','Age1',
+   'exportColumn','Child_AgeRange','act','Record','label','Age','kind','one',
+   'required',true,'source','WEB-73 free-text provenance',
+   'options',jsonb_build_array(jsonb_build_object('code','child','label','Child'))))), 12
+FROM fieldmaps.form_versions WHERE code='training-v1';
+INSERT INTO fieldmaps.observations (id, organization_id, project_id, site_id, form_version_id,
+ observer_code, observed_at, answers, created_by, upload_hash, package_id, zone_id,
+ round_type, placement_source)
+VALUES ('10000000-0000-4000-8000-000000000198','10000000-0000-4000-8000-000000000101',
+ '10000000-0000-4000-8000-000000000102','10000000-0000-4000-8000-000000000103',
+ '10000000-0000-4000-8000-000000000105','T1',now(),'{"weather":["full_sun"]}',
+ '10000000-0000-4000-8000-0000000001ff',repeat('b',64),
+ '10000000-0000-4000-8000-000000000106','10000000-0000-4000-8000-000000000107',
+ 'inventory','zone');
+""",
+    )
+    report = schema3.preflight(psql(container, _SCHEMA3_SNAPSHOT).encode())
+    before = psql(container, _SCHEMA3_PROTECTED)
+    psql(container, schema3.application_sql(report, source))
+    assert psql(container, _SCHEMA3_PROTECTED) == before
+    assert (
+        psql(
+            container,
+            """
+SELECT array_agg(DISTINCT schema_version) FROM (
+ SELECT schema_version FROM fieldmaps.form_versions
+ UNION ALL SELECT schema_version FROM fieldmaps.form_templates
+) stored;
+""",
+        )
+        == "{3}"
+    )
+    assert (
+        psql(
+            container,
+            """
+SELECT array_agg(column_default ORDER BY table_name) FROM information_schema.columns
+WHERE table_schema='fieldmaps' AND table_name IN ('form_versions','form_templates')
+ AND column_name='schema_version';
+""",
+        )
+        == "{3,3}"
+    )
+    for change in ("schema_version=2", "definition='{}'", "revision=99"):
+        statement = f"UPDATE fieldmaps.form_versions SET {change} WHERE code='training-v1';"  # noqa: S608
+        with pytest.raises(subprocess.CalledProcessError) as rejected:
+            psql(container, statement)
+        assert "Published form versions are immutable" in cast("str", rejected.value.stderr)
+    assert (
+        psql(
+            container,
+            """
+SELECT statements[1] FROM supabase_migrations.schema_migrations WHERE name='form_schema3';
+""",
+        )
+        == source.strip()
+    )
+
+
+def test_schema3_blocks_stale_proofs_and_diagnoses_raw_keys(schema3_container: str) -> None:
+    container = schema3_container
+    source = schema3.MIGRATION.read_text()
+    original_report = schema3.preflight(psql(container, _SCHEMA3_SNAPSHOT).encode())
+
+    psql(
+        container,
+        "UPDATE fieldmaps.form_templates SET schema_version=4 WHERE code='zone-inventory';",
+    )
+    mixed_versions = psql(container, _SCHEMA3_SNAPSHOT)
+    with pytest.raises(ValueError, match="template zone-inventory: requires schema version 2"):
+        schema3.preflight(mixed_versions.encode())
+    with pytest.raises(subprocess.CalledProcessError) as rejected:
+        psql(container, schema3.application_sql(original_report, source))
+    assert "Every stored form and template must be at schema 2" in cast(
+        "str", rejected.value.stderr
+    )
+    assert psql(container, _SCHEMA3_SNAPSHOT) == mixed_versions
+    psql(
+        container,
+        "UPDATE fieldmaps.form_templates SET schema_version=2 WHERE code='zone-inventory';",
+    )
+
+    for statement in (
+        (
+            "UPDATE fieldmaps.form_templates SET definition=definition || "
+            """'{"extra":{"description":"stale"}}' WHERE code='zone-inventory';"""
+        ),
+        "DELETE FROM fieldmaps.form_templates WHERE code='zone-inventory';",
+    ):
+        psql(container, statement)
+        before = psql(container, _SCHEMA3_SNAPSHOT)
+        with pytest.raises(subprocess.CalledProcessError) as rejected:
+            psql(container, schema3.application_sql(original_report, source))
+        assert "missing, stale or incomplete" in cast("str", rejected.value.stderr)
+        assert psql(container, _SCHEMA3_SNAPSHOT) == before
+
+    psql(
+        container,
+        """
+UPDATE fieldmaps.form_templates SET definition=definition ||
+ '{"unknown~/":[{"librarySource":null}],"librarySource":"malformed"}'
+WHERE code='behaviour-mapping';
+ALTER TABLE fieldmaps.form_versions DISABLE TRIGGER immutable_form_version;
+UPDATE fieldmaps.form_versions SET definition=jsonb_set(definition, '{questions,0,librarySource}',
+ '{"variableId":"123e4567-e89b-42d3-a456-426614174000","level":"universal","code":"Age1",
+   "copiedRevision":1,"copiedAt":"2026-11-12T15:00:00Z","edited":false}')
+WHERE code='training-v1';
+ALTER TABLE fieldmaps.form_versions ENABLE TRIGGER immutable_form_version;
+""",
+    )
+    before = psql(container, _SCHEMA3_SNAPSHOT)
+    with pytest.raises(ValueError, match="reserved librarySource key") as refused:
+        schema3.preflight(before.encode())
+    with pytest.raises(subprocess.CalledProcessError) as rejected:
+        psql(container, schema3.application_sql(original_report, source))
+    for diagnostic in (
+        "10000000-0000-4000-8000-000000000104: /questions/0/librarySource",
+        "behaviour-mapping: /unknown~0~1/0/librarySource",
+        "behaviour-mapping: /librarySource",
+    ):
+        assert diagnostic in cast("str", rejected.value.stderr)
+        assert diagnostic.replace(": /", ": reserved librarySource key at /") in str(refused.value)
+    assert psql(container, _SCHEMA3_SNAPSHOT) == before

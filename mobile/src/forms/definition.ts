@@ -76,6 +76,26 @@ const optionSetSchema = z.object({
   options: z.array(optionSchema).min(1),
 });
 
+const librarySourceSchema = z.strictObject({
+  // A terminal lookahead rejects a trailing newline in generated-schema validators too.
+  variableId: z
+    .string()
+    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\s\S])/),
+  level: z.enum(["universal", "organization", "project", "site"]),
+  code: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,99}(?![\s\S])/),
+  copiedRevision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+  copiedAt: z.intersection(
+    z.iso.datetime(),
+    z
+      .string()
+      .regex(
+        /^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z(?![\s\S])/,
+      ),
+  ),
+  edited: z.boolean(),
+});
+export type LibrarySource = Readonly<z.infer<typeof librarySourceSchema>>;
+
 export const questionSchema = z.object({
   id: z.string().min(1),
   /** The variable code in the source workbook. */
@@ -116,6 +136,7 @@ export const questionSchema = z.object({
   max: z.number().optional(),
   /** Where this field comes from in the source workbook. */
   source: z.string().min(1),
+  librarySource: librarySourceSchema.optional(),
   /** An unresolved protocol decision. Surfaced in the UI; never silently shipped. */
   protocolFlag: z.string().min(1).optional(),
   /** Set when the source has not supplied the option list yet. */
@@ -360,7 +381,7 @@ function cycles(form: FormDefinition, byId: ReadonlyMap<string, Question>): read
  * the API serves with it), never inside it. A new version is a forward migration of every stored
  * definition and a new number here, so a build reads one version and never two.
  */
-export const FORM_SCHEMA_VERSION = 2;
+export const FORM_SCHEMA_VERSION = 3;
 
 /** The stable code of that refusal, for a screen to map to "Update DECA Mark to use this form". */
 export const UNKNOWN_SCHEMA_VERSION = "unknown_schema_version";

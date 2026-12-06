@@ -450,10 +450,10 @@ Verify: `pnpm backend:check`, `pnpm backend:test`, `pnpm db:test`, `pnpm contrac
 
 ## Variable library and form templates
 
-[Implementation plan](LIBRARY.md) · [Wire contract](../docs/plan/library/contract.md). BE-27 unblocks the library page before writes or templates. No observation upload/export or site-package behaviour changes belong to this feature.
+[Implementation plan](LIBRARY.md) · [Wire contract](../docs/plan/library/contract.md). BE-27 is merged and unblocks WEB-62. OPS-21 owns the hosted schema, starter content and authenticated read checks. The [current library sequence](../docs/plan/library/README.md#smallest-usable-release-2026-12-03) separates the first catalog release from the full source-tag, write and template work below.
 
 ### BE-27 — One complete library read and scoped usage detail
-Status: done (2026-11-14; 27 focused tests, 6 corrected fixture regressions, backend checks, generated-type drift checks and both client type checks pass) · Post-pilot · Size M · Depends: CON-08, DB-21 · Blocks: BE-29, WEB-62
+Status: done (2026-11-14; 27 focused tests, 6 corrected fixture regressions, backend checks, generated-type drift checks and both client type checks pass) · Post-pilot · Size M · Depends: CON-08, DB-21 · Blocks: BE-29, OPS-21, WEB-62
 Read first: `LIBRARY.md` current facts, main read and permission matrix; `../docs/plan/library/contract.md`; `../supabase/LIBRARY.md`; tenancy and forms repositories.
 Do: add org/project variable lists, entity detail and usage detail through normal routers/services/repositories; return every permitted variable with settings/sites/usage counts in one list request; separate entity ETags from usage. Use one grouped scoped form-tag scan, existing form-version RLS and generated OpenAPI types; until reference templates exist their usage array is correctly empty.
 Done when: all four levels and full settings are returned without paging/search/N+1 calls, distinct-form counts and version links are correct for each role/context, empty versus failed reads differ, entity ETags do not vary with usage, and the 10× fixture's time/size is recorded.
@@ -462,11 +462,12 @@ Verify: focused restricted-role API/usage/role tests, `pnpm backend:check`, `pnp
 Verified BE-27: six read-only org/project list/entity/usage routes; source tags are direct SQL test fixtures and form schema remains 2. Fourteen-variable HTTP warm p95 17.274 ms / 11,304 bytes; 5,700-variable + 10,000-version × 100-tag stress p95 3,889.802 ms / 3,334,293 bytes. The stress case exceeds the proposed target; [complete evidence and limits](../docs/reviews/library-seed-and-read/README.md). No application writes, template changes or hand-written client code.
 
 ### BE-28 — Preserve source tags through the existing form lifecycle
-Status: todo · Post-pilot · Size M · Depends: CON-09, DB-22, MOB-53, BE-24 · Blocks: BE-30, WEB-65, WEB-66
+Status: done (focused disposable API, shared form cases, backend checks and generation passed) · Post-pilot · Size M · Depends: CON-09, DB-22, MOB-53, BE-24 · Blocks: BE-30, WEB-65, WEB-66
 Read first: `LIBRARY.md` source-schema handoff; `../docs/plan/library/contract.md` copy algorithm; `form_preconditions.py`; `domain/form_authoring.py`; current schema/version validators and CON-07.
 Do: accept/preserve typed librarySource in canonical schema-3 definitions; advance API version/readiness checks and write defaults; preserve prose source and current question-ID column naming, refusing duplicate submitted data columns before normalization on new authoring without changing historical interpretation. Keep ordinary form save/create/publish routes and ETags, without resolving library IDs or comparing copied settings. Cover tag behaviour in current shared cases and generated contracts.
 Done when: tagged and untagged schema-3 drafts save/read/publish; malformed tags or schema numbers refuse; deleted sources do not break forms; collection answers, upload bytes and export semantics are unchanged; no schema-2 fallback reader is added.
 Verify: shared form cases, `pnpm forms:parity`, focused API form lifecycle tests and `pnpm backend:check`; regenerate OpenAPI/types and check drift; `pnpm plan:check`.
+Verified: tagged drafts save, copy, publish and read through the existing ETag routes. Scoped usage counts only schema 3 copies, and exact observation replay and exports passed against a tagged published form. The disposable integration selection passed 187 tests, with focused readiness and scope checks also passing. Both OpenAPI generation runs matched.
 
 ### BE-29 — Variable create, replace and delete with typed refusals
 Status: todo · Post-pilot · Size L · Depends: BE-27, DB-23 · Blocks: BE-30, WEB-63, WEB-66
@@ -477,7 +478,7 @@ Verify: focused API CRUD/atomicity/refusal/role/race tests on a disposable/local
 
 ### BE-30 — Scoped reference templates and atomic form creation
 Status: todo · Post-pilot · Size L · Depends: BE-29, BE-28, DB-24 · Blocks: WEB-68, WEB-69, WEB-70
-Read first: `LIBRARY.md` template expansion and route replacement; `../docs/plan/library/contract.md`; existing `routers/form_templates.py`, `form_schemas.py` and `services/forms.py`; WEB-70 handoff.
-Do: add scoped template list/detail and organization create/replace/delete; wire template blockers into variable usage/errors. Extend existing create-form body with the exclusive template_id alternative, expand current variables in exact reference order under library locks, tag copies and insert the independent draft atomically. Remove global GET /v1/form-templates and copied-definition responses/models; regenerate both client declarations, without a compatibility alias.
+Read first: `LIBRARY.md` template expansion and route replacement; `../docs/plan/library/contract.md`; existing `routers/form_templates.py`, `form_schemas.py` and `services/forms.py`; the form schema readiness check in `queries/forms.py`; WEB-70 handoff.
+Do: add scoped template list/detail and organization create/replace/delete; wire template blockers into variable usage/errors. Extend existing create-form body with the exclusive template_id alternative, expand current variables in exact reference order under library locks, tag copies and insert the independent draft atomically. Remove global GET /v1/form-templates and copied-definition responses/models. Remove the whole-definition template schema check from API readiness when DB-24 replaces that table shape. Regenerate both client declarations, without a compatibility alias.
 Done when: every approved template lists/previews/creates correctly; edits affect the next draft only; invalid order/closure/columns/scope and stale template saves refuse; simultaneous edits produce one coherent copy; old route is absent and WEB-70 has the replacement contract.
 Verify: template CRUD/expansion/role and two-session API tests, existing form regressions, `pnpm backend:check`, `pnpm contracts:generate` twice with no drift and both client type/error-helper checks; `pnpm plan:check`.

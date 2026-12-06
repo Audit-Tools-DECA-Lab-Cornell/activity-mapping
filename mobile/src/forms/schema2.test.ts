@@ -21,10 +21,10 @@ const input = (patch: Record<string, unknown> = {}) => ({
   questions: [{ ...question, ...patch }],
 });
 
-describe("schema2 form contract", () => {
-  it("reads current served definitions and rejects prior served versions", () => {
-    // Given a canonical definition; when served; then only schema2 is read.
-    expect(parseServedDefinition(2, input()).questions).toHaveLength(1);
+describe("Form rules introduced in schema 2", () => {
+  it("reads the existing definition at schema 3 and refuses old served versions", () => {
+    expect(parseServedDefinition(3, input()).questions).toHaveLength(1);
+    expect(() => parseServedDefinition(2, input())).toThrow();
     expect(() => parseServedDefinition(1, input())).toThrow();
     expect(parseFormDefinition(input()).questions).toHaveLength(1);
   });

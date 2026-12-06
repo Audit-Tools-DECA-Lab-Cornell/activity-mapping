@@ -11,7 +11,7 @@ Backend tasks in [backend/PLAN.md](../../backend/PLAN.md) implement these shapes
 
 ## Current contract authority (reconciled 2026-10-15)
 
-CON-01 to CON-06 establish the canonical shared form, generated OpenAPI/client types and authored parity cases. The earlier mobile/server form mismatch and handwritten API-shape duplication motivated that work; they are not current blockers. The one canonical format is `contracts/form-definition.schema.json` at form schema version 2 (CON-07); `contracts/forms/*.json` are seed and test data (D32), and both runtimes execute shared cases.
+CON-01 to CON-06 establish the canonical shared form, generated OpenAPI/client types and authored parity cases. The earlier mobile/server form mismatch and handwritten API-shape duplication motivated that work; they are not current blockers. The one canonical format is `contracts/form-definition.schema.json` at source form schema version 3 (CON-07 and CON-09); `contracts/forms/*.json` are seed and test data (D32), and both runtimes execute shared cases.
 
 For zone-bound observations, site/package identity, paginated reads, publication and exports, the [zone contract](zone-boundaries/contract.md) is authoritative. BE-22 implements its sole `/v1` path; MOB-29 remains the collector serializer/receipt integration gate. PowerSync batch semantics later in this file are a gated future interface, not the current upload implementation.
 
@@ -262,7 +262,7 @@ Verified 2026-10-23: the current schema version (1) and the rule are in `contrac
 
 ## Variable library and form templates
 
-The proposed [library wire contract](library/contract.md) owns this feature's endpoints, source tag, scoped usage semantics and decisions. Current source constants are schema 2; CON-07's version-1 evidence above is historical. Implementation advances to 3, not to a second accepted format.
+The proposed [library wire contract](library/contract.md) owns this feature's endpoints, source tag, scoped usage semantics and decisions. The paired form engines and API use schema 3 in source. The earlier CON-07 version-1 evidence is historical. See the [coordinated cutover](library/contract.md#coordinated-schema-3-cutover) for release requirements.
 
 ### CON-08 — Library wire models, errors and shared reference cases
 Status: done (2026-11-14; four contract tests, focused Ruff/BasedPyright and plan check pass) · Post-pilot · Size M · Depends: CON-03, CON-04 · Blocks: BE-27, CON-09, DB-21, WEB-64
@@ -274,8 +274,9 @@ Verify: model-boundary/shared-case integrity checks during implementation, gener
 Verified CON-08: bounded wire DTOs and library error/detail literals are defined without write routes; nine authored shared cases cover identity/scope/closure/order/collisions/expansion. Generated types are not exposed until BE-27 registers read routes. Existing CON-04 error consumers are unchanged; write error emission remains BE-29.
 
 ### CON-09 — Source-tag schema-3 specification and transition cases
-Status: todo · Post-pilot · Size S · Depends: CON-07, CON-08 · Blocks: BE-28, DB-22, MOB-53
+Status: done (2026-12-03; source and generator cross-check, form-engine parity and plan check passed) · Post-pilot · Size S · Depends: CON-07, CON-08 · Blocks: BE-28, DB-22, MOB-53
 Read first: `library/contract.md` source tag/schema transition; `../../contracts/README.md`; current canonical engines, schema generator and shared definition cases; source consumers in backend and collector.
 Do: finalize the optional typed librarySource shape while preserving source prose; author the schema-3 acceptance/transition case specification for MOB-53, BE-28 and DB-22, including formerly unknown properties, no library FK, deleted sources and unchanged answers. Document exact rollout and preservation requirements under QA-08, without adding a dual reader. MOB-53 lands executable cases/generated schema with the canonical parser change.
 Done when: every consumer has exact tag/version expectations and transition cases, and the plan identifies the coordinated collector/API/storage change; no Reliability/package/observation contract changes are requested.
 Verify: cross-check current source constants and generator ownership, review transition cases against CON-07 and run `pnpm plan:check`.
+Evidence: the wire contract defines the [boundary and transition cases](library/contract.md#schema-3-acceptance-cases) and [coordinated cutover](library/contract.md#coordinated-schema-3-cutover). Both client engines, the API constant and the shared runner still report schema 2. The mobile generator owns the schema file. Runtime cases and generation land with MOB-53, preflight and migration with DB-22, and the API lifecycle with BE-28.

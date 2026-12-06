@@ -37,6 +37,7 @@
     "db:test": "make db-test",
     "db:migrate:guide": "sh database/migrations.sh guide",
     "db:migrations:hosted": "sh database/migrations.sh status",
+    "db:forms:prepare-schema3": "sh database/migrations.sh prepare-schema3",
     "db:forms:prepare": "sh database/migrations.sh prepare",
     "api:hosted:up": "make api-hosted-up",
     "api:hosted:stop": "make api-hosted-stop",

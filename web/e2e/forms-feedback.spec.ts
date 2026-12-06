@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import type { RawDefinition } from "../src/features/forms/raw";
 import { blankDefinition } from "../src/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
 import { api } from "./support/api";
 import { authFile } from "./support/auth";
 import { manifest, projectPath } from "./support/manifest";
@@ -58,7 +59,7 @@ test("editor reorders, renames a conditional parent, and saves bounds across rel
 	await api("manager", "POST", `/v1/projects/${manifest().projectId}/forms`, {
 		code,
 		name: definition.title,
-		schema_version: 2,
+		schema_version: FORM_SCHEMA_VERSION,
 		definition
 	});
 	const version = `${code}-v1`;

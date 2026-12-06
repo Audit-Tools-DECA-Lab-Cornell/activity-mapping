@@ -9,6 +9,16 @@ CREATE EXTENSION IF NOT EXISTS pg_jsonschema WITH SCHEMA extensions;
 \set janet_inventory `cat /tmp/fieldmaps-tests/janet-inventory-v1.json`
 SELECT (:'definition_cases'::jsonb ->> 'currentSchemaVersion')::integer AS current_schema \gset
 
+SELECT pg_temp.assert_true(
+  (SELECT count(*) = 2 AND bool_and(column_default IS NOT DISTINCT FROM :'current_schema')
+   FROM information_schema.columns
+   WHERE table_schema = 'fieldmaps' AND table_name IN ('form_versions', 'form_templates')
+     AND column_name = 'schema_version'),
+  'form version and template defaults match the current contract');
+SELECT pg_temp.assert_rejected($q$
+  UPDATE fieldmaps.form_versions SET schema_version = schema_version + 1 WHERE code = 'training-v1'
+$q$, '23514', 'the published-form guard freezes schema metadata after cutover');
+
 -- Every form version: canonical, current, and named as the API stamps it (version = code, status = state).
 SELECT pg_temp.assert_true((SELECT count(*) > 0 AND bool_and(
     schema_version = :current_schema

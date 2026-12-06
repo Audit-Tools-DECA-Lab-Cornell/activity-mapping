@@ -5,6 +5,7 @@ from uuid import UUID
 import pytest
 from pydantic import JsonValue, ValidationError
 
+from fieldmaps_api.domain.form_definition import FORM_SCHEMA_VERSION
 from fieldmaps_api.domain.forms import FormDefinition
 from fieldmaps_api.domain.stored_form_versions import historical_definition
 from fieldmaps_api.errors import ValidationFailedError
@@ -68,7 +69,7 @@ def test_preflight_recognises_each_historical_field_type_that_the_api_refuses(
     with pytest.raises(ValidationError):
         FormDefinition.model_validate(raw)
     with pytest.raises(ValidationFailedError):
-        historical_definition(raw, 2)
+        historical_definition(raw, FORM_SCHEMA_VERSION)
 
 
 @pytest.mark.parametrize(

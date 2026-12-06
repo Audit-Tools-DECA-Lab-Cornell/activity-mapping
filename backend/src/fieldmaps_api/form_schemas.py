@@ -1,8 +1,8 @@
 from datetime import datetime
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, JsonValue, computed_field
+from pydantic import BaseModel, ConfigDict, JsonValue, StringConstraints, computed_field
 
 from fieldmaps_api.domain.form_definition import FORM_SCHEMA_VERSION
 from fieldmaps_api.form_preconditions import form_etag
@@ -60,6 +60,25 @@ class FormTemplate(BaseModel):
     summary: str
     schema_version: int
     definition: dict[str, JsonValue]
+
+
+class FormSetSummary(BaseModel):
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
+
+    id: UUID
+    title: str
+    source_version: str
+    question_count: int
+    created_at: datetime
+
+
+class FormSet(FormSetSummary):
+    schema_version: int
+    definition: dict[str, JsonValue]
+
+
+class FormSetCreate(Input):
+    source_version: Annotated[str, StringConstraints(min_length=1, max_length=100)]
 
 
 class FormCreate(Input):

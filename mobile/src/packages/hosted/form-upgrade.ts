@@ -5,10 +5,11 @@ import {
   parseServedDefinition,
   questionSchema,
   UnknownSchemaVersionError,
+  validateFormDefinition,
 } from "../../forms/definition";
 
-/** Old installed packages stored canonical schema1 JSON, but omitted the adjacent version.
- * Only that exact layout may move forward; previously ignored extension keys must never gain meaning.
+/** Only known, installed layouts may move forward. Check the raw definition before parsing
+ * so an extension key ignored by the old reader never acquires meaning.
  */
 export function cachedForm(
   schemaVersion: number | undefined,
@@ -16,19 +17,24 @@ export function cachedForm(
 ): FormDefinition {
   if (schemaVersion === FORM_SCHEMA_VERSION)
     return parseServedDefinition(schemaVersion, definition);
-  if (schemaVersion !== undefined && schemaVersion !== 1)
+  if (schemaVersion !== undefined && schemaVersion !== 1 && schemaVersion !== 2)
     throw new UnknownSchemaVersionError(schemaVersion);
-  const extensions = new Set(["numberMode", "valueSource", "dateTime", "columnNaming", "role"]);
+  const extensions = new Set(
+    schemaVersion === 2
+      ? ["librarySource"]
+      : ["numberMode", "valueSource", "dateTime", "columnNaming", "role", "librarySource"],
+  );
   const hasExtension = (value: unknown): boolean => {
     if (Array.isArray(value)) return value.some(hasExtension);
     if (typeof value !== "object" || value === null) return false;
     return Object.entries(value).some(([key, child]) => extensions.has(key) || hasExtension(child));
   };
+  if (hasExtension(definition)) throw new UnknownSchemaVersionError(schemaVersion);
   const known = formDefinitionSchema
     .strict()
     .extend({ questions: questionSchema.strict().array().min(1) })
     .safeParse(definition);
-  if (!known.success || hasExtension(definition))
+  if (!known.success || validateFormDefinition(known.data).length > 0)
     throw new UnknownSchemaVersionError(schemaVersion);
-  return parseServedDefinition(FORM_SCHEMA_VERSION, definition);
+  return known.data;
 }

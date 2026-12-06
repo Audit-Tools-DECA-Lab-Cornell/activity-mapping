@@ -144,3 +144,16 @@ def test_id_named_observer_does_not_acquire_a_role_from_its_column() -> None:
     draft = FormDefinition.model_validate(checked_definition(definition, "copy-v2", "draft"))
     assert draft.questions[0].role is None
     assert draft.questions[1].role == "observer"
+
+
+@pytest.mark.parametrize("first_column", ["Old_A", "Legacy_Detail"])
+def test_submitted_column_collision_is_refused_before_normalization(first_column: str) -> None:
+    definition = historical_definition()
+    questions = definition["questions"]
+    assert isinstance(questions, list)
+    assert isinstance(questions[0], dict)
+    questions[0]["exportColumn"] = first_column
+    definition["knownExportCollisions"] = [first_column]
+    assert checked_definition(definition, "historic-v1", "published")["questions"] == questions
+    with pytest.raises(ValidationFailedError, match=f'Duplicate export column "{first_column}"'):
+        checked_definition(definition, "copy-v2", "draft")
