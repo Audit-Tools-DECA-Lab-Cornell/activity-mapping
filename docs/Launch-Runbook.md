@@ -32,6 +32,11 @@ Sign-up stays off, and no email sender is configured, so a code sent by email wo
 
 ## 3. The API on Render (you, 15 minutes)
 
+The existing Render service selects `/etc/secrets/decamark-runtime.json` via `AM_CONFIG`.
+Keep that path; the table below is for a **new** service using the bundled config. If an older
+build requires `DECAMARK_CONFIG`, use the same mounted path for both keys. When set,
+`DECAMARK_CONFIG` takes precedence.
+
 New **Web Service** from this repository:
 
 | Setting | Value |
@@ -75,7 +80,7 @@ The free Vercel plan has no Skew Protection, so during the pilot, deploy the web
 
 In Supabase, **Authentication → URL Configuration**: Site URL `https://decamark.vercel.app`. The move to `https://activity-mapping.vercel.app` is in [Activity-Mapping-Cutover.md](Activity-Mapping-Cutover.md).
 
-The browser calls the API directly, so the API must allow the web domain. In `backend/config.render.json`, `browser_origins` now allows `https://decamark.vercel.app`, `http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:5173` and `http://127.0.0.1:5173`. `browser_origin_pattern` also allows Vercel's per-branch preview hosts: `https://deca-mark-<name>-audit-tools-web-apps-deca-lab-at-cornell.vercel.app` and, since the project was renamed, `https://activity-mapping-<name>-audit-tools-web-apps-deca-lab-at-cornell.vercel.app`. If production is served from any other domain, add it to `browser_origins` and redeploy the API. Until then, uploading or downloading a map package fails in the browser, and the pages the server renders still load.
+The browser calls the API directly, so the API must allow the web domain. `backend/config.render.json` lists both `https://activity-mapping.vercel.app` and `https://decamark.vercel.app`. Follow [the preview steps](Activity-Mapping-Cutover.md#before-production-preview) to allow an exact Vercel preview origin on an isolated API. If the deployed API does not allow the web origin, browser map-package uploads and downloads fail even when server-rendered pages load.
 
 Check: sign in at `https://decamark.vercel.app/sign-in` with your account. Before step 5 a new account has no project to show, and `/o` says "You are not in a project yet". After step 5 you land on Play Study, and the header shows your name, email and initials.
 

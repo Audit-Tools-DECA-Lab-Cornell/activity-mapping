@@ -66,12 +66,10 @@ list — no origin allowed — so base map upload from the web application fails
 named here. It is an allowlist by design: a wildcard would let any page a signed-in manager has
 open spend their token.
 
-`browser_origin_pattern` covers the origins that cannot be listed one by one — Vercel names a
-preview deployment `<project>-git-<branch>-<team>.vercel.app`, a new host per branch. The pattern
-must match the whole origin (Starlette applies `fullmatch`), and the team slug is what makes it
-safe: a host ending in someone else's team, or in a suffix like `.vercel.app.evil.invalid`, does
-not match. Escape the dots. A pattern the regex engine cannot compile is refused at startup, not
-per request.
+`browser_origin_pattern` still covers legacy DECA Mark previews. Starlette matches the whole
+origin, and invalid patterns are refused at startup. For Activity Mapping previews, Vercel can
+shorten generated hostnames. List an exact, confirmed origin in the isolated preview API's
+`browser_origins`; see the [cutover runbook](../docs/Activity-Mapping-Cutover.md#before-production-preview).
 
 These issuer/JWKS values are public. JWT verification needs no Supabase secret key. Account deletion separately requires the optional Auth Admin key described below. It validates the JWT signature, expiry, audience, and issuer and derives the user UUID from the signed subject. Legacy HS256 projects must switch to a supported asymmetric signing key before using this verifier. See [Supabase JWT documentation](https://supabase.com/docs/guides/auth/jwts).
 
@@ -91,7 +89,8 @@ Rebuild/restart the API after public config changes. Configure the same provider
 
 The image carries every configuration it might run under and picks one at startup from the
 `DECAMARK_CONFIG` environment variable, with `AM_CONFIG` as a fallback for installations that
-already set that alias. Keep `DECAMARK_CONFIG` on Render so an older API build can still deploy.
+already set that alias. Keep an existing service pointed at its mounted runtime file. For a
+rollback build that only reads `DECAMARK_CONFIG`, set that key to the same mounted path.
 With neither key set, the image reads `config.local.json`, which requires a local Supabase stack.
 
 On [Render](https://render.com/docs/docker), deploying `backend/Dockerfile`:

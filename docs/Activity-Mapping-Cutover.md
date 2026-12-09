@@ -1,6 +1,6 @@
 # Activity Mapping rename and web host cutover
 
-The web workspace is renamed from DECA Mark to **Activity Mapping** and moves to a new Vercel host. This page lists what depends on the old host, the exact production steps, and how to undo them. Nothing on this page has been applied to production yet. Each production step needs the owner's go-ahead.
+The web workspace is renamed from DECA Mark to **Activity Mapping** and moves to a new Vercel host. This page records the domain changes already reported and the remaining verification and rollout steps. Each remaining production step needs the owner's go-ahead.
 
 ## Hosts
 
@@ -8,26 +8,23 @@ Checked on 2026-12-09, after the owner set up the domains in Vercel.
 
 | | Host | State |
 | --- | --- | --- |
-| New (primary) | `https://activity-mapping.vercel.app` | 200, production. Still serves the build from before this rename until the web is deployed again |
+| New (primary) | `https://activity-mapping.vercel.app` | 200 at the time of the check. Confirm the deployment revision before treating it as the renamed release |
 | Old | `https://decamark.vercel.app` | 301 to the new host, path and query kept |
 | Typo guard | `https://activitymapping.vercel.app` | 301 to the new host, path and query kept |
 | Custom domain | `https://maps.decalab-cornell.tech` | 301 to the new host |
+| Legacy web | `https://field-maps.vercel.app` | 404 at the time of the check; previously redirected to `decamark.vercel.app`. Restore the redirect if links to this retired address are still needed |
 | API | `https://field-maps.onrender.com` | Unchanged. Render and Supabase projects were renamed, but their hosts and the Supabase project ref stay the same |
-| Previews | `https://activity-mapping-<branch>-audit-tools-web-apps-deca-lab-at-cornell.vercel.app` | The Vercel project is now named Activity Mapping. Hosts made before the rename keep their `deca-mark-…` names. See the warning below |
+| Previews | The actual Vercel deployment origin, or an owned domain assigned to a preview branch | List the exact origin in the isolated preview API's `browser_origins` |
 
-The Vercel project is now named Activity Mapping. The API's `browser_origin_pattern` accepts both `deca-?mark-…` and `activity-mapping-…` previews that end in the team suffix `-audit-tools-web-apps-deca-lab-at-cornell.vercel.app`.
+The Vercel project is now named Activity Mapping. [Vercel shortens generated labels](https://vercel.com/docs/deployments/generated-urls#truncation) to fit within 63 characters. The unshortened name for even a `master` branch alias would be 68. Do not construct a preview origin from the project and team names or broaden the legacy `deca-?mark-…` pattern. The production API keeps its existing allowlist.
 
-**Preview hosts may no longer fit.** A DNS label can be at most 63 characters. `activity-mapping-git-master-audit-tools-web-apps-deca-lab-at-cornell` is already 68, so Vercel has to shorten new preview hosts. If a shortened host still ends in the team suffix, the pattern allows it. If it does not, the API cannot safely allow it, because any Vercel account could create a host with the same shape. Map package uploads and downloads then fail on that preview, and everything else works. Check the first preview after the rename. If its host drops the team suffix, give previews a fixed domain in Vercel (Settings → Domains, assigned to the Preview environment) and add that host to `browser_origins`.
-
-The GitHub repository is now `Audit-Tools-DECA-Lab-Cornell/activity-mapper`. GitHub redirects the old name, and Vercel and Render follow the rename.
-
-**Open issue at the time of writing:** the API allows only `https://decamark.vercel.app`, so map package uploads and downloads fail in browsers on the new host (preflight returns 400). Merging this change fixes it once Render redeploys.
+The [GitHub repository](https://github.com/Audit-Tools-DECA-Lab-Cornell/activity-mapping) is `Audit-Tools-DECA-Lab-Cornell/activity-mapping`. The bundled API configs list both production web hosts. The existing Render service reads a mounted runtime file instead, so that source allowlist does not establish what the deployed service allows.
 
 ## What depends on the old host
 
 | Dependency | Where | Effect of the cutover |
 | --- | --- | --- |
-| API CORS allowlist | `backend/config.render.json`, `config.hosted.json` (`browser_origins`) | The new host is added beside the old one in this change. Map package uploads and downloads fail in the browser on any host not listed. Takes effect when Render redeploys the API |
+| API CORS allowlist | `browser_origins` in Render's selected runtime file | Both production web origins must be allowed by the running service. Editing the bundled `config.render.json` does not update a mounted file |
 | Invitation email links and project emails | `EMAIL_APP_URL` on Render (default `https://decamark.vercel.app` in `backend/src/fieldmaps_api/email/config.py`) | Links point at the old host until `EMAIL_APP_URL` is changed. They keep working through the redirect |
 | Invitation links copied in the web | `lib/workspace/invitations.ts` builds them from the browser's own origin | Follow whichever host the manager uses. No change needed |
 | Supabase Auth Site URL and Redirect URLs | Supabase dashboard, Authentication → URL Configuration (Site URL `https://decamark.vercel.app` per `docs/Launch-Runbook.md`) | Sign-up and password reset use six-digit codes, so they do not depend on it. Templates that use `{{ .ConfirmationURL }}` (invite, magic link, email change) do |
@@ -38,20 +35,23 @@ The GitHub repository is now `Audit-Tools-DECA-Lab-Cornell/activity-mapper`. Git
 | Store privacy policy URL | Play Console and App Store Connect listings | Still the old host. Update the listing after the cutover. The redirect keeps it working until then |
 | Installed web app (PWA) | `lib/pwa/service-worker.js` (scoped to its origin) | An install from the old host opens the old origin and is redirected. Reinstall from the new host |
 | Vercel API address | `DECAMARK_API_URL` and `NEXT_PUBLIC_DECAMARK_API_URL` | Keep both; they point to the existing Render API in production. `AM_API_URL` and `NEXT_PUBLIC_AM_API_URL` are fallback aliases only. The browser address is compiled into the build |
-| API configuration file | `DECAMARK_CONFIG=config.render.json` on Render | Keep this key and file. `AM_CONFIG` is a fallback alias, not a cutover prerequisite. The file selects the existing Supabase project |
+| API configuration file | `AM_CONFIG=/etc/secrets/decamark-runtime.json` on the existing Render service | Keep this path. If an older build needs `DECAMARK_CONFIG`, use the same mounted path for both keys; `DECAMARK_CONFIG` takes precedence when set. Do not switch to the bundled `config.render.json` as part of the rename |
 | Collector deep links | `scheme: "decamark"` in `mobile/app.config.ts` | Custom scheme, not tied to a host. No change |
 
 Kept as they are on purpose: package names, the `decamark` URL scheme, cookie names (`fm-*`), cache names (`decamark-public-*`), API routes, database identifiers and the `fieldmaps_*` Python package. Renaming them would sign people out, orphan caches or break deployed clients.
 
 ## Before production: preview
 
-Automatic Git deployments are paused (`web/vercel.json`), so deploy a preview by hand from `web/`:
+First run the browser checks against local Supabase and the local API, with synthetic accounts only. From the repository root:
 
 ```sh
-vercel deploy
+sh scripts/e2e-local.sh --stop-web --project=desktop-1440 \
+  e2e/sign-in.spec.ts e2e/invite-viewer.spec.ts e2e/join-observer.spec.ts e2e/packages.spec.ts
 ```
 
-If the preview host ends in the team suffix, the API allows it (see the warning under Hosts). Previews use the hosted Supabase project and API, so use your own account and the Training project.
+For the hosted preview, first confirm that **Vercel Preview** uses a non-production Supabase project and API service with synthetic data. If those still point at production, stop after the loopback tests until an isolated staging stack is available. Automatic Git deployments are paused (`web/vercel.json`); the owner can deploy the preview with `vercel deploy` from `web/` once those settings are in place.
+
+Copy the exact HTTPS origin from the Vercel deployment to the preview API's `browser_origins`. For repeatable checks, assign an owned custom domain to the preview branch and list that origin instead. After the preview API reloads, verify `/ready` and confirm that a package-upload preflight returns the exact preview origin in `Access-Control-Allow-Origin`.
 
 On the preview, check:
 
@@ -59,7 +59,7 @@ On the preview, check:
 2. Open a deep link while signed out, such as `/o/<org>/p/<project>/data?site=<code>`. After sign-in you land on that exact address, query included.
 3. Create an invitation on the Team tab, copy its link, open it in a private window, sign in and join. The link starts with the preview's own host.
 4. Join by code at `/join`.
-5. Upload or download a map package (this is the call that needs CORS).
+5. Upload and download a synthetic map package from the browser. Confirm that package transfers go directly to the preview API.
 
 ## Production steps
 
@@ -71,13 +71,13 @@ Done by the owner:
 
 Remaining, in order, each with the go-ahead:
 
-1. **Allow the new host in the API.** Merge this change to `master`. Render rebuilds the API image with the new `browser_origins` (the file is copied into the image). Check:
+1. **Verify the API before deploying the web.** Keep the mounted Render config selected. Check `/ready`, then check the new origin:
 
    ```sh
    curl -si -X OPTIONS https://field-maps.onrender.com/v1/projects/00000000-0000-4000-8000-000000000000/forms -H 'Origin: https://activity-mapping.vercel.app' -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization'
    ```
 
-   It should return 200 with `access-control-allow-origin: https://activity-mapping.vercel.app`.
+   Both checks must return 200; the preflight must include `access-control-allow-origin: https://activity-mapping.vercel.app`. If readiness reports a schema mismatch, compare the deployed API revision with the hosted migration ledger before changing settings; see the [schema 3 rollout guide](../database/hosted/form-schema3-rollout.md). If the origin is missing, have the owner add `https://activity-mapping.vercel.app` beside `https://decamark.vercel.app` in `browser_origins` of the mounted runtime config. Leave its database, Auth and recovery settings intact. Recheck after the approved API deploy.
 2. **Deploy the renamed web.** From `web/`: `vercel deploy --prod` (Git deploys are paused). Then run the five preview checks on `https://activity-mapping.vercel.app`.
 3. **Supabase Auth** (the owner). Authentication → URL Configuration: add `https://activity-mapping.vercel.app/**` to Redirect URLs, keep the old entries, and set Site URL to `https://activity-mapping.vercel.app`.
 4. **Email links** (the owner). Render → API service → Environment: set `EMAIL_APP_URL=https://activity-mapping.vercel.app` and optionally `BREVO_SENDER_NAME`. Redeploy and send yourself an invitation. Until then, emailed links go to the old host and are redirected.
@@ -90,16 +90,17 @@ No DNS change is needed for the `*.vercel.app` hosts. `maps.decalab-cornell.tech
 
 Each step undoes on its own, newest first:
 
-- Keep `DECAMARK_CONFIG`, `DECAMARK_API_URL` and `NEXT_PUBLIC_DECAMARK_API_URL` available through rollback. Earlier source revisions don't read the `AM_*` aliases.
+- Earlier source revisions don't read the `AM_*` aliases. To rebuild an older API revision, set `DECAMARK_CONFIG` to the same mounted config path as `AM_CONFIG` before deploying it. Keep the existing web API keys available for the same reason.
 - Redirects: Vercel → Domains → `decamark.vercel.app` (and `maps.decalab-cornell.tech`) → Edit → set back to "Connect to an environment: Production". It serves directly again within a minute, and the API still allows it.
 - Step 4: set `EMAIL_APP_URL` back to `https://decamark.vercel.app` (or delete it, which uses that default) and redeploy the API.
 - Step 3: set Site URL back to `https://decamark.vercel.app`. The extra Redirect URL entry is harmless and can stay.
 - Step 2: Vercel → Deployments → the previous production deployment → Promote to Production (Instant Rollback). This brings back the DECA Mark name. Hosts are unaffected.
-- Step 1: the extra allowed origin is harmless, and removing it breaks map packages on the new host. Revert it only together with the redirects.
+- Step 1: keep both production CORS origins when rolling back the API. Removing the new one breaks map-package transfers until traffic is back on the old host.
 - The new domain: remove `activity-mapping.vercel.app` from the project only after the redirects are undone, so nobody is redirected to a host that no longer answers.
 
 ## Later, outside this cutover
 
+- Render filename cleanup: once the API is healthy, add `am-runtime.json` with the same contents as `decamark-runtime.json`. On an approved deploy, point the configured key or keys to `/etc/secrets/am-runtime.json` and confirm `/ready` and CORS. Keep the original file until the rollback window ends; to undo the change, point the keys back at it and redeploy.
 - Collector: rename the app (`name` and the location permission text in `mobile/app.config.ts`, the strings in `mobile/`), point its links at the new host, then set `COLLECTOR_APP_NAME` to `PRODUCT_NAME` in `web/src/lib/brand.ts` in the same release. Until then the web calls the phone app by the name observers see on their phones.
 - Privacy pages: they name the collector as listed in the stores (`web/src/app/(legal)/policy.ts` uses `COLLECTOR_APP_NAME`). Renaming them changes a published policy, so update the effective date with it.
 - Emails: subjects and copy in `backend/src/fieldmaps_api/email/` and `services/invitations.py`, and the Supabase templates in `supabase/templates/`, still say DECA Mark.

@@ -1,6 +1,4 @@
-import json
 from pathlib import Path
-from typing import cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -59,31 +57,50 @@ def test_without_configured_origins_nothing_is_allowed() -> None:
     assert "access-control-allow-origin" not in response.headers
 
 
-# Vercel names a preview deployment <project>-git-<branch>-<team>.vercel.app, so the team slug
-# is what makes the pattern safe: nobody outside the team can produce a host that matches it.
-PREVIEWS = r"https://(?:deca-?mark|activity-mapping)-[a-z0-9-]+-audit-tools-web-apps-deca-lab-at-cornell\.vercel\.app"
-PREVIEW = "https://deca-mark-git-somebranch-audit-tools-web-apps-deca-lab-at-cornell.vercel.app"
+PREVIEW_CONFIGS = ("config.local.json", "config.hosted.json", "config.render.json")
+PREVIEW = "https://deca-mark-git-master-audit-tools-web-apps-deca-lab-at-cornell.vercel.app"
+# A one-character branch makes this generated label exactly 63 characters.
+RENAMED_PREVIEW = "https://activity-mapping-git-x-audit-tools-web-apps-deca-lab-at-cornell.vercel.app"
 
 
-def previewing_app() -> TestClient:
-    return TestClient(create_app(Settings(browser_origin_pattern=PREVIEWS)))
+def previewing_app(config: str, *, added_origin: str | None = None) -> TestClient:
+    """Exercise the shipped CORS settings without loading hosted database credentials."""
+    deployed = Settings.model_validate_json((Path(__file__).parents[1] / config).read_bytes())
+    origins = deployed.browser_origins
+    if added_origin is not None:
+        origins = (*origins, HttpUrl(added_origin))
+    cors_only = Settings(
+        browser_origins=origins,
+        browser_origin_pattern=deployed.browser_origin_pattern,
+    )
+    return TestClient(create_app(cors_only))
 
 
-def test_a_preview_deployment_matching_the_pattern_may_preflight() -> None:
-    # The project was deca-mark and is now activity-mapping; decamark (the old production
-    # subdomain's spelling) also matches.
-    for origin in (
-        PREVIEW,
-        PREVIEW.replace("deca-mark-", "decamark-"),
-        PREVIEW.replace("deca-mark-", "activity-mapping-"),
-    ):
-        response = previewing_app().options(PACKAGES, headers={**PREFLIGHT, "Origin": origin})
+@pytest.mark.parametrize("config", PREVIEW_CONFIGS)
+def test_legacy_previews_keep_their_existing_preflight_access(config: str) -> None:
+    client = previewing_app(config)
+    for origin in (PREVIEW, PREVIEW.replace("deca-mark-", "decamark-")):
+        response = client.options(PACKAGES, headers={**PREFLIGHT, "Origin": origin})
 
         assert response.status_code == 200
         assert response.headers["access-control-allow-origin"] == origin
 
 
-def test_the_pattern_matches_the_whole_origin_and_not_a_prefix() -> None:
+@pytest.mark.parametrize("config", PREVIEW_CONFIGS)
+def test_a_renamed_preview_origin_must_be_named_explicitly(config: str) -> None:
+    headers = {**PREFLIGHT, "Origin": RENAMED_PREVIEW}
+
+    unnamed = previewing_app(config).options(PACKAGES, headers=headers)
+    named = previewing_app(config, added_origin=RENAMED_PREVIEW).options(PACKAGES, headers=headers)
+
+    assert unnamed.status_code == 400
+    assert "access-control-allow-origin" not in unnamed.headers
+    assert named.status_code == 200
+    assert named.headers["access-control-allow-origin"] == RENAMED_PREVIEW
+
+
+@pytest.mark.parametrize("config", PREVIEW_CONFIGS)
+def test_the_pattern_matches_the_whole_origin_and_not_a_prefix(config: str) -> None:
     # The classic CORS regex hole: a host that merely starts or ends with the real one.
     impostors = (
         f"{PREVIEW}.evil.invalid",
@@ -92,9 +109,9 @@ def test_the_pattern_matches_the_whole_origin_and_not_a_prefix() -> None:
         "https://activity-mapping-git-x-someone-else.vercel.app",
         "https://activity-mappingx-git-x-audit-tools-web-apps-deca-lab-at-cornell.vercel.app.evil.invalid",
     )
-
+    client = previewing_app(config)
     for origin in impostors:
-        response = previewing_app().options(PACKAGES, headers={**PREFLIGHT, "Origin": origin})
+        response = client.options(PACKAGES, headers={**PREFLIGHT, "Origin": origin})
 
         assert "access-control-allow-origin" not in response.headers, origin
 
@@ -123,12 +140,10 @@ def test_browser_can_read_sanitized_unexpected_errors() -> None:
 
 @pytest.mark.parametrize("config", ["config.render.json", "config.hosted.json"])
 def test_deployed_configurations_keep_the_old_web_host_beside_the_new_one(config: str) -> None:
-    # The web moves to activity-mapping.vercel.app. decamark.vercel.app keeps working (redirecting)
-    # through the cutover, so a browser on either host can still upload and download map packages.
-    configuration = cast(
-        "dict[str, list[str]]", json.loads((Path(__file__).parents[1] / config).read_text())
-    )
-    origins = configuration["browser_origins"]
+    # Keep CORS working on either production host, including when a redirect is rolled back.
+    client = previewing_app(config)
+    for origin in ("https://decamark.vercel.app", "https://activity-mapping.vercel.app"):
+        response = client.options(PACKAGES, headers={**PREFLIGHT, "Origin": origin})
 
-    assert "https://decamark.vercel.app" in origins
-    assert "https://activity-mapping.vercel.app" in origins
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == origin

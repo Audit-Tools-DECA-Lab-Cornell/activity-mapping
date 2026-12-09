@@ -10,10 +10,16 @@ from fieldmaps_api import config
     ("variables", "expected"),
     [
         ({"DECAMARK_CONFIG": "config.render.json"}, "config.render.json"),
-        ({"AM_CONFIG": "config.render.json"}, "config.render.json"),
         (
-            {"DECAMARK_CONFIG": "config.render.json", "AM_CONFIG": "config.local.json"},
-            "config.render.json",
+            {"AM_CONFIG": "/etc/secrets/decamark-runtime.json"},
+            "/etc/secrets/decamark-runtime.json",
+        ),
+        (
+            {
+                "DECAMARK_CONFIG": "/etc/secrets/decamark-runtime.json",
+                "AM_CONFIG": "config.local.json",
+            },
+            "/etc/secrets/decamark-runtime.json",
         ),
         (
             {"DECAMARK_CONFIG": " \t ", "AM_CONFIG": " config.render.json "},
