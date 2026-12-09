@@ -4,10 +4,10 @@ import type { PeopleActionResult } from "./types";
 
 /**
  * A failed team change as the screens show it: what did not happen, then why ("Nothing was changed. Too
- * many tries. Wait 42 seconds and try again."). The reason is DECA Mark's own copy for the error
- * (`errorCopy`): an expired invitation, a wait after too many tries, a missing role. When DECA Mark did
+ * many tries. Wait 42 seconds and try again."). The reason is Activity Maps's own copy for the error
+ * (`errorCopy`): an expired invitation, a wait after too many tries, a missing role. When Activity Maps did
  * not answer, or failed on its side, the change may have landed, so it says that instead (`failedWrite`).
- * Anything that is not a DECA Mark or network failure is rethrown.
+ * Anything that is not an Activity Maps or network failure is rethrown.
  */
 export function failedChange(nothing: string, error: unknown): { status: "failed"; message: string } {
 	return { status: "failed", message: failedWrite(nothing, apiRequestError(error)) };

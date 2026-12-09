@@ -41,7 +41,7 @@ export function mapVersionLabel(version: number | string): string {
 }
 
 /**
- * The placement state for a cross at `point`. `bound` is true on a map from DECA Mark (the session is
+ * The placement state for a cross at `point`. `bound` is true on a map from Activity Maps (the session is
  * pinned to a verified package); `version` names it in the readout for a point outside every zone.
  */
 export function placementState(

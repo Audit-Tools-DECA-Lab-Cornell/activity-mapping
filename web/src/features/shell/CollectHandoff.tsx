@@ -16,7 +16,7 @@ export type CollectHandoffProps = {
 };
 
 /**
- * Where an observer who signs in on the web lands: collecting happens in the DECA Mark app, so this says
+ * Where an observer who signs in on the web lands: collecting happens in the Activity Maps app, so this says
  * which projects they are an observer on here and how to continue. It shows only what the person's own
  * workspace holds, and an install link only when one is configured.
  */

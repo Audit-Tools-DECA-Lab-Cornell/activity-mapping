@@ -179,7 +179,7 @@ def test_hosted_smtp_setup_maps_all_templates_and_security_notifications(
         "BREVO_SMTP_LOGIN": "fake-login",
         "BREVO_SMTP_API_KEY": "fake-smtp-key",
         "BREVO_SENDER_EMAIL": "noreply@example.test",
-        "BREVO_SENDER_NAME": "DECA Mark",
+        "BREVO_SENDER_NAME": "Activity Maps",
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)

@@ -12,7 +12,7 @@ NEW_QUESTION_PROPERTIES: Final = frozenset(
     {"numberMode", "valueSource", "dateTime", "role", "librarySource"}
 )
 UNREADABLE: Final = (
-    "This form is not stored in the current format, so DECA Mark cannot use it. "
+    "This form is not stored in the current format, so Activity Maps cannot use it. "
     "Ask the project coordinator to publish it again."
 )
 

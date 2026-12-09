@@ -73,10 +73,10 @@ def create_router(
                 raise ValidationFailedError(msg, "recipient_user_id")
             message = render(
                 EmailContent(
-                    f"DECA Mark · {record.name}: {payload.heading}",
+                    f"Activity Maps · {record.name}: {payload.heading}",
                     payload.heading,
                     (payload.message,),
-                    kicker=f"DECA MARK · {record.name.upper()}",
+                    kicker=f"ACTIVITY MAPS · {record.name.upper()}",
                     action="Open project",
                     url=f"{str(settings.app_url).rstrip('/')}/o/{org.slug}/p/{record.code}",
                     footnote=f"A {payload.kind} from your {record.name} project team.",

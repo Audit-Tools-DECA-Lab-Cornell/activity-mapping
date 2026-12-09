@@ -71,7 +71,7 @@ const question = (id, kind = "one") => ({
 	label: id,
 	kind,
 	act: "Record",
-	source: "Added in DECA Mark — no workbook row",
+	source: "Added in Activity Maps — no workbook row",
 	...(kind === "one" || kind === "many"
 		? {
 				options: [

@@ -123,7 +123,7 @@ export default function ObservationsScreen() {
         <View>
           <PageIntro title="Observations" lead={summary ?? undefined} />
           <PreviewData>
-            Sample observations. Nothing here is read from this device or sent to DECA Mark.
+            Sample observations. Nothing here is read from this device or sent to Activity Maps.
           </PreviewData>
         </View>
         <ResumeUploadsNote />

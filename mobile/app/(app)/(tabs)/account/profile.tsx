@@ -90,7 +90,7 @@ export default function EditProfileScreen() {
     announce(
       outcome === "sent"
         ? "Profile saved."
-        : "Profile saved on this device. It is sent when DECA Mark can be reached.",
+        : "Profile saved on this device. It is sent when Activity Maps can be reached.",
     );
     if (router.canGoBack()) router.back();
   }

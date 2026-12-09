@@ -29,7 +29,7 @@ const FONTS = { ...interFonts, ...contourFonts };
 
 /**
  * When a screen throws, or the collector's database cannot be read by this build (the sentence "This
- * version cannot read the records on this device. Update DECA Mark; nothing was deleted."): the
+ * version cannot read the records on this device. Update Activity Maps; nothing was deleted."): the
  * collector's error state, in `ScreenFailure`.
  */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -75,11 +75,11 @@ export default function RootLayout() {
       <PreferencesProvider>
         <ThemeProvider>
           {!fontsReady && !fontError ? (
-            <Splash title="Opening DECA Mark" detail="Preparing your local workspace…" />
+            <Splash title="Opening Activity Maps" detail="Preparing your local workspace…" />
           ) : (
             <Suspense
               fallback={
-                <Splash title="Opening DECA Mark" detail="Preparing your local workspace…" />
+                <Splash title="Opening Activity Maps" detail="Preparing your local workspace…" />
               }
             >
               <SQLiteProvider

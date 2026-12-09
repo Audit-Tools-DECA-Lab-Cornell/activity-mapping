@@ -41,7 +41,7 @@ export type ReportsScreenProps = {
 	/** The days the counts are for, as day keys ("2026-10-07") or "". */
 	from: string;
 	to: string;
-	/** DECA Mark's counts of every match, by zone, map version and round. */
+	/** Activity Maps's counts of every match, by zone, map version and round. */
 	groups: readonly ReportGroup[];
 	/** Every matching observation. */
 	total: number;
@@ -96,8 +96,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Reports: a summary of the observations DECA Mark holds, in one sentence and bars by zone, round, play
- * type, observer and day, that can be printed. Site, round and days are applied by DECA Mark. Zones and
+ * Reports: a summary of the observations Activity Maps holds, in one sentence and bars by zone, round, play
+ * type, observer and day, that can be printed. Site, round and days are applied by Activity Maps. Zones and
  * rounds count every match; observers, days and play types are counted from the newest 500, and the report
  * says so when more match.
  */
@@ -136,7 +136,7 @@ export function ReportsScreen({
 	const filtered = Boolean(site || round || from || to);
 	const siteName = sites.find(entry => entry.code === site)?.name;
 
-	/** Every filter changes what DECA Mark counts, so the page asks again; the address can be shared. */
+	/** Every filter changes what Activity Maps counts, so the page asks again; the address can be shared. */
 	function choose(next: { site: string; round: string; from: string; to: string }) {
 		startTransition(() => {
 			router.replace(addressWith(pathname, next), { scroll: false });

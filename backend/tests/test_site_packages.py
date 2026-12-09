@@ -299,7 +299,7 @@ def test_a_file_raster_needs_no_confirmation(api_client: TestClient, tenant: "Te
     [
         (
             '<!DOCTYPE qgis [<!ENTITY a "b">]><qgis/>',
-            "The project file declares XML entities, which DECA Mark does not read",
+            "The project file declares XML entities, which Activity Maps does not read",
         ),
         ("<qgis><projectlayers></qgis>", "The project file is not readable XML"),
     ],

@@ -87,7 +87,7 @@ export function packageActions(input: Input) {
       return {
         ok: false,
         reason:
-          "Update DECA Mark to use this form. Its installed map and unfinished observations are retained.",
+          "Update Activity Maps to use this form. Its installed map and unfinished observations are retained.",
       };
     const available = Object.entries(sites)
       .flatMap(([projectId, list]) => list.map((site) => ({ projectId, site })))
@@ -151,7 +151,7 @@ export function packageActions(input: Input) {
       )
     ) {
       setStatus(
-        "Update DECA Mark to resume this form. The exact map and unfinished observation remain on this device.",
+        "Update Activity Maps to resume this form. The exact map and unfinished observation remain on this device.",
       );
       return undefined;
     }

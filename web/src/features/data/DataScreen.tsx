@@ -49,7 +49,7 @@ export type DataSite = {
 export type DataScreenProps = {
 	org: string;
 	project: string;
-	/** The project's identity, for the export DECA Mark makes. */
+	/** The project's identity, for the export Activity Maps makes. */
 	projectId: string;
 	timeZone: string;
 	/** The view in the address, as the server applied it. */
@@ -79,7 +79,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * Observation data: what observers uploaded, in one table that the map, the count and the export all
- * follow. DECA Mark applies every filter but the search to every observation, and says how many match;
+ * follow. Activity Maps applies every filter but the search to every observation, and says how many match;
  * the newest 500 load first and the next 500 on request. The search finds words in the loaded ones and
  * says so. The address holds the view, and each filter change is a step Back undoes.
  */
@@ -131,7 +131,7 @@ export function DataScreen({
 
 	/* ── The address ───────────────────────────────────────────────────── */
 
-	/** A filter DECA Mark applies: the page is asked for again, and Back returns to this view. */
+	/** A filter Activity Maps applies: the page is asked for again, and Back returns to this view. */
 	function changeView(patch: Partial<DataView>) {
 		const next = { ...view, q, ...patch };
 		// Zones belong to one site; a version belongs to the zones.

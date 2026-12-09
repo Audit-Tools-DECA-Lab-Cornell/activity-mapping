@@ -11,7 +11,7 @@ import type { LocalWork } from "./leaving";
 export function useLocalWork(): LocalWork & {
   /** Saved here and not sent yet. */
   readonly onDevice: number;
-  /** Acknowledged by DECA Mark, kept here for reference. */
+  /** Acknowledged by Activity Maps, kept here for reference. */
   readonly uploaded: number;
   readonly loading: boolean;
   readonly error: string | null;

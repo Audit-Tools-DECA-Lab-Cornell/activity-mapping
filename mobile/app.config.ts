@@ -11,7 +11,7 @@ const connection = publicConfigSchema.parse(
 );
 
 const base = {
-  name: "DECA Mark",
+  name: "Activity Maps",
   slug: "fieldmaps-mobile",
   version: "0.3.0",
   scheme: "decamark",
@@ -60,7 +60,7 @@ const base = {
       "expo-location",
       {
         locationWhenInUsePermission:
-          "DECA Mark shows where you are on the site map while you collect, so you can find your place. Your location is never saved with an observation or sent anywhere.",
+          "Activity Maps shows where you are on the site map while you collect, so you can find your place. Your location is never saved with an observation or sent anywhere.",
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         motionUsagePermission: false,

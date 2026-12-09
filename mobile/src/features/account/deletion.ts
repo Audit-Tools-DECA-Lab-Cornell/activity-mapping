@@ -89,6 +89,6 @@ export async function runAccountDeletion(run: DeletionRun): Promise<DeletionOutc
 export function finishingLine(next: number | null): string {
   const total = DELETION_RETRY_DELAYS_MS.length;
   if (next === null)
-    return "Removing your sign-in did not finish yet. It is recorded, and the person who runs DECA Mark will complete it.";
-  return `Removing your sign-in did not finish yet, so DECA Mark is trying again (${next} of ${total}).`;
+    return "Removing your sign-in did not finish yet. It is recorded, and the person who runs Activity Maps will complete it.";
+  return `Removing your sign-in did not finish yet, so Activity Maps is trying again (${next} of ${total}).`;
 }

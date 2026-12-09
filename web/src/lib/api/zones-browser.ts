@@ -84,7 +84,7 @@ export async function replaceZoneDraft(
 	}
 }
 
-/** DECA Mark's checks of the draft at `etag`: problems that stop publishing, warnings and each zone's change. */
+/** Activity Maps's checks of the draft at `etag`: problems that stop publishing, warnings and each zone's change. */
 export async function validateZoneDraft(
 	address: DraftAddress,
 	etag: string,

@@ -1,8 +1,8 @@
-# DECA Mark
+# Activity Maps
 
 Custom offline field collection for research teams: a native collector, a web management application, an authenticated API, and a shared spatial database readable in QGIS.
 
-This is one Git repository with independently managed components. The root owns product documentation and development commands; each application owns its dependencies, lockfile, and runtime. DECA Mark remains independent of Playspace, COPA, and YEE.
+This is one Git repository with independently managed components. The root owns product documentation and development commands; each application owns its dependencies, lockfile, and runtime. Activity Maps remains independent of Playspace, COPA, and YEE.
 
 ## Product layout
 

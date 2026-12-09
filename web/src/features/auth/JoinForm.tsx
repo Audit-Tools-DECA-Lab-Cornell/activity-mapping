@@ -19,16 +19,16 @@ export type JoinFormProps = {
 	/** The code as it was when the person went back to change it. */
 	code: string;
 	onCodeChange: (code: string) => void;
-	/** DECA Mark found the invitation for `code`, the code that was looked up: the screen shows it with Join. */
+	/** Activity Maps found the invitation for `code`, the code that was looked up: the screen shows it with Join. */
 	onFound: (invitation: InvitationDetails, code: string) => void;
 };
 
 /**
- * Join a project by code (Org 12). The code is uppercased as it is typed and goes to DECA Mark in the body
- * of the request, never in an address. A code DECA Mark knows opens the invitation, where the person sees
+ * Join a project by code (Org 12). The code is uppercased as it is typed and goes to Activity Maps in the body
+ * of the request, never in an address. A code Activity Maps knows opens the invitation, where the person sees
  * the project before joining; nothing is joined here. A code that does not match anything is a plain
- * message beside the field; too many tries turns the button off for as long as DECA Mark says. The field
- * is locked while DECA Mark looks, and the invitation is handed on with the code it was found for, so Join
+ * message beside the field; too many tries turns the button off for as long as Activity Maps says. The field
+ * is locked while Activity Maps looks, and the invitation is handed on with the code it was found for, so Join
  * can only redeem the invitation the person was shown.
  */
 export function JoinForm({ code, onCodeChange, onFound }: JoinFormProps) {

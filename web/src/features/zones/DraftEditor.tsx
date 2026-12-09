@@ -56,7 +56,7 @@ function invalidReason(
 }
 
 /**
- * A zone draft being edited (UI plan 5.3, 5.8, 5.9): the editor over the base version, saved to DECA Mark a
+ * A zone draft being edited (UI plan 5.3, 5.8, 5.9): the editor over the base version, saved to Activity Maps a
  * moment after each change. The header's meta line says what is saved; anything that stops saving says why
  * and what can be done, and never loses the edits in this tab: a conflict asks which draft to keep, and
  * every stop offers the edits as a file.

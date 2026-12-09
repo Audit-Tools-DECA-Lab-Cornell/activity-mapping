@@ -28,7 +28,7 @@ function firstOf(value: string | string[] | undefined): string | undefined {
 
 /**
  * Reports: counts of the project's observations, by zone, round, play type, observer and day. Site, round
- * and days are applied by DECA Mark: zones and rounds come from its summary of every match, the rest from
+ * and days are applied by Activity Maps: zones and rounds come from its summary of every match, the rest from
  * the newest 500 of the same scope. Play types are read with each record's own form version.
  */
 export default async function ReportsPage({

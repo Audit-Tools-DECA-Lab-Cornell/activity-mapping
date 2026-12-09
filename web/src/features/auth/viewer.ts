@@ -6,7 +6,7 @@ import type { AccountSummary, Failure } from "@/lib/workspace/types";
 
 /**
  * Who is looking at the invitation and join pages, as the server found out: someone signed in, someone
- * who still has to sign in, or a visitor whose sign-in could not be checked (DECA Mark is unreachable or
+ * who still has to sign in, or a visitor whose sign-in could not be checked (Activity Maps is unreachable or
  * sign-in is off). Plain data, so a page can hand it to a client screen.
  */
 export type Viewer =
@@ -18,7 +18,7 @@ const UNKNOWN: Failure = { code: "unknown", kind: "retry", message: UNKNOWN_ERRO
 
 /**
  * The viewer, and the account to name in the header. The account is there whenever the sign-in is valid,
- * even if DECA Mark cannot be reached, so "Not you?" stays available. Reads the same cached workspace as
+ * even if Activity Maps cannot be reached, so "Not you?" stays available. Reads the same cached workspace as
  * everything else on the request.
  */
 export async function readViewer(): Promise<{ viewer: Viewer; account: AccountSummary | null }> {

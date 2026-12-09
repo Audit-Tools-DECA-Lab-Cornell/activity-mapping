@@ -88,7 +88,7 @@ const ID = {
   elsewhere: "60000000-0000-4000-8000-0000000000b5",
 };
 const REFUSED =
-  "Needs attention. DECA Mark did not accept Old label for this point on map v7. The record keeps its number and stays on this device. Tell your coordinator.";
+  "Needs attention. Activity Maps did not accept Old label for this point on map v7. The record keeps its number and stays on this device. Tell your coordinator.";
 
 const bound = (id: string, createdAt: string) => ({ ...boundRecord, id, createdAt });
 /** A whole-zone inventory: a bound record of its own kind, listed with the others. */
@@ -157,7 +157,9 @@ describe("the Observations list over the device's own records (MOB-38)", () => {
         /^OBS-600000\. Old label, Standard round, .+\. On device\.$/,
       );
       expect(stop(ID.uploaded)).toMatch(/\. Uploaded\.$/);
-      expect(stop(ID.refused)).toMatch(/\. Needs attention\. DECA Mark did not accept Old label/);
+      expect(stop(ID.refused)).toMatch(
+        /\. Needs attention\. Activity Maps did not accept Old label/,
+      );
       expect(stop(ID.inventory)).toMatch(/Inventory round, .+\. On device\.$/);
     } finally {
       sqlite.close();

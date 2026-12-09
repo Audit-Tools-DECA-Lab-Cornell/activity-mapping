@@ -126,8 +126,8 @@ export function UnreadableDraftCard() {
     <Island tone="accent" eyebrow="Unfinished observation" title="A draft this app cannot read">
       <View style={s.body}>
         <Text tone="ink2">
-          An unfinished observation is stored on this device, but this version of DECA Mark cannot
-          open it. Until it is discarded, no new observation can be started.
+          An unfinished observation is stored on this device, but this version of Activity Maps
+          cannot open it. Until it is discarded, no new observation can be started.
         </Text>
         <View style={s.actions}>
           <TextLink
@@ -149,7 +149,7 @@ export function UnreadableDraftCard() {
 }
 
 const UNREADABLE_BODY =
-  "This version of DECA Mark cannot read these answers, and an update might. Discarding deletes them from this device. Nothing was uploaded.";
+  "This version of Activity Maps cannot read these answers, and an update might. Discarding deletes them from this device. Nothing was uploaded.";
 
 function OpenCard({
   unfinished,

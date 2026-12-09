@@ -5,7 +5,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 
 export type HomeFooterProps = { className?: string };
 
-/** Who runs DECA Mark, from the same facts the privacy policy prints, and the two policy pages. */
+/** Who runs Activity Maps, from the same facts the privacy policy prints, and the two policy pages. */
 export function HomeFooter({ className }: HomeFooterProps) {
 	return (
 		<footer className={className}>

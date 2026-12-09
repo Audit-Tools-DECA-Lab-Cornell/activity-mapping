@@ -80,7 +80,7 @@ function siteStyles(t: Theme) {
  * offline. "Set up this session" turns on once all four parts verify, opens the package in the field
  * session, and continues to "Before you begin".
  *
- * On device data a site is ready only when its package is on this phone, downloaded from the DECA Mark
+ * On device data a site is ready only when its package is on this phone, downloaded from the Activity Maps
  * API (MOB-14), and the four parts are checked against that package. A
  * hosted download is checked against the digest the server recorded before anything is kept. Preview
  * data simulates the designed download and removal.
@@ -212,7 +212,9 @@ export default function SiteScreen() {
                 : "Download once. Verify here. Collect without signal."
             }
           />
-          <PreviewData>Sample download. Nothing is fetched from the DECA Mark server.</PreviewData>
+          <PreviewData>
+            Sample download. Nothing is fetched from the Activity Maps server.
+          </PreviewData>
         </View>
 
         {onDevice && PLANNED_SITES.has(site.id) ? (

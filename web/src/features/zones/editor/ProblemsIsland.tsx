@@ -11,7 +11,7 @@ import type { EditorProblem } from "./problems";
 /**
  * The Problems island (UI plan 5.3): each problem says what, where and what to do, with "Show on the plan".
  * Problems that stop saving come first. Hints the browser found come under "Found while editing": they are
- * not authoritative, and DECA Mark checks every boundary again before a version is published. The attention
+ * not authoritative, and Activity Maps checks every boundary again before a version is published. The attention
  * colour lives here, never on the plan, where problems are a numbered ink pill (rule 03).
  */
 
@@ -44,9 +44,9 @@ function ProblemRow({ problem, onShow }: { problem: EditorProblem; onShow: (prob
 export type ProblemsIslandProps = {
 	problems: readonly EditorProblem[];
 	onShow: (problem: EditorProblem) => void;
-	/** What DECA Mark's last check covers, such as "Checked revision 6 at 11:33 · 2 problems". */
+	/** What Activity Maps's last check covers, such as "Checked revision 6 at 11:33 · 2 problems". */
 	checkedLine?: string | null;
-	/** "Check boundaries", when the page can ask DECA Mark. */
+	/** "Check boundaries", when the page can ask Activity Maps. */
 	action?: ReactNode;
 };
 

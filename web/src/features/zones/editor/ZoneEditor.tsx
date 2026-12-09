@@ -71,7 +71,7 @@ export type ZoneEditorProps = {
 	mapSubtitle: string;
 	palette?: MapPaletteName;
 	onZonesChange?: (zones: readonly DraftZone[]) => void;
-	/** What DECA Mark found checking the saved draft, listed after the browser's own findings. */
+	/** What Activity Maps found checking the saved draft, listed after the browser's own findings. */
 	checks?: {
 		readonly problems: readonly Omit<EditorProblem, "number">[];
 		/** "Checked revision 6 at 11:33 · 2 problems", or null before the first check. */

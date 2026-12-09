@@ -37,7 +37,7 @@ describe("the words of a row", () => {
   });
 
   it("does not say 'Needs attention' twice: the badge says it, the reason says the rest", () => {
-    const reason = "DECA Mark did not accept North meadow for this point on map v1.";
+    const reason = "Activity Maps did not accept North meadow for this point on map v1.";
     expect(reasonOf(made({ state: "attention", problem: `Needs attention. ${reason}` }))).toBe(
       reason,
     );

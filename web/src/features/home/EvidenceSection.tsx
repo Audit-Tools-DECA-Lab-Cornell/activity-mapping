@@ -43,7 +43,7 @@ const POINTS: { id: string; title: string; body: ReactNode }[] = [
 	}
 ];
 
-/** What DECA Mark will and will not claim (PRODUCT.md, Honesty), for the people who answer for the data. */
+/** What Activity Maps will and will not claim (PRODUCT.md, Honesty), for the people who answer for the data. */
 export function EvidenceSection() {
 	return (
 		<section

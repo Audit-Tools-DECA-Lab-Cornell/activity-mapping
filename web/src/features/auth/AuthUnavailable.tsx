@@ -25,7 +25,7 @@ export type StartAgainProps = {
 };
 
 /**
- * A code page opened without the address its code went to: DECA Mark keeps that address in an httpOnly
+ * A code page opened without the address its code went to: Activity Maps keeps that address in an httpOnly
  * cookie for 30 minutes, so it has expired, or the flow began in another browser.
  */
 export function StartAgain({ href, nothing }: StartAgainProps) {

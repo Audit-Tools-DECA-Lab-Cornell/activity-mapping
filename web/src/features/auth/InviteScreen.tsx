@@ -32,7 +32,7 @@ type View =
 	| { step: "reading" }
 	/** No link is open in this tab. */
 	| { step: "none" }
-	/** There is a link, and the person has to sign in before DECA Mark will show it. */
+	/** There is a link, and the person has to sign in before Activity Maps will show it. */
 	| { step: "sign-in"; unkept: boolean }
 	| { step: "loading" }
 	| { step: "ready"; token: string; invitation: InvitationDetails }
@@ -40,9 +40,9 @@ type View =
 
 /**
  * Join a project from an invitation link (Org 11). The link is `/invite#t=…`: the secret after the `#`
- * never reaches DECA Mark in a request, so this screen reads it, keeps it in this tab's sessionStorage
+ * never reaches Activity Maps in a request, so this screen reads it, keeps it in this tab's sessionStorage
  * (`fm-invite`) so signing in or creating an account on the way does not lose it, and takes it out of the
- * address bar. Signed in, it asks DECA Mark what the invitation is (that uses nothing up) and shows the
+ * address bar. Signed in, it asks Activity Maps what the invitation is (that uses nothing up) and shows the
  * organization, project, role and expiry; Join then adds the account.
  */
 export function InviteScreen({ viewer }: { viewer: Viewer }) {

@@ -41,7 +41,7 @@ function review(placementBlock: string | null) {
   return { screen, onAdjust, onSave };
 }
 
-describe("ReviewStep's save gate on a map from DECA Mark (MUI-4)", () => {
+describe("ReviewStep's save gate on a map from Activity Maps (MUI-4)", () => {
   it("keeps the record when its point is no longer in its zone, and offers to adjust it", async () => {
     const { screen, onAdjust, onSave } = review(
       "Not saved yet. The point is outside North meadow on map v3. Adjust the point or switch zone. Your answers are kept.",

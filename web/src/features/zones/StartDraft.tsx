@@ -35,7 +35,7 @@ export type StartDraftProps = {
 
 /**
  * Starts a zone draft (UI plan 5.2). The request ID is chosen when the dialog opens, so pressing Start twice,
- * or again after a lost answer, makes one draft; DECA Mark returns the same one. The editor opens on it.
+ * or again after a lost answer, makes one draft; Activity Maps returns the same one. The editor opens on it.
  */
 export function StartDraft({
 	org,

@@ -3,7 +3,7 @@ import { StateBadge } from "@/components/contour/StateBadge";
 import { PRODUCT_NAME } from "@/lib/brand";
 
 /**
- * The island beside the auth forms (System 12): what DECA Mark promises about every observation, in the
+ * The island beside the auth forms (System 12): what Activity Maps promises about every observation, in the
  * two states a record passes through. Words only. It shows no site, no zone and no record, so nothing on
  * it can be mistaken for someone's data.
  */

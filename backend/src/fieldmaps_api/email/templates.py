@@ -60,11 +60,11 @@ class EmailContent:
     subject: str
     heading: str
     paragraphs: tuple[str, ...]
-    kicker: str = "DECA MARK"
+    kicker: str = "ACTIVITY MAPS"
     code: str | None = None
     action: str | None = None
     url: str | None = None
-    footnote: str = "This is a service email from DECA Mark."
+    footnote: str = "This is a service email from Activity Maps."
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,7 +127,7 @@ def render(content: EmailContent, theme: Literal["day", "dusk"] = "day") -> Rend
 <tr><td bgcolor="{colors.island}" style="padding:{padding}px;border:1px solid {colors.line};border-bottom:{tokens.size["web"]["ledge"]}px solid {colors.ledge};border-radius:{radius}px;overflow-wrap:anywhere">
 <h1 style="margin:0 0 {tokens.space[5]}px;font-size:{heading.size}px;line-height:{heading.lineHeight}px;font-weight:{heading.weight};letter-spacing:{heading.tracking}em">{escape(content.heading)}</h1>
 {paragraphs}{code}{action}
-</td></tr><tr><td style="padding:{tokens.space[5]}px {tokens.space[3]}px;color:{colors.ink2};font-size:{small.size}px;line-height:{small.lineHeight}px">{escape(content.footnote)}<br>DECA Mark · Field research, together</td></tr></table>
+</td></tr><tr><td style="padding:{tokens.space[5]}px {tokens.space[3]}px;color:{colors.ink2};font-size:{small.size}px;line-height:{small.lineHeight}px">{escape(content.footnote)}<br>Activity Maps · Field research, together</td></tr></table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>"""
     text = "\n\n".join(
@@ -144,40 +144,40 @@ def render(content: EmailContent, theme: Literal["day", "dusk"] = "day") -> Rend
 
 AUTH_CONTENT: dict[str, EmailContent] = {
     "confirmation": EmailContent(
-        "Your DECA Mark verification code",
+        "Your Activity Maps verification code",
         "Verify your email",
         (
-            "Enter this six-digit code in the DECA Mark web or mobile app to finish creating your account.",
+            "Enter this six-digit code in the Activity Maps web or mobile app to finish creating your account.",
         ),
         code="{{ .Token }}",
         footnote="If you did not create an account, you can ignore this email.",
     ),
     "recovery": EmailContent(
-        "Your DECA Mark password reset code",
+        "Your Activity Maps password reset code",
         "Reset your password",
         (
-            "Enter this six-digit code in the DECA Mark web or mobile app, then choose a new password.",
+            "Enter this six-digit code in the Activity Maps web or mobile app, then choose a new password.",
         ),
         code="{{ .Token }}",
         footnote="If you did not request a password reset, you can ignore this email.",
     ),
     "magic_link": EmailContent(
-        "Sign in to DECA Mark",
+        "Sign in to Activity Maps",
         "Your sign-in link",
-        ("Use the link below to sign in to DECA Mark.",),
+        ("Use the link below to sign in to Activity Maps.",),
         action="Sign in",
         url="https://placeholder.invalid",
         footnote="If you did not request this, you can ignore this email.",
     ),
     "invite": EmailContent(
-        "You are invited to DECA Mark",
-        "Join DECA Mark",
-        ("You have been invited to create a DECA Mark account.",),
+        "You are invited to Activity Maps",
+        "Join Activity Maps",
+        ("You have been invited to create an Activity Maps account.",),
         action="Accept invitation",
         url="https://placeholder.invalid",
     ),
     "email_change": EmailContent(
-        "Confirm your DECA Mark email change",
+        "Confirm your Activity Maps email change",
         "Confirm your email change",
         ("Use the link below to confirm the requested change to your sign-in email address.",),
         action="Confirm email change",
@@ -185,9 +185,9 @@ AUTH_CONTENT: dict[str, EmailContent] = {
         footnote="If you did not request this change, contact your organization administrator.",
     ),
     "reauthentication": EmailContent(
-        "Your DECA Mark security code",
+        "Your Activity Maps security code",
         "Verify it is you",
-        ("Enter this code in DECA Mark to continue with your account change.",),
+        ("Enter this code in Activity Maps to continue with your account change.",),
         code="{{ .Token }}",
     ),
 }
@@ -203,10 +203,10 @@ SECURITY_NOTIFICATIONS: dict[str, str] = {
 }
 for _kind, _heading in SECURITY_NOTIFICATIONS.items():
     AUTH_CONTENT[f"{_kind}_notification"] = EmailContent(
-        f"DECA Mark: {_heading.lower()}",
+        f"Activity Maps: {_heading.lower()}",
         _heading,
         (
             "This account change has been completed. If you did not make it, contact your organization administrator and secure your account.",
         ),
-        kicker="DECA MARK · ACCOUNT SECURITY",
+        kicker="ACTIVITY MAPS · ACCOUNT SECURITY",
     )

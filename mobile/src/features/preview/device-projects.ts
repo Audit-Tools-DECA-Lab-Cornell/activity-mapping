@@ -5,14 +5,14 @@ import type { PreviewProject } from "./fixtures";
  * The collector's projects on device data, from the account's `/v1/me` (D24). Memberships carry the
  * project, its organization id, the role and the Training flag; the organization's name comes from the
  * account's organization memberships. Training belongs to an organization the observer is not a member
- * of, so its name falls back to "DECA Mark".
+ * of, so its name falls back to "Activity Maps".
  *
- * Every project, Training included, lists the sites its managers created, read from the DECA Mark API
+ * Every project, Training included, lists the sites its managers created, read from the Activity Maps API
  * (MOB-14). Training's Practice garden downloads like any other site and its records upload to Training.
  */
 
 /** The organization name when the account is not a member of the project's organization. */
-export const FALLBACK_ORG = "DECA Mark";
+export const FALLBACK_ORG = "Activity Maps";
 
 const TRAINING_SUMMARY = "Practice every step · never in research exports";
 

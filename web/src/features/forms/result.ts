@@ -1,7 +1,7 @@
 import { ApiError, apiRequestError, failedWrite } from "@/lib/api/errors";
 
 /**
- * What a form action answers. A failure says what did not happen and why, in DECA Mark's own words. A 422
+ * What a form action answers. A failure says what did not happen and why, in Activity Maps's own words. A 422
  * also carries the API's field problems; lifecycle/revision conflicts and missing preconditions
  * require an explicit reload or comparison.
  */
@@ -23,9 +23,9 @@ export const GONE_COPY = "This version is no longer there. It may have been disc
 
 /**
  * A failed change: "Nothing was saved." then why. A conflict, a vanished version and a refused definition
- * get their own sentences; every other refusal uses `errorCopy`. When DECA Mark did not answer, or failed on
+ * get their own sentences; every other refusal uses `errorCopy`. When Activity Maps did not answer, or failed on
  * its side, the change may have landed and the message says so (`failedWrite`). Anything that is not a
- * DECA Mark or network failure is rethrown.
+ * Activity Maps or network failure is rethrown.
  */
 export function failedChange(nothing: string, error: unknown): FormActionFailure {
 	const failure: ApiError = apiRequestError(error);

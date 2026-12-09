@@ -37,7 +37,7 @@ type Props = {
 };
 
 /**
- * Observation data. DECA Mark applies the address's filters to every observation and sends the newest 500
+ * Observation data. Activity Maps applies the address's filters to every observation and sends the newest 500
  * that match, with how many match in all; the next 500 load on request. Each record keeps the zone label
  * and map version it was collected with. When one site is in view, its plan draws one map version: the one
  * the filters name, else the current one when a match was recorded on it, else the newest one a match was
@@ -129,7 +129,7 @@ export default async function DataPage({ params, searchParams }: Props) {
 	let plan: DataPlan | null = null;
 	let planNote: string | null = null;
 	if (planSite && list.data.items.length > 0) {
-		// Without DECA Mark's counts, the versions are those of the loaded observations.
+		// Without Activity Maps's counts, the versions are those of the loaded observations.
 		const groups = scope?.ok ? scope.data.groups.filter(group => group.site_id === planSite.site_id) : null;
 		const choices = mapVersionChoices(
 			groups ?? loadedGroups(list.data.items),

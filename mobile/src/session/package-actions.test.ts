@@ -174,11 +174,11 @@ it("refuses unsupported installed forms with an update action and retains a reco
   });
   expect(await flow.openPackage(pkg.id)).toMatchObject({
     ok: false,
-    reason: expect.stringMatching(/Update DECA Mark/),
+    reason: expect.stringMatching(/Update Activity Maps/),
   });
   await saveDraft(database, owner, draft);
   expect(await flow.resumeRecovered(draft)).toBeUndefined();
-  expect(flow.input.setStatus).toHaveBeenCalledWith(expect.stringMatching(/Update DECA Mark/));
+  expect(flow.input.setStatus).toHaveBeenCalledWith(expect.stringMatching(/Update Activity Maps/));
   expect(await readDraft(database, owner)).toEqual(draft);
   expect(mocks.open).not.toHaveBeenCalled();
 });

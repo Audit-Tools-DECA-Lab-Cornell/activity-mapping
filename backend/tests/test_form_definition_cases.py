@@ -111,7 +111,7 @@ def test_api_refuses_every_non_current_schema_version_case(
         assert response.status_code == 422, response.text
         error = ErrorEnvelope.model_validate_json(response.content).error
         assert error.code == "unknown_schema_version"
-        assert error.message == "Update DECA Mark to use this form"
+        assert error.message == "Update Activity Maps to use this form"
 
 
 @pytest.mark.integration

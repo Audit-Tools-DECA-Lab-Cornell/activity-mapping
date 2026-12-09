@@ -1,4 +1,4 @@
-# DECA Mark observation API
+# Activity Maps observation API
 
 Transactional email uses Brevo REST with a durable private outbox; authentication
 uses Brevo SMTP through Supabase. See [email setup and delivery](../docs/Brevo-Email.md)
@@ -66,8 +66,8 @@ list — no origin allowed — so base map upload from the web application fails
 named here. It is an allowlist by design: a wildcard would let any page a signed-in manager has
 open spend their token.
 
-`browser_origin_pattern` still covers legacy DECA Mark previews. Starlette matches the whole
-origin, and invalid patterns are refused at startup. For Activity Mapping previews, Vercel can
+`browser_origin_pattern` still covers legacy Activity Maps previews. Starlette matches the whole
+origin, and invalid patterns are refused at startup. For Activity Maps previews, Vercel can
 shorten generated hostnames. List an exact, confirmed origin in the isolated preview API's
 `browser_origins`; see the [cutover runbook](../docs/Activity-Mapping-Cutover.md#before-production-preview).
 

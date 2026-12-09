@@ -70,7 +70,7 @@ export const STARTER_OPTIONS: readonly RawOption[] = [
 export const ACT_ORDER: readonly Act[] = ["Child", "Social", "Play", "Setting", "Climate", "Inventory", "Record"];
 
 /** Provenance for questions authored in the editor. */
-export const ADDED_SOURCE = "Added in DECA Mark — no workbook row";
+export const ADDED_SOURCE = "Added in Activity Maps — no workbook row";
 
 /**
  * Insert a question after the last question in its act. A form without that act gets it after the last

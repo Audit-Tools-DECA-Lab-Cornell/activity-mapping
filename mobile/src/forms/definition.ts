@@ -383,7 +383,7 @@ function cycles(form: FormDefinition, byId: ReadonlyMap<string, Question>): read
  */
 export const FORM_SCHEMA_VERSION = 3;
 
-/** The stable code of that refusal, for a screen to map to "Update DECA Mark to use this form". */
+/** The stable code of that refusal, for a screen to map to "Update Activity Maps to use this form". */
 export const UNKNOWN_SCHEMA_VERSION = "unknown_schema_version";
 
 /** A form arrived in a schema version this build does not read. It is refused, never guessed at. */

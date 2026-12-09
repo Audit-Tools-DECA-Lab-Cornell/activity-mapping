@@ -119,7 +119,7 @@ test("zone inventories: one row per zone and version, with its name on that vers
 	assert.equal(split[0].count, 5);
 });
 
-test("without DECA Mark's counts, the loaded observations are counted the same way", () => {
+test("without Activity Maps's counts, the loaded observations are counted the same way", () => {
 	const rows = [
 		observation({ observation_id: uuid(501) }),
 		observation({ observation_id: uuid(502) }),

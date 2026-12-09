@@ -185,7 +185,7 @@ test("413 and too_complex: too large; other 422s list their issues until the nex
 	]) {
 		const { queue } = fail(inFlight(), failure);
 		assert.equal(queue.pause.kind, "too-large");
-		assert.match(q.saveStatus(queue, time).text, /larger than Activity Mapping accepts/);
+		assert.match(q.saveStatus(queue, time).text, /larger than Activity Maps accepts/);
 		assert.equal(play(queue, { type: "flush" }).queue.inFlight, null, "not resent unchanged");
 		// An edit that is still over the limits stays held back by the structural check.
 		const over = play(queue, edit(zones(0.03), "This draft has more than 2,000 points in one zone."), {

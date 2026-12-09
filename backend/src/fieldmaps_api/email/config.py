@@ -10,7 +10,7 @@ class EmailSettings(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
     api_key: SecretStr = SecretStr("")
     sender_email: str = ""
-    sender_name: str = "DECA Mark GIS"
+    sender_name: str = "Activity Maps"
     app_url: HttpUrl = HttpUrl("https://decamark.vercel.app")
     enabled: bool = False
     sandbox: bool = False
@@ -33,7 +33,7 @@ class EmailSettings(BaseModel):
             {
                 "api_key": SecretStr(api_key),
                 "sender_email": sender_email,
-                "sender_name": os.environ.get("BREVO_SENDER_NAME", "DECA Mark GIS"),
+                "sender_name": os.environ.get("BREVO_SENDER_NAME", "Activity Maps"),
                 "app_url": os.environ.get("EMAIL_APP_URL", "https://decamark.vercel.app"),
                 # Configuring the provider is sufficient; retain an explicit operator opt-out.
                 "enabled": os.environ.get("EMAIL_ENABLED", bool(api_key and sender_email)),

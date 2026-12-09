@@ -19,7 +19,7 @@ export type FilterBarProps = {
 	/** The chosen site's map versions. */
 	versions: readonly number[];
 	timeZone: string;
-	/** A filter DECA Mark applies to every observation: the page asks again, and Back returns. */
+	/** A filter Activity Maps applies to every observation: the page asks again, and Back returns. */
 	onViewChange: (patch: Partial<DataView>) => void;
 	/** The search, which finds words in the observations that have loaded. */
 	onSearch: (q: string) => void;

@@ -11,7 +11,7 @@ def require_current_schema(value: JsonValue) -> None:
         code = "unknown_schema_version"
         raise DomainError(
             code,
-            "Update DECA Mark to use this form",
+            "Update Activity Maps to use this form",
             422,
             {"schema_version": value},
         )

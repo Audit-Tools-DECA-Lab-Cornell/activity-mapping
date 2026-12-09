@@ -51,7 +51,7 @@ const parent = (overrides = {}) => ({
 	label: "Parent",
 	kind: "one",
 	act: "Record",
-	source: "Added in DECA Mark — no workbook row",
+	source: "Added in Activity Maps — no workbook row",
 	options: [],
 	...overrides
 });
@@ -62,7 +62,7 @@ const child = () => ({
 	label: "Child",
 	kind: "one",
 	act: "Record",
-	source: "Added in DECA Mark — no workbook row",
+	source: "Added in Activity Maps — no workbook row",
 	options: []
 });
 const rendered = async (question, earlier, onChange = () => {}) => {

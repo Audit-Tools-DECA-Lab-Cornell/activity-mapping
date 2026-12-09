@@ -1,7 +1,7 @@
 import { PRODUCT_NAME } from "@/lib/brand";
 
 /**
- * What a zone problem DECA Mark found says to a manager (UI plan 6.7): what is wrong, where, and what to do.
+ * What a zone problem Activity Maps found says to a manager (UI plan 6.7): what is wrong, where, and what to do.
  * "Polygon" is never used. `zones` names the zones the problem is about, in the order the issue lists them
  * (their labels, or codes when a zone has no label yet); an issue about no zone in particular reads without.
  */

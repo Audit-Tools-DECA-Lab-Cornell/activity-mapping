@@ -30,7 +30,7 @@ type Props = {
   readonly aim: AimStore;
   readonly zones: readonly SiteZone[];
   readonly zone: SiteZone;
-  /** A map from DECA Mark: a point its zone does not cover cannot be placed (MUI-3). */
+  /** A map from Activity Maps: a point its zone does not cover cannot be placed (MUI-3). */
   readonly bound: boolean;
   /** The session's map version, from its pinned package: 3, or the practice map's own label. */
   readonly version: number | string;

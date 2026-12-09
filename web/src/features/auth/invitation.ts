@@ -7,7 +7,7 @@ import type { WorkspaceIndex } from "@/lib/workspace/types";
  * preview shows, how a failed attempt is worded, where a successful join leads, and how an invitation
  * link's secret is kept for the length of one sign-in.
  *
- * An invitation link is `/invite#t=<secret>`. The browser never sends a fragment to DECA Mark, so the page
+ * An invitation link is `/invite#t=<secret>`. The browser never sends a fragment to Activity Maps, so the page
  * reads it, keeps it in this tab's sessionStorage under `fm-invite` (so signing in or creating an account
  * on the way does not lose it), and takes it out of the address bar. A join code is typed into a field and
  * is never put in an address.
@@ -21,7 +21,7 @@ export type InviteCredential = { token: string } | { code: string };
 
 export type InviteRole = "member" | "admin" | "manager" | "observer" | "viewer";
 
-/** What DECA Mark tells someone about an invitation before they join. */
+/** What Activity Maps tells someone about an invitation before they join. */
 export type InvitationDetails = {
 	organization: string;
 	/** Null for an invitation to the organization itself. */
@@ -40,7 +40,7 @@ export type InviteProblemKind =
 	| "already-member"
 	/** Too many tries: `retryAfter` seconds. */
 	| "wait"
-	/** DECA Mark could not be reached, or failed. */
+	/** Activity Maps could not be reached, or failed. */
 	| "unavailable"
 	| "refused";
 
@@ -160,7 +160,7 @@ export type ProblemSource = {
 	kind: "sign-in" | "retry" | "rejected";
 	status?: number;
 	retryAfter?: number;
-	/** DECA Mark's own wording for the error (`errorCopy`). */
+	/** Activity Maps's own wording for the error (`errorCopy`). */
 	message: string;
 };
 
@@ -171,7 +171,7 @@ export type ProblemContext = {
 
 /**
  * A failed preview or join in the words a person reads. An expired invitation (410), too many tries (429,
- * with how long to wait) and an invitation that is gone each get their own sentence; a join that DECA Mark
+ * with how long to wait) and an invitation that is gone each get their own sentence; a join that Activity Maps
  * refuses as a duplicate (409) means the person is already a member.
  */
 export function inviteProblem(error: ProblemSource, { step, credential }: ProblemContext): InviteProblem {

@@ -165,7 +165,7 @@ describe("Account (MOB-07)", () => {
     expect(screen.says("observer@fieldmaps.test")).toBe(true);
     expect(screen.says("MO")).toBe(true);
     expect(screen.says("upload yet")).toBe(false);
-    expect(screen.says("until an update of DECA Mark connects uploading")).toBe(false);
+    expect(screen.says("until an update of Activity Maps connects uploading")).toBe(false);
     // The states a device can show: no "Held" row for a state that cannot occur (MOB-38).
     for (const word of ["On device", "Needs attention", "Uploaded"])
       expect(screen.says(word)).toBe(true);
@@ -419,7 +419,7 @@ describe("Delete account (MOB-07)", () => {
   it("says plainly that nothing is sent while offline, and not an old upload error", async () => {
     state.online = false;
     state.work = { ...state.work, unsent: 1, onDevice: 1 };
-    state.syncError = "We could not reach DECA Mark.";
+    state.syncError = "We could not reach Activity Maps.";
     const screen = render(<DeleteAccountScreen />);
     expect(screen.says("No connection.")).toBe(true);
     await screen.press("Upload 1 first");
@@ -436,11 +436,11 @@ describe("Delete account (MOB-07)", () => {
 
   it("says why an upload did not finish", async () => {
     state.work = { ...state.work, unsent: 1, onDevice: 1 };
-    state.syncError = "We could not reach DECA Mark.";
+    state.syncError = "We could not reach Activity Maps.";
     const screen = render(<DeleteAccountScreen />);
     expect(screen.says("Uploading did not finish.")).toBe(false);
     await screen.press("Upload 1 first");
     expect(screen.says("Uploading did not finish.")).toBe(true);
-    expect(screen.says("We could not reach DECA Mark.")).toBe(true);
+    expect(screen.says("We could not reach Activity Maps.")).toBe(true);
   });
 });

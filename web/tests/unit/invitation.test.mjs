@@ -137,7 +137,7 @@ test("an expired invitation (410) says to ask for a new one", () => {
 	assert.equal(problem.message, EXPIRED_COPY);
 });
 
-test("too many tries (429) keeps the wait DECA Mark asked for", () => {
+test("too many tries (429) keeps the wait Activity Maps asked for", () => {
 	const source = {
 		code: "rate_limited",
 		kind: "retry",
@@ -187,11 +187,11 @@ test("signed out, unreachable and other refusals", () => {
 			code: "storage_unavailable",
 			kind: "retry",
 			status: 503,
-			message: "Activity Mapping cannot be reached right now."
+			message: "Activity Maps cannot be reached right now."
 		},
 		{ step: "preview", credential: "token" }
 	);
-	assert.deepEqual(down, { kind: "unavailable", message: "Activity Mapping cannot be reached right now." });
+	assert.deepEqual(down, { kind: "unavailable", message: "Activity Maps cannot be reached right now." });
 	assert.equal(
 		inviteProblem(rejected("role_required", { status: 403 }), { step: "preview", credential: "code" }).kind,
 		"refused"

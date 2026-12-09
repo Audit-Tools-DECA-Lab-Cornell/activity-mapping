@@ -57,9 +57,9 @@ describe("device projects from /v1/me", () => {
     });
   });
 
-  it("names DECA Mark when the account is not in the project's organization", () => {
-    expect(FALLBACK_ORG).toBe("DECA Mark");
-    expect(training?.org).toBe("DECA Mark");
+  it("names Activity Maps when the account is not in the project's organization", () => {
+    expect(FALLBACK_ORG).toBe("Activity Maps");
+    expect(training?.org).toBe("Activity Maps");
   });
 
   it("lists Training's sites from the server like any other project's, never a bundled one", () => {

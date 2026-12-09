@@ -36,7 +36,7 @@ export const GUIDE: readonly GuideSection[] = [
     title: "Zones",
     body: [
       "The session's zone is outlined and the rest of the site is dimmed, so it is easy to see where you are collecting.",
-      "If the cross is outside your zone, the Place step says so and names the zone it is in. Switch zones there if the play really is in the other zone. On a map from DECA Mark, a point can only be placed in the zone it is recorded in.",
+      "If the cross is outside your zone, the Place step says so and names the zone it is in. Switch zones there if the play really is in the other zone. On a map from Activity Maps, a point can only be placed in the zone it is recorded in.",
       "During an Inventory round, tap a zone on the map or choose it from the list to record it. A tap on the edge between two zones selects neither: choose one in the list.",
     ],
   },
@@ -62,7 +62,7 @@ export const GUIDE: readonly GuideSection[] = [
     id: "outside-zones",
     title: "Outside every zone",
     body: [
-      'Some ground belongs to no zone: a gap between zones, a hole such as a sandpit left out, or beyond the site. The Place step says "Outside every zone", and the point cannot be placed there on a map from DECA Mark.',
+      'Some ground belongs to no zone: a gap between zones, a hole such as a sandpit left out, or beyond the site. The Place step says "Outside every zone", and the point cannot be placed there on a map from Activity Maps.',
       "Move the cross into a zone. Nothing you have answered is lost: while you move the point or change zone, the unfinished observation stays on this device.",
     ],
   },

@@ -56,12 +56,12 @@ function refusal(outcome: DeletionOutcome): { title: string; body: string } | nu
       if (outcome.stopped !== "otherAccount") return null;
       return {
         title: "Deletion is recorded.",
-        body: "A different account is signed in on this phone now, so DECA Mark stopped trying. Removing the deleted account's sign-in is recorded, and the person who runs DECA Mark will complete it. The account signed in now was not touched.",
+        body: "A different account is signed in on this phone now, so Activity Maps stopped trying. Removing the deleted account's sign-in is recorded, and the person who runs Activity Maps will complete it. The account signed in now was not touched.",
       };
     case "unavailable":
       return {
         title: "Deleting accounts is not available yet. Nothing was deleted.",
-        body: "DECA Mark cannot complete a deletion on this server yet. To ask for it, see decamark.vercel.app/privacy/delete-data.",
+        body: "Activity Maps cannot complete a deletion on this server yet. To ask for it, see decamark.vercel.app/privacy/delete-data.",
       };
     case "soleOwner":
       return {
@@ -82,7 +82,7 @@ function refusal(outcome: DeletionOutcome): { title: string; body: string } | nu
       if (outcome.error.code === "unknown")
         return {
           title: "Nothing was deleted.",
-          body: "We could not reach DECA Mark. Try again when you have signal.",
+          body: "We could not reach Activity Maps. Try again when you have signal.",
         };
       return { title: "Nothing was deleted.", body: outcome.error.message };
     default:
@@ -181,7 +181,7 @@ export default function DeleteAccountScreen() {
           ? `${words.title} ${words.body}`
           : result.kind === "deleted"
             ? "Account deleted. Its records stay on this device and cannot upload."
-            : "Account deletion recorded. DECA Mark completes it. Its records stay on this device and cannot upload.",
+            : "Account deletion recorded. Activity Maps completes it. Its records stay on this device and cannot upload.",
       );
       // Account-specific: once this phone has signed out or moved to another account, nothing happens.
       if (!otherSignedIn) markAccountDeleted(confirmedFor);

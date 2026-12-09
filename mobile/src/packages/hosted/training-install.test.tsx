@@ -13,7 +13,7 @@ import type { HostedSite } from "./schemas";
 
 /**
  * MOB-43: Training's Practice garden installs like any other site, and a site whose served form this
- * build cannot read is refused with "Update DECA Mark to use this form" and nothing of it is installed.
+ * build cannot read is refused with "Update Activity Maps to use this form" and nothing of it is installed.
  * The form comes through the real API client from a stubbed `GET /form-versions/{code}`, so what the
  * server serves (or leaves out) is what the install reads.
  */
@@ -174,12 +174,12 @@ describe.each([
     ["a schema version this build no longer reads (2)", 2],
     ["no schema version", undefined],
     ["a schema version that is not a number", "3"],
-  ])("is refused with 'Update DECA Mark to use this form' and nothing installed when its form is served with %s", async (_name, version) => {
+  ])("is refused with 'Update Activity Maps to use this form' and nothing installed when its form is served with %s", async (_name, version) => {
     serve(version);
     await download();
     expect(latest().downloads[ids.site]).toMatchObject({
       state: "verify_failed",
-      message: expect.stringContaining("Update DECA Mark to use this form."),
+      message: expect.stringContaining("Update Activity Maps to use this form."),
     });
     await nothingInstalled();
   });
