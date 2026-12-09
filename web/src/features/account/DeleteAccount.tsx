@@ -13,6 +13,7 @@ import { TextLink } from "@/components/contour/TextLink";
 import { clearFlash, leaveFlash } from "@/features/auth/flash";
 import { isRedirect, rejectedWith } from "@/lib/action-rejection";
 import { signOut } from "@/lib/auth/actions";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 import { type DeletionState, requestAccountDeletion } from "./actions";
 import { deletionFinishingLine, nextDeletionRetry } from "./deletion";
@@ -133,7 +134,7 @@ export function DeleteAccount({ accountId, organizations, projects, blockers }: 
 					</Button>
 				}
 				title="Delete your account?"
-				description="This removes your DECA Mark profile and every membership. It cannot be undone.">
+				description={`This removes your ${PRODUCT_NAME} profile and every membership. It cannot be undone.`}>
 				{state.status === "pending" ? (
 					<div className="flex flex-col gap-5">
 						<div ref={messageRef} tabIndex={-1} className="rounded-note">

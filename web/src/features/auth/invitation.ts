@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/brand";
 import { projectPath } from "@/lib/workspace/home";
 import type { WorkspaceIndex } from "@/lib/workspace/types";
 
@@ -66,7 +67,7 @@ export const EXPIRED_COPY = "This invitation has expired. Ask your project manag
 export const ALREADY_PROJECT_COPY = "You are already on this project.";
 export const ALREADY_ORGANIZATION_COPY = "You are already in this organization.";
 export const SIGNED_OUT_COPY = "You were signed out. Sign in again to continue.";
-export const UNREACHABLE_COPY = "DECA Mark could not be reached. Check your connection and try again.";
+export const UNREACHABLE_COPY = `${PRODUCT_NAME} could not be reached. Check your connection and try again.`;
 
 /** The wording of a problem, which depends on whether the invitation is to a project or an organization. */
 export function problemText(problem: InviteProblem, invitation: { project: string | null } | null): string {

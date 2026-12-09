@@ -11,6 +11,7 @@ import { TextInput } from "@/components/contour/TextInput";
 import { saveProblem } from "@/features/forms/QuestionSettings";
 import type { RawDefinition } from "@/features/forms/raw";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { cx } from "@/lib/cx";
 import { isNoAccess } from "@/lib/workspace/result";
 import type { Failure } from "@/lib/workspace/types";
@@ -155,7 +156,7 @@ function ReadFailure({ failure, onRetry }: { failure: Failure; onRetry: () => vo
 				title={failure.kind === "sign-in" ? "You were signed out." : "Couldn't load the library."}
 				body={
 					failure.kind === "sign-in"
-						? "Your draft and its unsaved edits are still here. Open DECA Mark in another tab, sign in, then try again here."
+						? `Your draft and its unsaved edits are still here. Open ${PRODUCT_NAME} in another tab, sign in, then try again here.`
 						: failure.message
 				}
 				actions={

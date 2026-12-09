@@ -10,6 +10,7 @@ import { packagePlans } from "@/features/data/plans";
 import { projectHref } from "@/features/shell/navigation";
 import { useLeaveGuard } from "@/features/shell/useLeaveGuard";
 import type { DraftAddress } from "@/lib/api/zones-browser";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { saveText } from "@/lib/download";
 import type { ProjectedSite } from "@/lib/plan";
 import { clock as makeClock } from "@/lib/time";
@@ -294,7 +295,7 @@ export function DraftEditor(props: DraftEditorProps) {
 						<span>
 							{pause.kind === "no-access"
 								? "You no longer have access to this draft. Your edits stay in this tab until you leave it."
-								: "This draft is larger than DECA Mark accepts. Remove zones or points, or keep your edits as a file."}
+								: `This draft is larger than ${PRODUCT_NAME} accepts. Remove zones or points, or keep your edits as a file.`}
 						</span>
 						<Button variant="outline" size="sm" icon="download" onClick={saveFile}>
 							Save my edits as a file

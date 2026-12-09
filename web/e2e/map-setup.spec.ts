@@ -884,7 +884,7 @@ test("a missing bare map-setups list shows setup capability as unavailable", asy
 
 	const main = page.getByRole("main");
 	await expect(main.getByText("Starting or resuming map setup is not available yet.", { exact: true })).toBeVisible();
-	await expect(main).toContainText("This DECA Mark release cannot load unfinished map setups.");
+	await expect(main).toContainText("This Activity Mapping release cannot load unfinished map setups.");
 	await expect(main).toContainText("Ask the operator to finish the map-setup update before choosing project files.");
 	await expect(main.getByLabel("QGIS project and its data files", { exact: true })).toHaveCount(0);
 	await expect(main.getByRole("button", { name: "Try again", exact: true })).toHaveCount(0);

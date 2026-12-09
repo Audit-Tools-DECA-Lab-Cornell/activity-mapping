@@ -3,6 +3,7 @@ import { Island } from "@/components/contour/Island";
 import { Mono } from "@/components/contour/Mono";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { StateBadge } from "@/components/contour/StateBadge";
+import { COLLECTOR_APP_NAME } from "@/lib/brand";
 
 export type CollectProject = { code: string; name: string };
 
@@ -23,7 +24,7 @@ export function CollectHandoff({ organization, projects, androidUrl }: CollectHa
 	return (
 		<div className="flex flex-col gap-6">
 			<PageHeader
-				title="Collect with the DECA Mark app"
+				title={`Collect with the ${COLLECTOR_APP_NAME} app`}
 				lead="Observers collect in the app. This site is for managers and viewers."
 			/>
 			<div className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -58,7 +59,7 @@ export function CollectHandoff({ organization, projects, androidUrl }: CollectHa
 				</Island>
 				<Island title="Next">
 					<p className="type-body text-ink">
-						Open the DECA Mark app, sign in with this account, and choose the project.
+						Open the {COLLECTOR_APP_NAME} app, sign in with this account, and choose the project.
 					</p>
 					{androidUrl && (
 						<div className="mt-5">

@@ -9,6 +9,7 @@ import { StepBar } from "@/components/contour/StepBar";
 import { NotAvailable } from "@/components/shell/NotAvailable";
 import { useLeaveGuard } from "@/features/shell/useLeaveGuard";
 import { LeaveDialog } from "@/features/zones/LeaveDialog";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { cx } from "@/lib/cx";
 import { saveText } from "@/lib/download";
 
@@ -142,7 +143,7 @@ export function SetupScreen(props: Props) {
 				<PageHeader breadcrumbs={breadcrumbs} title={title} />
 				<NotAvailable
 					title="Starting or resuming map setup"
-					reason="This DECA Mark release cannot load unfinished map setups."
+					reason={`This ${PRODUCT_NAME} release cannot load unfinished map setups.`}
 					instead="Ask the operator to finish the map-setup update before choosing project files."
 				/>
 			</div>

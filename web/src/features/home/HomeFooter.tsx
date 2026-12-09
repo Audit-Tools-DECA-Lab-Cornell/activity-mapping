@@ -1,6 +1,7 @@
 import { policy } from "@/app/(legal)/policy";
 import { TextLink } from "@/components/contour/TextLink";
 import { BrandMark } from "@/components/shell/Brand";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export type HomeFooterProps = { className?: string };
 
@@ -13,8 +14,8 @@ export function HomeFooter({ className }: HomeFooterProps) {
 					<BrandMark size={24} />
 					<span>
 						{policy.operator
-							? `DECA Mark is run by the ${policy.operator}.`
-							: "DECA Mark is offline field collection for research teams."}
+							? `${PRODUCT_NAME} is run by the ${policy.operator}.`
+							: `${PRODUCT_NAME} is offline field collection for research teams.`}
 					</span>
 				</p>
 				<nav aria-label="Policies" className="flex flex-wrap gap-x-6 type-small">

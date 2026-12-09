@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "@/lib/brand";
+
 /**
  * After DELETE /v1/me answers 202, the profile and memberships are gone but removing the sign-in did not
  * finish. The request is safe to repeat, so the page sends it again a few times, about 30 seconds in all,
@@ -28,8 +30,8 @@ export const OTHER_ACCOUNT_SIGNED_IN =
 export function deletionFinishingLine(tries: number, gaveUp: boolean, otherAccount = false): string {
 	const total = DELETION_RETRY_DELAYS_MS.length;
 	if (otherAccount)
-		return "A different account is signed in on this browser now, so DECA Mark stopped trying. Removing your sign-in is recorded, and the person who runs DECA Mark will complete it.";
+		return `A different account is signed in on this browser now, so ${PRODUCT_NAME} stopped trying. Removing your sign-in is recorded, and the person who runs ${PRODUCT_NAME} will complete it.`;
 	if (nextDeletionRetry(tries, gaveUp) !== null)
-		return `Removing your sign-in did not finish yet, so DECA Mark is trying again (${tries + 1} of ${total}).`;
-	return "Removing your sign-in did not finish yet. It is recorded, and the person who runs DECA Mark will complete it.";
+		return `Removing your sign-in did not finish yet, so ${PRODUCT_NAME} is trying again (${tries + 1} of ${total}).`;
+	return `Removing your sign-in did not finish yet. It is recorded, and the person who runs ${PRODUCT_NAME} will complete it.`;
 }

@@ -9,6 +9,7 @@
 	"audience": "authenticated",
 	"browser_origins": [
 		"https://decamark.vercel.app",
+		"https://activity-mapping.vercel.app",
 		"https://maps.decalab-cornell.tech",
 		"http://localhost:3000",
 		"http://127.0.0.1:3000",

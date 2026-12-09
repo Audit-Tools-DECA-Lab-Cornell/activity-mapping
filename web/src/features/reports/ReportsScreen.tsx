@@ -12,6 +12,7 @@ import { ScreenState } from "@/components/contour/ScreenState";
 import { Select } from "@/components/contour/Select";
 import { TextInput } from "@/components/contour/TextInput";
 import { NotAvailable } from "@/components/shell/NotAvailable";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { formatCount, isRoundType, ROUND_TYPES, roundLabel } from "@/lib/labels";
 import { clock } from "@/lib/time";
 import type { RoundType } from "@/lib/workspace/types";
@@ -190,7 +191,7 @@ export function ReportsScreen({
 			<style>{PRINT_CSS}</style>
 			<PageHeader
 				title="Reports"
-				lead="Counts of the observations DECA Mark holds, ready to print."
+				lead={`Counts of the observations ${PRODUCT_NAME} holds, ready to print.`}
 				actions={
 					<Button
 						variant="primary"

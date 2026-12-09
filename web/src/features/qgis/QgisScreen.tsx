@@ -16,6 +16,7 @@ import { NotAvailable } from "@/components/shell/NotAvailable";
 import { downloadObservationExport, downloadPackageArchive, downloadZoneBoundaries } from "@/lib/api/browser";
 import { apiRequestError, UNKNOWN_ERROR_COPY } from "@/lib/api/errors";
 import type { ObservationFilters } from "@/lib/api/types";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { packageFileName } from "@/lib/download";
 import { RECORD_COLUMNS } from "@/lib/export/columns";
 import { EXPORT_TOO_LARGE, exportBlocked, exportFileName, zonesFileName } from "@/lib/export/files";
@@ -346,7 +347,7 @@ export function QgisScreen({
 
 			<NotAvailable
 				title="Connecting QGIS directly to the database"
-				reason="QGIS cannot read DECA Mark records live yet."
+				reason={`QGIS cannot read ${PRODUCT_NAME} records live yet.`}
 				instead="Download a file above and add it to QGIS. Download again when you want the newest records."
 			/>
 		</div>

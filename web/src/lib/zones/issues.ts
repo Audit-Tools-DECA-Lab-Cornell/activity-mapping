@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "@/lib/brand";
+
 /**
  * What a zone problem DECA Mark found says to a manager (UI plan 6.7): what is wrong, where, and what to do.
  * "Polygon" is never used. `zones` names the zones the problem is about, in the order the issue lists them
@@ -32,7 +34,7 @@ export function issueText(code: string, zones: readonly string[] = []): string {
 				? `${one} cannot keep that identity: it belongs to another site or another code. Choose its zone again, or make it a new zone.`
 				: "The zones and the identities chosen for them do not match. Check each zone's choice.";
 		case "unsupported_extent":
-			return "This site is too large or crosses the date line or a pole. DECA Mark supports sites up to 1° across.";
+			return `This site is too large or crosses the date line or a pole. ${PRODUCT_NAME} supports sites up to 1° across.`;
 		case "too_complex":
 			return "Too many points: at most 2,000 per zone and 20,000 per site.";
 		case "empty_zone_set":
@@ -46,6 +48,6 @@ export function issueText(code: string, zones: readonly string[] = []): string {
 		case "small_zone":
 			return `${one ?? "A zone"} is smaller than 1 m². Check that it is meant to be this small.`;
 		default:
-			return `${one ? `${one}: ` : ""}DECA Mark found a problem it does not describe here. Check the zone and try again.`;
+			return `${one ? `${one}: ` : ""}${PRODUCT_NAME} found a problem it does not describe here. Check the zone and try again.`;
 	}
 }

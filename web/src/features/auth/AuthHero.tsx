@@ -1,5 +1,6 @@
 import { Island } from "@/components/contour/Island";
 import { StateBadge } from "@/components/contour/StateBadge";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 /**
  * The island beside the auth forms (System 12): what DECA Mark promises about every observation, in the
@@ -28,7 +29,7 @@ export function AuthHero() {
 					<dt>
 						<StateBadge kind="queue" state="uploaded" />
 					</dt>
-					<dd className="type-body text-ink-2">Only after DECA Mark has the record.</dd>
+					<dd className="type-body text-ink-2">Only after {PRODUCT_NAME} has the record.</dd>
 				</div>
 			</dl>
 		</Island>

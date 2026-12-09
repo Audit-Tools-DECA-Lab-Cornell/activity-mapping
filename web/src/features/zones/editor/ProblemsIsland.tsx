@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { Island } from "@/components/contour/Island";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { plural } from "@/lib/labels";
 
 import type { EditorProblem } from "./problems";
@@ -86,8 +87,8 @@ export function ProblemsIsland({ problems, onShow, checkedLine = null, action }:
 			flush
 			footnote={
 				checkedLine
-					? "DECA Mark checks the saved draft after a pause in editing and before a version is published."
-					: "DECA Mark checks every boundary again before a version is published. These are what the browser found while you edited."
+					? `${PRODUCT_NAME} checks the saved draft after a pause in editing and before a version is published.`
+					: `${PRODUCT_NAME} checks every boundary again before a version is published. These are what the browser found while you edited.`
 			}>
 			{problems.length === 0 ? (
 				<p className="px-island-pad py-4 type-body text-ink-2">

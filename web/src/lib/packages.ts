@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "@/lib/brand";
+
 import type { PackageSubmission } from "./api/types";
 
 /**
@@ -520,7 +522,7 @@ export function runClientChecks(
 				? `The QGIS project is over ${MAX_PROJECT_BYTES / 1024 / 1024} MB. Leave it out or save a smaller one.`
 				: tooBig
 					? `The files add up to over ${MAX_UPLOAD_BYTES / 1024 / 1024} MB. Simplify the layers and export again.`
-					: "Within the 24 MB DECA Mark takes at once."
+					: `Within the 24 MB ${PRODUCT_NAME} takes at once.`
 		});
 	}
 

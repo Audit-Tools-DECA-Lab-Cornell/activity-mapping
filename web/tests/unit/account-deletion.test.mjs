@@ -30,7 +30,7 @@ test("the note says a try is coming, then that the deletion is recorded", () => 
 	assert.match(deletionFinishingLine(0, false), /trying again \(1 of 3\)/);
 	assert.match(deletionFinishingLine(2, false), /trying again \(3 of 3\)/);
 	for (const line of [deletionFinishingLine(3, false), deletionFinishingLine(1, true)]) {
-		assert.match(line, /It is recorded, and the person who runs DECA Mark will complete it\./);
+		assert.match(line, /It is recorded, and the person who runs Activity Mapping will complete it\./);
 		assert.doesNotMatch(line, /Nothing was deleted/);
 	}
 });
@@ -47,7 +47,7 @@ test("a try deletes only the account that confirmed, never another one signed in
 
 test("after a 202, another account signed in stops the tries and keeps the deletion recorded", () => {
 	const line = deletionFinishingLine(1, true, true);
-	assert.match(line, /A different account is signed in on this browser now, so DECA Mark stopped trying\./);
-	assert.match(line, /recorded, and the person who runs DECA Mark will complete it\./);
+	assert.match(line, /A different account is signed in on this browser now, so Activity Mapping stopped trying\./);
+	assert.match(line, /recorded, and the person who runs Activity Mapping will complete it\./);
 	assert.doesNotMatch(line, /trying again|Nothing was deleted/);
 });

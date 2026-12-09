@@ -10,6 +10,7 @@ import { useToast } from "@/components/contour/Toast";
 import { downloadObservationExport } from "@/lib/api/browser";
 import { apiRequestError } from "@/lib/api/errors";
 import type { ObservationFilters } from "@/lib/api/types";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { EXPORT_TOO_LARGE, exportAction, exportBlocked, exportFileName } from "@/lib/export/files";
 import { formatCount } from "@/lib/labels";
 
@@ -84,7 +85,7 @@ export function ExportObservations({
 				onOpenChange(next);
 			}}
 			title="Export observations"
-			description={`Every observation these filters match: ${formatCount(matching)}, counted by DECA Mark.`}
+			description={`Every observation these filters match: ${formatCount(matching)}, counted by ${PRODUCT_NAME}.`}
 			footer={
 				<>
 					<DialogClose asChild>

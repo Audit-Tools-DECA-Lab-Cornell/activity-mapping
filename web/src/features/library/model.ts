@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "@/lib/brand";
+
 import { FORMAT_LABEL } from "../forms/model";
 import {
 	type Format,
@@ -302,7 +304,7 @@ export function emptyLevelText(
 		case "universal":
 			return {
 				title: "No Universal variables yet",
-				body: "Universal variables are the same for every organization and are added by DECA Mark."
+				body: `Universal variables are the same for every organization and are added by ${PRODUCT_NAME}.`
 			};
 		default:
 			return {

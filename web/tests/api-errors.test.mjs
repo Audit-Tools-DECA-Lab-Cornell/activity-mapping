@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
+
+import { load } from "./unit/support.mjs";
+
+const {
 	ApiError,
 	apiRequestError,
 	errorCopy,
@@ -9,7 +12,7 @@ import {
 	readApiError,
 	UNCONFIRMED_CHANGE_COPY,
 	wasRefused
-} from "../src/lib/api/errors.ts";
+} = await load("lib/api/errors.ts");
 
 for (const [code, message] of Object.entries(errorCopy)) {
 	test(`maps ${code} to safe copy`, () => {
@@ -77,7 +80,7 @@ test("maps a form schema refusal through its stable code", async () => {
 	const error = apiRequestError(new UnknownSchemaVersionError(3));
 	assert.equal(error.code, "unknown_schema_version");
 	assert.equal(error.kind, "rejected");
-	assert.equal(error.message, "Update DECA Mark to use this form");
+	assert.equal(error.message, "Update Activity Mapping to use this form");
 });
 
 test("a refused change says nothing changed, then why", () => {

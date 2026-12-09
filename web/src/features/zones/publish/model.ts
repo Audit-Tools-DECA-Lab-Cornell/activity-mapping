@@ -1,3 +1,5 @@
+import { COLLECTOR_APP_NAME, PRODUCT_NAME } from "@/lib/brand";
+
 import type { Publication } from "../../../lib/api/sites";
 import type { DraftZone } from "../../../lib/zones/geometry";
 import type { ZoneValidation } from "../../../lib/zones/schemas";
@@ -82,11 +84,12 @@ export function publishUnavailable(input: {
 }): string | null {
 	if (input.stale) return "This draft is not based on the current version, so it cannot be published.";
 	if (input.unsaved) return "Publishing waits until your changes are saved.";
-	if (input.checkedRevision !== input.revision) return "Publishing waits until DECA Mark has checked this revision.";
+	if (input.checkedRevision !== input.revision)
+		return `Publishing waits until ${PRODUCT_NAME} has checked this revision.`;
 	if (!input.ready)
 		return input.blocking > 0
 			? "Fix the problems listed first, in the editor."
-			: "DECA Mark did not find this revision ready to publish.";
+			: `${PRODUCT_NAME} did not find this revision ready to publish.`;
 	if (!input.confirmed) return "Confirm that published boundaries cannot be edited.";
 	return null;
 }
@@ -98,7 +101,7 @@ export function publishedLine(publication: Publication): { readonly title: strin
 	if (!publication.replayed)
 		return {
 			title: `v${version} is published.`,
-			body: "Observers use it after they download it in the DECA Mark app."
+			body: `Observers use it after they download it in the ${COLLECTOR_APP_NAME} app.`
 		};
 	// The answer names this draft's version only; the later one is not read here, so it is not named.
 	return {

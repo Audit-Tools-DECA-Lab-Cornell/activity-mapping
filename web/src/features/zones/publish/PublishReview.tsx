@@ -22,6 +22,7 @@ import { apiRequestError } from "@/lib/api/errors";
 import type { Publication } from "@/lib/api/sites";
 import type { PackageForms } from "@/lib/api/sites";
 import { type DraftAddress, getZoneDraft, publishZoneDraft } from "@/lib/api/zones-browser";
+import { COLLECTOR_APP_NAME, PRODUCT_NAME } from "@/lib/brand";
 import { saveText } from "@/lib/download";
 import { newId } from "@/lib/ids";
 import type { ProjectedSite } from "@/lib/plan";
@@ -497,7 +498,10 @@ export function PublishReview(props: PublishReviewProps) {
 				</Note>
 			)}
 			{attempt.kind === "unconfirmed" && (
-				<Note tone="attention" live="assertive" title="DECA Mark could not confirm whether this was published.">
+				<Note
+					tone="attention"
+					live="assertive"
+					title={`${PRODUCT_NAME} could not confirm whether this was published.`}>
 					<span className="flex flex-col items-start gap-3">
 						<span>Nothing is lost. Trying again sends the same request, so it never publishes twice.</span>
 						<Button variant="outline" icon="rotate-cw" onClick={() => void publish()}>
@@ -544,7 +548,7 @@ export function PublishReview(props: PublishReviewProps) {
 						<div className="flex flex-col gap-3 px-island-pad py-4">
 							{!check ? (
 								<p role="status" className="type-body text-ink-2">
-									DECA Mark is checking revision {queue.acknowledged.revision}.
+									{PRODUCT_NAME} is checking revision {queue.acknowledged.revision}.
 								</p>
 							) : !current ? (
 								<p role="status" className="type-body text-ink-2">
@@ -615,7 +619,7 @@ export function PublishReview(props: PublishReviewProps) {
 			<div className="grid items-start gap-6 lg:grid-cols-2">
 				<Island title="What observers experience">
 					<p className="type-body text-ink">
-						{`Observers keep v${baseVersion} for observations they have started and for anything not yet uploaded. They get the new version once they download it in the DECA Mark app, and use it from their next collection after that. Until then they can keep collecting on v${baseVersion}, and those observations keep v${baseVersion}.`}
+						{`Observers keep v${baseVersion} for observations they have started and for anything not yet uploaded. They get the new version once they download it in the ${COLLECTOR_APP_NAME} app, and use it from their next collection after that. Until then they can keep collecting on v${baseVersion}, and those observations keep v${baseVersion}.`}
 					</p>
 				</Island>
 				<Island flush divided title="Forms">

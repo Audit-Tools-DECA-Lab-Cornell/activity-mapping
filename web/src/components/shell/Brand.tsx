@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import { cx } from "@/lib/cx";
 
 export type BrandMarkProps = {
@@ -46,10 +47,10 @@ export type BrandProps = {
 export function Brand({ href, markOnly = false, wordmarkFromSm = false, className }: BrandProps) {
 	const content = (
 		<>
-			<BrandMark label={markOnly ? "DECA Mark" : undefined} />
+			<BrandMark label={markOnly ? PRODUCT_NAME : undefined} />
 			{!markOnly && (
 				<span className={cx("type-island text-ink", wordmarkFromSm && "sr-only sm:not-sr-only")}>
-					DECA Mark
+					{PRODUCT_NAME}
 				</span>
 			)}
 		</>

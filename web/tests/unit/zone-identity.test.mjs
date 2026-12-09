@@ -227,7 +227,7 @@ test("a zone problem DECA Mark found reads as what to do, with the zones by name
 	);
 	assert.equal(issueText("zero_area"), "A zone has no area. Move its points apart.");
 	assert.equal(issueText("empty_zone_set"), "Add at least one zone.");
-	assert.match(issueText("something_new", ["Pond"]), /^Pond: DECA Mark found a problem/);
+	assert.match(issueText("something_new", ["Pond"]), /^Pond: Activity Mapping found a problem/);
 	for (const code of [
 		"self_intersection",
 		"invalid_topology",

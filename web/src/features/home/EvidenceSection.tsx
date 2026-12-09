@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { StateBadge } from "@/components/contour/StateBadge";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const POINTS: { id: string; title: string; body: ReactNode }[] = [
 	{
@@ -53,7 +54,7 @@ export function EvidenceSection() {
 					Evidence you can trace
 				</h2>
 				<p className="mt-4 max-w-xl type-lead text-ink-2">
-					DECA Mark holds research evidence, so every screen says only what it knows.
+					{PRODUCT_NAME} holds research evidence, so every screen says only what it knows.
 				</p>
 			</div>
 			<ul role="list">

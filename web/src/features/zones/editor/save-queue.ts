@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/brand";
 import { type DraftZone, normalizeDraftZones, sameZones } from "@/lib/zones/geometry";
 
 /**
@@ -413,7 +414,7 @@ export function saveStatus(queue: SaveQueue, time: (iso: string) => string): Sav
 			return { text: "Not saved · you no longer have access to this draft.", live: "assertive" };
 		case "too-large":
 			return {
-				text: "Not saved · this draft is larger than DECA Mark accepts (20,000 points per site, 2,000 per zone, 250 zones).",
+				text: `Not saved · this draft is larger than ${PRODUCT_NAME} accepts (20,000 points per site, 2,000 per zone, 250 zones).`,
 				live: "assertive"
 			};
 		case "rejected":

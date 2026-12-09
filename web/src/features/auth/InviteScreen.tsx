@@ -8,6 +8,7 @@ import { Note } from "@/components/contour/Note";
 import { ScreenState } from "@/components/contour/ScreenState";
 import { AuthPanel } from "@/components/shell/AuthSplit";
 import { LoadFailure } from "@/components/shell/LoadFailure";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 import { AccountChip } from "./AccountChip";
 import { previewInvite } from "./actions";
@@ -101,7 +102,7 @@ export function InviteScreen({ viewer }: { viewer: Viewer }) {
 
 	if (viewer.status === "unavailable") {
 		return (
-			<AuthPanel kicker={KICKER} title="Your invitation" lead="Opening an invitation needs DECA Mark.">
+			<AuthPanel kicker={KICKER} title="Your invitation" lead={`Opening an invitation needs ${PRODUCT_NAME}.`}>
 				<LoadFailure failure={viewer.failure} what="the invitation" />
 			</AuthPanel>
 		);

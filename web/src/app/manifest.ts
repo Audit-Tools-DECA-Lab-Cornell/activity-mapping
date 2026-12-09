@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 
+import { PRODUCT_NAME } from "@/lib/brand";
 import { CONTOUR } from "@/lib/contour";
 
 export default function manifest(): MetadataRoute.Manifest {
 	return {
-		name: "DECA Mark",
-		short_name: "DECA Mark",
-		description: "Manage DECA Mark projects, places, instruments and collected observations.",
+		name: PRODUCT_NAME,
+		short_name: PRODUCT_NAME,
+		description: `Manage ${PRODUCT_NAME} projects, places, instruments and collected observations.`,
 		start_url: "/o",
 		display: "standalone",
 		// Contour's Day ground, the same value the collector opens on.

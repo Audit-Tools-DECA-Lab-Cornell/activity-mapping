@@ -7,6 +7,7 @@ import { Button, type ButtonVariant } from "@/components/contour/Button";
 import { Dialog, DialogClose } from "@/components/contour/Dialog";
 import type { IconName } from "@/components/contour/Icon";
 import { Note } from "@/components/contour/Note";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { newId } from "@/lib/ids";
 
 import { startDraftAction } from "./actions";
@@ -70,7 +71,7 @@ export function StartDraft({
 			router.push(`${draftsHref}/${result.draftId}${opens === "review" ? "/publish" : ""}`);
 		} catch {
 			setProblem(
-				"DECA Mark could not confirm whether the draft was started. Try again: it starts one draft at most."
+				`${PRODUCT_NAME} could not confirm whether the draft was started. Try again: it starts one draft at most.`
 			);
 		} finally {
 			setBusy(false);

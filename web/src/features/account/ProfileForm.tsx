@@ -9,6 +9,7 @@ import { Island } from "@/components/contour/Island";
 import { Note } from "@/components/contour/Note";
 import { TextInput } from "@/components/contour/TextInput";
 import { rejectedWith } from "@/lib/action-rejection";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 import { saveProfile } from "./actions";
 import { IDLE, type ProfileAnswer, settleSave, shownAnswer } from "./answer";
@@ -178,7 +179,7 @@ export function ProfileForm({ displayName, initials, locale, email }: ProfileFor
 				</div>
 				<div aria-live="polite" aria-atomic="true">
 					{answer.status === "saved" && (
-						<Note tone="saved" title="Profile saved to your DECA Mark account.">
+						<Note tone="saved" title={`Profile saved to your ${PRODUCT_NAME} account.`}>
 							{answer.saved?.initials && (
 								<>
 									New observations use the observer code{" "}

@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Geologica, Spline_Sans_Mono } from "next/font/google";
 
 import { PwaRegister } from "@/components/app-shell/PwaRegister";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { CONTOUR } from "@/lib/contour";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 
@@ -25,11 +26,10 @@ const splineMono = Spline_Sans_Mono({
 
 export const metadata: Metadata = {
 	title: {
-		default: "DECA Mark",
-		template: "%s · DECA Mark"
+		default: PRODUCT_NAME,
+		template: `%s · ${PRODUCT_NAME}`
 	},
-	description:
-		"DECA Mark keeps every field observation with its place: an offline collector for observers and a workspace for the research team.",
+	description: `${PRODUCT_NAME} keeps every field observation with its place: an offline collector for observers and a workspace for the research team.`,
 	manifest: "/manifest.webmanifest"
 };
 

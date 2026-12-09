@@ -149,7 +149,10 @@ test("team and form changes claim nothing happened only when DECA Mark refused t
 	for (const lost of [new TypeError("fetch failed"), parseApiError(503, envelope("storage_unavailable"))]) {
 		const team = failedTeamChange("Nothing was changed.", lost).message;
 		const form = failedFormChange("Nothing was saved.", lost).message;
-		assert.equal(team, "DECA Mark could not confirm the change. Reload the page to check before you try again.");
+		assert.equal(
+			team,
+			"Activity Mapping could not confirm the change. Reload the page to check before you try again."
+		);
 		assert.equal(form, team);
 	}
 	assert.throws(() => failedTeamChange("Nothing was changed.", new RangeError("bug")), RangeError);
@@ -189,5 +192,5 @@ test("unknown served form versions retain actionable update refusal", async () =
 	const refused = apiRequestError(new UnknownSchemaVersionError(3));
 	assert.equal(refused.code, "unknown_schema_version");
 	assert.equal(refused.kind, "rejected");
-	assert.equal(refused.message, "Update DECA Mark to use this form");
+	assert.equal(refused.message, "Update Activity Mapping to use this form");
 });

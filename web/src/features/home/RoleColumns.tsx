@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/contour/Icon";
 import { Island } from "@/components/contour/Island";
 import { Mono } from "@/components/contour/Mono";
+import { COLLECTOR_APP_NAME } from "@/lib/brand";
 
 type Role = {
 	id: string;
@@ -18,7 +19,7 @@ const ROLES: Role[] = [
 		id: "field",
 		title: "In the field",
 		icon: "smartphone",
-		lead: "The DECA Mark app on Android, for observers.",
+		lead: `The ${COLLECTOR_APP_NAME} app on Android, for observers.`,
 		items: [
 			{ icon: "crosshair", text: "Place a point where it happened, even with no signal." },
 			{ icon: "list", text: "Answer the form one question at a time. Only the questions that apply appear." },

@@ -1,3 +1,5 @@
+import { COLLECTOR_APP_NAME } from "@/lib/brand";
+
 /**
  * Facts the privacy pages need that the code cannot supply. Every `null` renders as a visible
  * "to be confirmed" marker and is listed in the draft notice at the top of each page, so an
@@ -8,7 +10,7 @@
  * request; confirm them with the lab and keep the systems consistent with them.
  */
 export const policy = {
-	appName: "DECA Mark",
+	appName: COLLECTOR_APP_NAME,
 	/** The organisation responsible for the app and its data. */
 	operator: "DECA Lab at Cornell University" as string | null,
 	/** The researcher who leads the operator. */
