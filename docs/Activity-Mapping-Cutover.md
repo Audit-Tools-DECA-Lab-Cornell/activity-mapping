@@ -46,7 +46,8 @@ First run the browser checks against local Supabase and the local API, with synt
 
 ```sh
 sh scripts/e2e-local.sh --stop-web --project=desktop-1440 \
-  e2e/sign-in.spec.ts e2e/invite-viewer.spec.ts e2e/join-observer.spec.ts e2e/packages.spec.ts
+  e2e/sign-in.spec.ts e2e/sign-out.spec.ts e2e/invite-viewer.spec.ts \
+  e2e/join-observer.spec.ts e2e/packages.spec.ts
 ```
 
 For the hosted preview, first confirm that **Vercel Preview** uses a non-production Supabase project and API service with synthetic data. If those still point at production, stop after the loopback tests until an isolated staging stack is available. Automatic Git deployments are paused (`web/vercel.json`); the owner can deploy the preview with `vercel deploy` from `web/` once those settings are in place.

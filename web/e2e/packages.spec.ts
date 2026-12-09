@@ -7,7 +7,7 @@ import { strToU8, zipSync } from "fflate";
 
 import { currentPackageVersion, currentZone, newestPackageVersion } from "./support/api";
 import { authFile } from "./support/auth";
-import { projectPath, SEED } from "./support/manifest";
+import { manifest, projectPath, SEED } from "./support/manifest";
 import { chooseFiles } from "./support/ui";
 
 /** Plan step 4: a new map package goes from QGIS layers to the current package. */
@@ -79,6 +79,23 @@ test("uploading a new package from QGIS layers makes it the current one", async 
 		.filter({ has: page.getByRole("link", { name: `v${next}`, exact: true }) });
 	await expect(row).toContainText("Active");
 	await expect(row).toContainText("Browser acceptance upload");
+});
+
+/** Verify the signed-in browser fetches the map archive directly from the isolated API. */
+test("downloads a verified map-package ZIP directly from the API", async ({ page }) => {
+	await page.goto(projectPath(`sites/${SEED.sites.fallCreek}`));
+	const apiOrigin = new URL(manifest().apiUrl).origin;
+	const archive = page.waitForResponse(response => {
+		const { origin, pathname } = new URL(response.url());
+		return origin === apiOrigin && pathname.endsWith("/archive") && response.request().method() === "GET";
+	});
+	const download = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Download", exact: true }).click();
+
+	expect((await archive).status()).toBe(200);
+	const file = await download;
+	expect(file.suggestedFilename()).toMatch(/^fall-creek-map-v\d+\.zip$/);
+	expect(await file.failure()).toBeNull();
 });
 
 /** The project's online background map: an XYZ layer, which a package never carries (D35). */
