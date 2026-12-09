@@ -14,7 +14,7 @@ export default function OrgError({
 }) {
 	return (
 		<ShellMain>
-			<title>Something went wrong · {PRODUCT_NAME}</title>
+			<title>{`Something went wrong · ${PRODUCT_NAME}`}</title>
 			<ErrorView error={error} retry={unstable_retry} />
 		</ShellMain>
 	);

@@ -13,7 +13,7 @@ export default function ProjectError({
 }) {
 	return (
 		<>
-			<title>Something went wrong · {PRODUCT_NAME}</title>
+			<title>{`Something went wrong · ${PRODUCT_NAME}`}</title>
 			<ErrorView error={error} retry={unstable_retry} />
 		</>
 	);

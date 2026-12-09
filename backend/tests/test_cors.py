@@ -116,7 +116,7 @@ def test_browser_can_read_sanitized_unexpected_errors() -> None:
 
 @pytest.mark.parametrize("config", ["config.render.json", "config.hosted.json"])
 def test_deployed_configurations_keep_the_old_web_host_beside_the_new_one(config: str) -> None:
-    # The web moves to activitymapping.vercel.app. decamark.vercel.app keeps working (redirecting)
+    # The web moves to activity-mapping.vercel.app. decamark.vercel.app keeps working (redirecting)
     # through the cutover, so a browser on either host can still upload and download map packages.
     configuration = cast(
         "dict[str, list[str]]", json.loads((Path(__file__).parents[1] / config).read_text())
@@ -124,4 +124,4 @@ def test_deployed_configurations_keep_the_old_web_host_beside_the_new_one(config
     origins = configuration["browser_origins"]
 
     assert "https://decamark.vercel.app" in origins
-    assert "https://activitymapping.vercel.app" in origins
+    assert "https://activity-mapping.vercel.app" in origins

@@ -19,7 +19,7 @@ export default function GlobalError({
 	return (
 		<html lang="en" data-theme="day" suppressHydrationWarning>
 			<head>
-				<title>Something went wrong · {PRODUCT_NAME}</title>
+				<title>{`Something went wrong · ${PRODUCT_NAME}`}</title>
 				<script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
 			</head>
 			<body className="bg-ground text-ink">

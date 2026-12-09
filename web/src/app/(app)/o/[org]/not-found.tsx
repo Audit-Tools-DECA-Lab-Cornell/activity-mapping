@@ -6,7 +6,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 export default function OrgNotFound() {
 	return (
 		<ShellMain>
-			<title>Page not found · {PRODUCT_NAME}</title>
+			<title>{`Page not found · ${PRODUCT_NAME}`}</title>
 			<NotFoundView inShell />
 		</ShellMain>
 	);
