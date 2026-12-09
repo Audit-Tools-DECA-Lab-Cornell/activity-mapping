@@ -5,7 +5,7 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const { encodeReply } = require("next/dist/compiled/react-server-dom-webpack/client.node.js");
-const enabled = process.env.DECAMARK_AUTH_LOCAL_TEST === "1";
+const enabled = process.env.AM_AUTH_LOCAL_TEST === "1";
 
 test(
 	"signs up, verifies, recovers and signs in with the new password through local web actions",

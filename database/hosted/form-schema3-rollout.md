@@ -21,7 +21,7 @@ bindings are preserved. Free-text provenance remains in `source`.
 
    ```sh
    umask 077
-   pnpm --silent db:forms:prepare-schema3 < "$DECAMARK_SCHEMA3_DIR/snapshot.json" > "$DECAMARK_SCHEMA3_DIR/apply.sql"
+   pnpm --silent db:forms:prepare-schema3 < "$AM_SCHEMA3_DIR/snapshot.json" > "$AM_SCHEMA3_DIR/apply.sql"
    ```
 
    A successful preparation checks every raw JSON object and array for the

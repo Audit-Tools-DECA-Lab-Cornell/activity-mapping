@@ -96,8 +96,8 @@ cp .env.example .env.local   # then edit if your API is not on 127.0.0.1:8000
 
 | Variable | Value |
 | --- | --- |
-| `DECAMARK_API_URL` | The API's origin, no trailing slash, read by the web server: `http://127.0.0.1:8000` locally, `https://field-maps.onrender.com` deployed |
-| `NEXT_PUBLIC_DECAMARK_API_URL` | The same origin, for the browser's package upload and download |
+| `AM_API_URL` | The API's origin, no trailing slash, read by the web server: `http://127.0.0.1:8000` locally, `https://field-maps.onrender.com` deployed |
+| `NEXT_PUBLIC_AM_API_URL` | The same origin, for the browser's package upload and download |
 | `NEXT_PUBLIC_ANDROID_APP_URL` | Optional. An https link to the Android build. When set, the home page and the collect page show it |
 
 `NEXT_PUBLIC_` variables are compiled into the browser bundle, so they are public by construction. Never put a token or key beside them. Next.js reads `.env.local` at build time, so restart `pnpm dev` after changing one; on Vercel, set it in **Project → Settings → Environment Variables** and redeploy, since a running deployment will not pick it up.
@@ -127,7 +127,7 @@ Set these process or deployment settings before starting the app:
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Auth origin, local `http://127.0.0.1:54321` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public publishable key (local legacy anon key also supported), never a service-role key |
-| `DECAMARK_API_URL` | Server-only API origin, normally local `http://127.0.0.1:8000` |
+| `AM_API_URL` | Server-only API origin, normally local `http://127.0.0.1:8000` |
 
 `/sign-up`, `/verify`, `/sign-in`, `/forgot-password`, and `/reset-password` use Server Actions and six-digit email codes. The local confirmation/recovery email templates must contain `{{ .Token }}`; read the codes in Mailpit at `http://127.0.0.1:54324`. Pending email addresses live in short-lived httpOnly cookies, never URLs. Resends enforce a 60-second cooldown in the action as well as the UI. Supabase remains the rate-limit authority. If a recovery code succeeds but the new password is rejected, retries reuse that verified recovery session. A short-lived httpOnly workflow marker must match the current Supabase-verified user, session ID and pending email; it is cleared when a new recovery starts, the password changes, or the user signs out.
 
@@ -137,9 +137,9 @@ The proxy refreshes cookies and protects `/o` and `/account`; server components 
 
 The service worker only caches the public landing page, icons, and static build assets. It never stores auth pages, account/tenant pages, API results, query strings, cross-origin requests, or RSC responses. The landing shell is network-first, with its current build cache used offline; static assets are cache-first. Installation and asset prewarming apply the same response checks, rejecting redirects, unsuccessful responses, and responses marked private or no-store.
 
-`src/lib/pwa/service-worker.js` is the worker source. `next.config.ts` renders the ignored `public/sw.js` during development startup and production builds, using a fresh UUID for each build. The public `DECAMARK_SERVICE_WORKER_BUILD_ID` process variable keeps that token stable across Next's build workers; it is an internal build value, not a deployment setting. Local builds use the same token as Next's build ID. With Vercel's deployment ID, Next ignores custom build IDs, so the worker retains its independently generated build token. Production startup preserves the generated file. `/sw.js` is served with revalidation headers, and activation removes older DECA Mark public caches and the legacy FieldMaps caches (`fieldmaps-shell-v1` and `fieldmaps-public-*`). The install manifest opens `/o`; `/robots.txt` permits only the exact landing URL and `/privacy*`.
+`src/lib/pwa/service-worker.js` is the worker source. `next.config.ts` renders the ignored `public/sw.js` during development startup and production builds, using a fresh UUID for each build. The public `AM_SERVICE_WORKER_BUILD_ID` process variable keeps that token stable across Next's build workers; it is an internal build value, not a deployment setting. Local builds use the same token as Next's build ID. With Vercel's deployment ID, Next ignores custom build IDs, so the worker retains its independently generated build token. Production startup preserves the generated file. `/sw.js` is served with revalidation headers, and activation removes older DECA Mark public caches and the legacy FieldMaps caches (`fieldmaps-shell-v1` and `fieldmaps-public-*`). The install manifest opens `/o`; `/robots.txt` permits only the exact landing URL and `/privacy*`.
 
-Run `pnpm test:auth` for redirect, response-validation and private-cache regressions, then `pnpm check` and `pnpm build`. With a dev server on port 3002 connected to the local Auth/API stack, run `DECAMARK_AUTH_LOCAL_TEST=1 pnpm test:auth:local` for real signup, verification, recovery and changed-password sign-in through Server Actions. This opt-in test creates a synthetic local account and reads its codes from local Mailpit; it never targets hosted services.
+Run `pnpm test:auth` for redirect, response-validation and private-cache regressions, then `pnpm check` and `pnpm build`. With a dev server on port 3002 connected to the local Auth/API stack, run `AM_AUTH_LOCAL_TEST=1 pnpm test:auth:local` for real signup, verification, recovery and changed-password sign-in through Server Actions. This opt-in test creates a synthetic local account and reads its codes from local Mailpit; it never targets hosted services.
 
 ## Technical shape
 

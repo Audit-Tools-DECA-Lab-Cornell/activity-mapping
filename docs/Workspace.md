@@ -49,7 +49,7 @@ Run long-lived services in separate terminals. There is no command that silently
 
 For backend checks without a database, run `cd backend && EMAIL_ENABLED=false uv run --frozen python -m pytest -m 'not integration'`. This selection needs no database credentials or startup; database fixtures require an explicit integration marker. Signed validation tests use the database-free client. The full suite still runs those integration scenarios.
 
-For the full integration suite, first run `pnpm db:start`, then `pnpm test`. It runs the API suite as CI does (`pnpm backend:test ZONE_API_REHEARSAL=1`), on a disposable PostGIS container started with `--pull never`: pull `public.ecr.aws/supabase/postgres:17.6.1.171` once, or set `DECAMARK_REHEARSAL_IMAGE` to a local copy of the same version. A plain `pnpm backend:test` uses the shared local stack instead, and the disposable-database acceptance tests refuse to run there. These operations create/migrate the local test databases. They do not apply hosted migrations or change deployed Supabase settings.
+For the full integration suite, first run `pnpm db:start`, then `pnpm test`. It runs the API suite as CI does (`pnpm backend:test ZONE_API_REHEARSAL=1`), on a disposable PostGIS container started with `--pull never`: pull `public.ecr.aws/supabase/postgres:17.6.1.171` once, or set `AM_REHEARSAL_IMAGE` to a local copy of the same version. A plain `pnpm backend:test` uses the shared local stack instead, and the disposable-database acceptance tests refuse to run there. These operations create/migrate the local test databases. They do not apply hosted migrations or change deployed Supabase settings.
 
 ### Web browser tests
 

@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Same pinned version; avoid ECR's unauthenticated data-limit failures.
-      DECAMARK_REHEARSAL_IMAGE: supabase/postgres:17.6.1.171
+      AM_REHEARSAL_IMAGE: supabase/postgres:17.6.1.171
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,7 +107,7 @@ jobs:
       - name: QGIS imports in the final production image
         run: sh backend/tests/runtime-import-smoke.sh
       - name: Cache pinned disposable database image
-        run: docker pull "$DECAMARK_REHEARSAL_IMAGE"
+        run: docker pull "$AM_REHEARSAL_IMAGE"
       - name: Full backend suite including isolated recovery and collector acceptance
         env:
           # Name every test in the log, so the collector acceptance drivers show as run.

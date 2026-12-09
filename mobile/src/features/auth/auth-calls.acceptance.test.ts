@@ -15,15 +15,15 @@ import { authFailure, signInFailure } from "./rules";
  * against local Supabase Auth, with the six-digit codes read from local Mailpit. Skipped unless asked
  * for; the public local key comes from `supabase status`, never a file:
  *
- *   DECAMARK_AUTH_LOCAL_TEST=1 DECAMARK_LOCAL_SUPABASE_URL=http://127.0.0.1:54321 \
- *     DECAMARK_LOCAL_SUPABASE_KEY=<publishable key> pnpm --dir mobile exec vitest run auth-calls.acceptance
+ *   AM_AUTH_LOCAL_TEST=1 AM_LOCAL_SUPABASE_URL=http://127.0.0.1:54321 \
+ *     AM_LOCAL_SUPABASE_KEY=<publishable key> pnpm --dir mobile exec vitest run auth-calls.acceptance
  */
 
 const {
-  DECAMARK_AUTH_LOCAL_TEST: flag,
-  DECAMARK_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
-  DECAMARK_LOCAL_SUPABASE_KEY: publishableKey = "",
-  DECAMARK_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
+  AM_AUTH_LOCAL_TEST: flag,
+  AM_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
+  AM_LOCAL_SUPABASE_KEY: publishableKey = "",
+  AM_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
 } = process.env;
 const enabled = flag === "1";
 
@@ -85,7 +85,7 @@ it.skipIf(!enabled)(
   "signs up, verifies, recovers and signs in with the new password through the collector's auth calls",
   { timeout: 120_000 },
   async () => {
-    if (!publishableKey) throw new Error("DECAMARK_LOCAL_SUPABASE_KEY is required");
+    if (!publishableKey) throw new Error("AM_LOCAL_SUPABASE_KEY is required");
     const client = localClient();
     const email = `mob05-${Date.now()}@example.com`;
     const password = "DecamarkMobile!1015";

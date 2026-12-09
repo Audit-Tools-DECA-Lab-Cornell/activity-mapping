@@ -81,7 +81,7 @@ must first satisfy the current-baseline preflight and use the separately approve
 migration/release workflow. The explicitly authorized DECA Mark GIS application is
 recorded separately in the [hosted rollout evidence](../docs/reviews/form-revisions-2026-10-16/hosted-rollout.md).
 
-Disposable rehearsals accept `DECAMARK_REHEARSAL_IMAGE` to select an available local
+Disposable rehearsals accept `AM_REHEARSAL_IMAGE` to select an available local
 PostgreSQL 17/PostGIS image containing pg_cron. The default remains the pinned Supabase
 image. Alternative-image runs use synthetic Auth tables and do not prove full Supabase
 Auth/Storage service behavior. See [form revision evidence](../docs/reviews/form-revisions-2026-10-16/README.md).

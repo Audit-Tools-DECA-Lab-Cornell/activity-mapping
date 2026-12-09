@@ -77,7 +77,7 @@ Do:
 1. Document these in `web/README.md`:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - `DECAMARK_API_URL` (server reads) and `NEXT_PUBLIC_DECAMARK_API_URL` (browser-direct archive/import/draft operations)
+   - `AM_API_URL` (server reads) and `NEXT_PUBLIC_AM_API_URL` (browser-direct archive/import/draft operations)
    - `SENTRY_DSN` (server) and `NEXT_PUBLIC_SENTRY_DSN` (browser). A DSN is public; the `NEXT_PUBLIC_` one is fixed at build time
 2. The user sets them for Preview (staging) and Production.
 

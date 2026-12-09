@@ -61,7 +61,7 @@ def test_without_configured_origins_nothing_is_allowed() -> None:
 
 # Vercel names a preview deployment <project>-git-<branch>-<team>.vercel.app, so the team slug
 # is what makes the pattern safe: nobody outside the team can produce a host that matches it.
-PREVIEWS = r"https://deca-?mark-[a-z0-9-]+-audit-tools-web-apps-deca-lab-at-cornell\.vercel\.app"
+PREVIEWS = r"https://(?:deca-?mark|activity-mapping)-[a-z0-9-]+-audit-tools-web-apps-deca-lab-at-cornell\.vercel\.app"
 PREVIEW = "https://deca-mark-git-somebranch-audit-tools-web-apps-deca-lab-at-cornell.vercel.app"
 
 
@@ -70,8 +70,13 @@ def previewing_app() -> TestClient:
 
 
 def test_a_preview_deployment_matching_the_pattern_may_preflight() -> None:
-    # The project slug is deca-mark; decamark (the production subdomain's spelling) also matches.
-    for origin in (PREVIEW, PREVIEW.replace("deca-mark-", "decamark-")):
+    # The project was deca-mark and is now activity-mapping; decamark (the old production
+    # subdomain's spelling) also matches.
+    for origin in (
+        PREVIEW,
+        PREVIEW.replace("deca-mark-", "decamark-"),
+        PREVIEW.replace("deca-mark-", "activity-mapping-"),
+    ):
         response = previewing_app().options(PACKAGES, headers={**PREFLIGHT, "Origin": origin})
 
         assert response.status_code == 200
@@ -84,6 +89,8 @@ def test_the_pattern_matches_the_whole_origin_and_not_a_prefix() -> None:
         f"{PREVIEW}.evil.invalid",
         "https://evil.invalid/https://decamark-git-x-audit-tools-web-apps-deca-lab-at-cornell.vercel.app",
         "https://decamark-git-x-audit-tools-web-apps-deca-lab-at-cornell.vercel.app.evil.invalid",
+        "https://activity-mapping-git-x-someone-else.vercel.app",
+        "https://activity-mappingx-git-x-audit-tools-web-apps-deca-lab-at-cornell.vercel.app.evil.invalid",
     )
 
     for origin in impostors:

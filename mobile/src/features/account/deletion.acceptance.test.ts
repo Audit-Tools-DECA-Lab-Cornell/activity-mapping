@@ -10,16 +10,16 @@ import { runAccountDeletion } from "./deletion";
  * anything: the run must say "unavailable", and the account must be intact afterwards. Skipped unless
  * asked for:
  *
- *   DECAMARK_DELETE_LOCAL_TEST=1 DECAMARK_LOCAL_SUPABASE_KEY=<publishable key> \
+ *   AM_DELETE_LOCAL_TEST=1 AM_LOCAL_SUPABASE_KEY=<publishable key> \
  *     pnpm --dir mobile exec vitest run deletion.acceptance
  */
 
 const {
-  DECAMARK_DELETE_LOCAL_TEST: flag,
-  DECAMARK_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
-  DECAMARK_LOCAL_SUPABASE_KEY: publishableKey = "",
-  DECAMARK_LOCAL_API_URL: apiUrl = "http://127.0.0.1:8001",
-  DECAMARK_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
+  AM_DELETE_LOCAL_TEST: flag,
+  AM_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
+  AM_LOCAL_SUPABASE_KEY: publishableKey = "",
+  AM_LOCAL_API_URL: apiUrl = "http://127.0.0.1:8001",
+  AM_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
 } = process.env;
 const enabled = flag === "1";
 
@@ -58,7 +58,7 @@ it.skipIf(!enabled)(
   "says deletion is not available on a server without its Auth Admin key, and changes nothing",
   { timeout: 120_000 },
   async () => {
-    if (!publishableKey) throw new Error("DECAMARK_LOCAL_SUPABASE_KEY is required");
+    if (!publishableKey) throw new Error("AM_LOCAL_SUPABASE_KEY is required");
     const store = new Map<string, string>();
     const phone = createClient(loopback(supabaseUrl, "54321"), publishableKey, {
       auth: {

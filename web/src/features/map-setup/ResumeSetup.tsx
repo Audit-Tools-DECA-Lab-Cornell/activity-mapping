@@ -11,7 +11,7 @@ import { setupSummarySchema } from "./schema";
 const summaries = z.array(setupSummarySchema);
 async function readActive(projectId: string, siteId: string) {
 	const identity = await session();
-	const base = process.env.DECAMARK_API_URL;
+	const base = process.env.AM_API_URL;
 	if (identity.status !== "signed-in" || !base) throw new Error("Map setup access could not be confirmed");
 	const response = await fetch(`${base}/v1/projects/${projectId}/sites/${siteId}/map-setups`, {
 		cache: "no-store",

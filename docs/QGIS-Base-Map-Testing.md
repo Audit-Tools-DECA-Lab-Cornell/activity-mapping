@@ -134,7 +134,7 @@ This stores your site as a prepared, versioned package the API can serve. It doe
 
 5. `GET /v1/projects/{project}/packages` lists versions, and `.../packages/{id}/archive` returns the zip. The archive is deterministic: the same submission yields the same `sha256`, which is also the ETag.
 
-If the web application has no API configured (`NEXT_PUBLIC_DECAMARK_API_URL`), the screen downloads the assembled submission instead of pretending to upload it.
+If the web application has no API configured (`NEXT_PUBLIC_AM_API_URL`), the screen downloads the assembled submission instead of pretending to upload it.
 
 ---
 

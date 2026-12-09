@@ -20,7 +20,7 @@ pnpm backend:test
 
 From `backend/`, start the API with `uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src --port 8000`. Stop any existing API on that port first. `config.local.json` points to local Supabase port 54322 and its generated ignored password file. `pnpm db:stop` preserves local database volumes; `pnpm db:reset` explicitly recreates the local schema and fictional fixtures.
 
-Tests use ephemeral signing keys and fictional accounts on local Supabase, with real RLS through `fieldmaps_api`. `config.local.json` retains the hosted identity provider for existing development installs. To use local Auth as well as local Postgres, start from `backend/` with `DECAMARK_CONFIG=config.auth-local.json uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src --port 8001`. Set the web server's `DECAMARK_API_URL` to `http://127.0.0.1:8001`. HTTP identity URLs are allowed only on literal loopback hosts. There is no test-user bypass in the running API. `/health` is liveness. `/ready` checks the database, the current site/package read helpers and the cached signing-key set; it returns 503 when any is unavailable. Startup refuses database roles that are superusers or can bypass row security.
+Tests use ephemeral signing keys and fictional accounts on local Supabase, with real RLS through `fieldmaps_api`. `config.local.json` retains the hosted identity provider for existing development installs. To use local Auth as well as local Postgres, start from `backend/` with `AM_CONFIG=config.auth-local.json uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src --port 8001`. Set the web server's `AM_API_URL` to `http://127.0.0.1:8001`. HTTP identity URLs are allowed only on literal loopback hosts. There is no test-user bypass in the running API. `/health` is liveness. `/ready` checks the database, the current site/package read helpers and the cached signing-key set; it returns 503 when any is unavailable. Startup refuses database roles that are superusers or can bypass row security.
 
 Both local configurations set `email_delivery_allowed: false`. The API ignores provider
 settings for these configurations, even when `EMAIL_ENABLED=true`, and never starts its
@@ -56,7 +56,7 @@ Create/select a Supabase development project, use its asymmetric JWT signing key
 	"jwks_url": "https://YOUR_PROJECT.supabase.co/auth/v1/.well-known/jwks.json",
 	"audience": "authenticated",
 	"browser_origins": ["http://localhost:3000", "https://decamark.vercel.app"],
-	"browser_origin_pattern": "https://deca-?mark-[a-z0-9-]+-audit-tools-web-apps-deca-lab-at-cornell\\.vercel\\.app"
+	"browser_origin_pattern": "https://(?:deca-?mark|activity-mapping)-[a-z0-9-]+-audit-tools-web-apps-deca-lab-at-cornell\\.vercel\\.app"
 }
 ```
 
@@ -90,7 +90,7 @@ Rebuild/restart the API after public config changes. Configure the same provider
 ## Deploy it
 
 The image carries every configuration it might run under and picks one at startup from the
-`DECAMARK_CONFIG` environment variable. Unset, it reads `config.local.json`, which is the local
+`AM_CONFIG` environment variable. Unset, it reads `config.local.json`, which is the local
 development file and names localhost Supabase — so a deployed container that does not set this
 variable cannot start unless its configured local database is reachable with a restricted role.
 
@@ -98,7 +98,7 @@ On [Render](https://render.com/docs/docker), deploying `backend/Dockerfile`:
 
 | What | Where | Value |
 | ---- | ----- | ----- |
-| Environment variable | `DECAMARK_CONFIG` | `config.render.json` |
+| Environment variable | `AM_CONFIG` | `config.render.json` |
 | Secret File | `database-password` | the `fieldmaps_api` role's password, nothing else in the file |
 
 That is the whole list. Everything else — the pooler URL, the TLS settings, the CA path, the
@@ -112,7 +112,7 @@ close to the database; this configuration points at `aws-0-us-east-1`.
 
 Two things a deployment still needs that are not in this repository: the web application's
 origin must appear in `browser_origins` before a browser there can call the API, and
-`NEXT_PUBLIC_DECAMARK_API_URL` in the web deployment must name the API. Missing either one and
+`NEXT_PUBLIC_AM_API_URL` in the web deployment must name the API. Missing either one and
 base map upload fails in the browser rather than at the API.
 
 Successful `/health` and `/ready` probes are logged at DEBUG, so normal INFO logs do not fill with host probes. Failed probes remain at INFO. Other request logs include the static operation ID and HTTP method, without URL values, query strings, headers or bodies. The container probes `/health` every 30 seconds; the hosting platform also runs its own checks. A steady stream of zero-millisecond 200s can be probes rather than workspace reads.
