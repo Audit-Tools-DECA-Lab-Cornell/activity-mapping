@@ -10,6 +10,7 @@ import { Island } from "@/components/contour/Island";
 import { Note } from "@/components/contour/Note";
 import { importSubmission } from "@/features/packages/project-import";
 import { apiRequestError } from "@/lib/api/errors";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { cx } from "@/lib/cx";
 import { formatBytes, plural } from "@/lib/labels";
 
@@ -203,8 +204,8 @@ export function Intake({ address, setup, expectedCurrent, onImported, beforeRead
 								title="We could not confirm whether the map setup started."
 								live="assertive">
 								<p>
-									DECA Mark tried the same files twice and got no answer. Try again: it sends exactly
-									the same files, so it cannot start a second setup.
+									{PRODUCT_NAME} tried the same files twice and got no answer. Try again: it sends
+									exactly the same files, so it cannot start a second setup.
 								</p>
 								<div className="mt-3">
 									<Button

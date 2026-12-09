@@ -11,9 +11,10 @@ import { ShellMain } from "@/components/shell/ShellMain";
 import { PLACE_COOKIE } from "@/features/shell/navigation";
 import { UNKNOWN_ERROR_COPY } from "@/lib/api/errors";
 import { getWorkspace } from "@/lib/api/workspace";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { homeFor } from "@/lib/workspace/home";
 
-export const metadata: Metadata = { title: "Your projects · DECA Mark" };
+export const metadata: Metadata = { title: `Your projects · ${PRODUCT_NAME}` };
 
 function rememberedPlace(value: string | undefined): string | undefined {
 	if (!value) return undefined;

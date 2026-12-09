@@ -2,6 +2,7 @@ import { unstable_isUnrecognizedActionError } from "next/navigation";
 
 import { UNCONFIRMED_CHANGE_COPY } from "@/lib/api/errors";
 import { SIGNED_OUT_REPLY } from "@/lib/auth/signed-out-reply";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 /**
  * What a rejected Server Action call tells the page (WEB-44, audit C03, decision D34).
@@ -63,21 +64,21 @@ export function rejectionCopy(cause: Cause, stake: Stake, nothing: string): stri
 	switch (cause) {
 		case "updated":
 			return stake === "read"
-				? `${nothing} DECA Mark was updated while this page was open. Reload the page and try again.`
+				? `${nothing} ${PRODUCT_NAME} was updated while this page was open. Reload the page and try again.`
 				: stake === "kept"
-					? `DECA Mark was updated while this page was open. ${nothing} Copy your wording, reload, then paste and save.`
-					: `DECA Mark was updated while this page was open. ${nothing} Reload the page and try again.`;
+					? `${PRODUCT_NAME} was updated while this page was open. ${nothing} Copy your wording, reload, then paste and save.`
+					: `${PRODUCT_NAME} was updated while this page was open. ${nothing} Reload the page and try again.`;
 		case "signed-out":
 			return stake === "read"
-				? `You were signed out. ${nothing} Open DECA Mark in another tab, sign in, then try again here.`
+				? `You were signed out. ${nothing} Open ${PRODUCT_NAME} in another tab, sign in, then try again here.`
 				: stake === "kept"
-					? `You were signed out. ${nothing} Your wording is still here. Open DECA Mark in another tab, sign in, then save here.`
-					: `You were signed out. ${nothing} Open DECA Mark in another tab, sign in, then try again here.`;
+					? `You were signed out. ${nothing} Your wording is still here. Open ${PRODUCT_NAME} in another tab, sign in, then save here.`
+					: `You were signed out. ${nothing} Open ${PRODUCT_NAME} in another tab, sign in, then try again here.`;
 		case "unknown":
 			return stake === "read"
 				? `${nothing} Check the connection and try again.`
 				: stake === "kept"
-					? "DECA Mark could not confirm the save. Your wording is still here. Save again when you are connected."
+					? `${PRODUCT_NAME} could not confirm the save. Your wording is still here. Save again when you are connected.`
 					: UNCONFIRMED_CHANGE_COPY;
 	}
 }
@@ -94,8 +95,8 @@ export function rejectedWith(error: unknown, stake: Stake, nothing: string): str
  */
 export function authRejectionCopy(error: unknown): string {
 	return causeOf(error) === "updated"
-		? "DECA Mark was updated while this page was open. Reload the page and try again."
-		: "DECA Mark could not confirm that. Check your connection and try again.";
+		? `${PRODUCT_NAME} was updated while this page was open. Reload the page and try again.`
+		: `${PRODUCT_NAME} could not confirm that. Check your connection and try again.`;
 }
 
 /** A rejected call as the failure result a screen already shows (`{ status: "failed", message }`). */

@@ -14,6 +14,7 @@ import { projectHref } from "@/features/shell/navigation";
 import { rejectedWith } from "@/lib/action-rejection";
 import { appendPage } from "@/lib/api/observations";
 import type { Observation, ObservationFilters, ObservationPage, RawDefinition } from "@/lib/api/types";
+import { COLLECTOR_APP_NAME } from "@/lib/brand";
 import { scopeLines } from "@/lib/export/files";
 import { formatCount } from "@/lib/labels";
 import { clock as makeClock } from "@/lib/time";
@@ -232,7 +233,7 @@ export function DataScreen({
 		? "This project has no sites. Add a site and upload its map package, then observers can start collecting."
 		: !sites.some(site => site.hasPackage)
 			? "No site has a map package yet. Upload one, then observers can start collecting."
-			: "Observers upload observations from the DECA Mark app. Observations still on their devices are not listed here.";
+			: `Observers upload observations from the ${COLLECTOR_APP_NAME} app. Observations still on their devices are not listed here.`;
 
 	const body = noneYet ? (
 		<ScreenState

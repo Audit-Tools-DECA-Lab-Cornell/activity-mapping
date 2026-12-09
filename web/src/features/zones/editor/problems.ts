@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/brand";
 import {
 	type DraftZone,
 	type PolygonRings,
@@ -47,7 +48,7 @@ function structureText(issue: StructureIssue, zones: ReadonlyMap<string, DraftZo
 		case "too_complex":
 			return zone
 				? `${title} has more than ${thousands(2000)} points. Remove points until it has ${thousands(2000)} or fewer.`
-				: `This draft is larger than DECA Mark accepts: at most ${thousands(250)} zones and ${thousands(20_000)} points in all. Remove zones or points.`;
+				: `This draft is larger than ${PRODUCT_NAME} accepts: at most ${thousands(250)} zones and ${thousands(20_000)} points in all. Remove zones or points.`;
 		case "empty_label":
 			return `${title} needs a name.`;
 		case "long_label":

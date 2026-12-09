@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "@/lib/brand";
+
 /**
  * Reading the auth pages' URLs, and the rules their forms share. The signed-out forms post to the real
  * `authenticate` Server Action (src/lib/auth/actions.ts); where to go next is `safeNext` in
@@ -8,7 +10,7 @@
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** The eyebrow over the sign-in and account titles, typed in sentence case (the mono label sets capitals). */
-export const AUTH_KICKER = "DECA Mark · Research in place";
+export const AUTH_KICKER = `${PRODUCT_NAME} · Research in place`;
 
 /** The first value of a query parameter. */
 export function param(value: string | string[] | undefined): string | undefined {

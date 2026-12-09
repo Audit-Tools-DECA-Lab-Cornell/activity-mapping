@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { AuthPanel } from "@/components/shell/AuthSplit";
 import { LoadFailure } from "@/components/shell/LoadFailure";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 import { type InvitationDetails, recalledCode, rememberCode } from "./invitation";
 import { InvitationCard } from "./InvitationCard";
@@ -38,7 +39,7 @@ export function JoinScreen({ viewer }: { viewer: Viewer }) {
 
 	if (viewer.status === "unavailable") {
 		return (
-			<AuthPanel kicker={KICKER} title="Join a project" lead="Joining needs DECA Mark.">
+			<AuthPanel kicker={KICKER} title="Join a project" lead={`Joining needs ${PRODUCT_NAME}.`}>
 				<LoadFailure failure={viewer.failure} what="this page" />
 			</AuthPanel>
 		);

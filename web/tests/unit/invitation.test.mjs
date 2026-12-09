@@ -183,10 +183,15 @@ test("signed out, unreachable and other refusals", () => {
 		"signed-out"
 	);
 	const down = inviteProblem(
-		{ code: "storage_unavailable", kind: "retry", status: 503, message: "DECA Mark cannot be reached right now." },
+		{
+			code: "storage_unavailable",
+			kind: "retry",
+			status: 503,
+			message: "Activity Mapping cannot be reached right now."
+		},
 		{ step: "preview", credential: "token" }
 	);
-	assert.deepEqual(down, { kind: "unavailable", message: "DECA Mark cannot be reached right now." });
+	assert.deepEqual(down, { kind: "unavailable", message: "Activity Mapping cannot be reached right now." });
 	assert.equal(
 		inviteProblem(rejected("role_required", { status: 403 }), { step: "preview", credential: "code" }).kind,
 		"refused"

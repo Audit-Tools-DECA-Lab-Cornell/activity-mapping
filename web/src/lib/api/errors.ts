@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { PRODUCT_NAME } from "@/lib/brand";
+
 import type { components } from "./schema";
 
 type ApiErrorCode = components["schemas"]["ErrorCode"];
@@ -11,7 +13,7 @@ export type ErrorKind = "sign-in" | "retry" | "rejected";
  * happen, why, and what to do next.
  */
 export const errorCopy = {
-	bad_request: "DECA Mark could not read what was sent. Check the values and try again.",
+	bad_request: `${PRODUCT_NAME} could not read what was sent. Check the values and try again.`,
 	unauthenticated: "Sign in to continue.",
 	token_invalid: "You were signed out. Sign in again.",
 	account_deleted: "This account has been deleted. Sign in with an active account.",
@@ -36,14 +38,14 @@ export const errorCopy = {
 	archive_unavailable: "This map package is unavailable. Ask the project manager to prepare it again.",
 	validation_failed: "Check the values and try again.",
 	unsupported_operation: "This action is not available yet.",
-	unknown_schema_version: "Update DECA Mark to use this form",
+	unknown_schema_version: `Update ${PRODUCT_NAME} to use this form`,
 	rate_limited: "Too many tries. Wait a minute and try again.",
-	internal: "DECA Mark could not finish this. Try again in a few minutes.",
-	storage_unavailable: "DECA Mark cannot be reached right now. Try again in a few minutes."
+	internal: `${PRODUCT_NAME} could not finish this. Try again in a few minutes.`,
+	storage_unavailable: `${PRODUCT_NAME} cannot be reached right now. Try again in a few minutes.`
 } as const satisfies Readonly<Record<ApiErrorCode, string>>;
 
 /** The copy for an answer that could not be read at all (an HTML proxy page, a malformed envelope). */
-export const UNKNOWN_ERROR_COPY = "DECA Mark sent an answer this page could not read. Try again in a few minutes.";
+export const UNKNOWN_ERROR_COPY = `${PRODUCT_NAME} sent an answer this page could not read. Try again in a few minutes.`;
 
 const envelopeSchema = z.object({
 	error: z.object({
@@ -320,8 +322,7 @@ export function apiRequestError(error: unknown): ApiError {
 }
 
 /** What a change says when DECA Mark did not answer it, or answered with a failure of its own. */
-export const UNCONFIRMED_CHANGE_COPY =
-	"DECA Mark could not confirm the change. Reload the page to check before you try again.";
+export const UNCONFIRMED_CHANGE_COPY = `${PRODUCT_NAME} could not confirm the change. Reload the page to check before you try again.`;
 
 /**
  * Whether DECA Mark answered a change with a refusal (any 4xx: signed out, no role, a conflict, an expired

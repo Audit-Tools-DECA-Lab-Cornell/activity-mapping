@@ -71,7 +71,7 @@ Production environment variables, then redeploy. `NEXT_PUBLIC_` values are compi
 
 The free Vercel plan has no Skew Protection, so during the pilot, deploy the web outside the times managers are editing forms or settings.
 
-In Supabase, **Authentication → URL Configuration**: Site URL `https://decamark.vercel.app`.
+In Supabase, **Authentication → URL Configuration**: Site URL `https://decamark.vercel.app`. The move to `https://activitymapping.vercel.app` is in [Activity-Mapping-Cutover.md](Activity-Mapping-Cutover.md).
 
 The browser calls the API directly, so the API must allow the web domain. In `backend/config.render.json`, `browser_origins` now allows `https://decamark.vercel.app`, `http://localhost:3000`, `http://127.0.0.1:3000`, `http://localhost:5173` and `http://127.0.0.1:5173`. `browser_origin_pattern` also allows Vercel's per-branch preview hosts: `https://deca-mark-<name>-audit-tools-web-apps-deca-lab-at-cornell.vercel.app`. If production is served from any other domain, add it to `browser_origins` and redeploy the API. Until then, uploading or downloading a map package fails in the browser, and the pages the server renders still load.
 

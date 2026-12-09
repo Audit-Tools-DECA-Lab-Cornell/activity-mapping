@@ -17,6 +17,7 @@ import { MapFrame } from "@/components/map/MapFrame";
 import { preparePackage } from "@/lib/api/browser";
 import { apiRequestError, wasRefused } from "@/lib/api/errors";
 import type { PackageSubmission, ProjectImportResult, Publication, SiteZone } from "@/lib/api/types";
+import { COLLECTOR_APP_NAME, PRODUCT_NAME } from "@/lib/brand";
 import { cx } from "@/lib/cx";
 import { newId } from "@/lib/ids";
 import { formatBytes, plural } from "@/lib/labels";
@@ -130,8 +131,7 @@ function FilePick({
 	);
 }
 
-const UNCONFIRMED_UPLOAD_COPY =
-	"DECA Mark could not confirm the upload. Check the history below for a new version before you upload again: uploading the same files again finds the version it made.";
+const UNCONFIRMED_UPLOAD_COPY = `${PRODUCT_NAME} could not confirm the upload. Check the history below for a new version before you upload again: uploading the same files again finds the version it made.`;
 
 /** The longest change note a version keeps. */
 const CHANGE_NOTE_MAX = 2000;
@@ -805,8 +805,8 @@ export function UploadStep({
 						</Button>
 						<p className="type-small text-ink-2">
 							{resending
-								? "This sends the same package again. If the first one arrived, DECA Mark shows the version it made instead of making another."
-								: "The package is sent to DECA Mark as you. It becomes the site’s next version once its checks pass."}
+								? `This sends the same package again. If the first one arrived, ${PRODUCT_NAME} shows the version it made instead of making another.`
+								: `The package is sent to ${PRODUCT_NAME} as you. It becomes the site’s next version once its checks pass.`}
 						</p>
 					</div>
 
@@ -859,7 +859,7 @@ export function UploadStep({
 					meta={clientChecks.length > 0 ? undefined : "Waiting for files"}>
 					{clientChecks.length === 0 ? (
 						<p className="px-island-pad pb-island-pad type-body text-ink-2">
-							Checks appear once a layer is chosen. DECA Mark runs its own checks after the upload.
+							Checks appear once a layer is chosen. {PRODUCT_NAME} runs its own checks after the upload.
 						</p>
 					) : (
 						<ul className="border-t border-rule">
@@ -902,7 +902,7 @@ function ServerResult({
 	return (
 		<Island
 			flush
-			title="Uploaded to DECA Mark"
+			title={`Uploaded to ${PRODUCT_NAME}`}
 			meta={<StateBadge kind="package" state={isCurrent ? "active" : "archived"} />}
 			aria-live="polite">
 			<p className="border-t border-rule px-island-pad py-3 type-mono-data text-ink">
@@ -912,7 +912,7 @@ function ServerResult({
 			<IslandSection className="flex flex-col gap-3 pt-4 pb-island-pad">
 				<Note tone="saved">
 					{isCurrent
-						? `Version ${pkg.package_version} is the site's current map. Observers get it the next time they make the site ready offline in the DECA Mark app.`
+						? `Version ${pkg.package_version} is the site's current map. Observers get it the next time they make the site ready offline in the ${COLLECTOR_APP_NAME} app.`
 						: `This package was uploaded earlier as version ${pkg.package_version}. A later version is the site's current map now.`}
 				</Note>
 				{result.replayed && (

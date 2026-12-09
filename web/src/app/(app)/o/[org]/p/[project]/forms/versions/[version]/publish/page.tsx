@@ -21,6 +21,7 @@ import type { RawDefinition } from "@/features/forms/raw";
 import { projectHref } from "@/features/shell/navigation";
 import { errorCopy } from "@/lib/api/errors";
 import { getFormVersion, listForms, listSites, resolveProject } from "@/lib/api/workspace";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { isUnknownSchemaVersion, loadDefinition, parseServedDefinition } from "@/lib/forms";
 import { readDefinition } from "@/lib/observations/answers";
 import { projectAbilities } from "@/lib/workspace/access";
@@ -111,7 +112,9 @@ export default async function PublishPage({ params }: { params: Promise<Params> 
 				kind="error"
 				icon="file-text"
 				title={
-					isUnknownSchemaVersion(error) ? "Update DECA Mark to use this form" : "This form needs attention"
+					isUnknownSchemaVersion(error)
+						? `Update ${PRODUCT_NAME} to use this form`
+						: "This form needs attention"
 				}
 				body="The saved definition has been kept. Ask a project manager to check the form before publishing it."
 			/>

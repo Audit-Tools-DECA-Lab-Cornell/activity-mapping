@@ -2,6 +2,7 @@
 
 import { ErrorView } from "@/components/shell/ErrorView";
 import { ShellMain } from "@/components/shell/ShellMain";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 /** A page under the organization failed to render (org-19). The header stays; the page offers a retry. */
 export default function OrgError({
@@ -13,7 +14,7 @@ export default function OrgError({
 }) {
 	return (
 		<ShellMain>
-			<title>Something went wrong · DECA Mark</title>
+			<title>Something went wrong · {PRODUCT_NAME}</title>
 			<ErrorView error={error} retry={unstable_retry} />
 		</ShellMain>
 	);

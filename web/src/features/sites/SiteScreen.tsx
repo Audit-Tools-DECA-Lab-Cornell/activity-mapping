@@ -17,6 +17,7 @@ import { NotAvailable } from "@/components/shell/NotAvailable";
 import { DownloadPackageButton } from "@/features/packages/DownloadPackageButton";
 import { projectHref } from "@/features/shell/navigation";
 import type { ZoneEntry } from "@/features/zones/model";
+import { COLLECTOR_APP_NAME, PRODUCT_NAME } from "@/lib/brand";
 import { plural } from "@/lib/labels";
 import type { ProjectedSite } from "@/lib/plan";
 import type { Failure } from "@/lib/workspace/types";
@@ -121,8 +122,8 @@ export function SiteScreen({
 				)}
 				<NotAvailable
 					title="Device readiness"
-					reason="DECA Mark does not record which phones have downloaded this map."
-					instead="Ask observers to open the site in the DECA Mark app before they go out."
+					reason={`${PRODUCT_NAME} does not record which phones have downloaded this map.`}
+					instead={`Ask observers to open the site in the ${COLLECTOR_APP_NAME} app before they go out.`}
 				/>
 				<NotAvailable
 					title="Deleting a site or a map package"
@@ -256,8 +257,8 @@ function PackageIsland({
 							)}
 						</div>
 						<p className="type-small text-ink-2">
-							Observers get this version the next time they make the site ready offline in the DECA Mark
-							app.
+							Observers get this version the next time they make the site ready offline in the{" "}
+							{COLLECTOR_APP_NAME} app.
 						</p>
 					</>
 				) : (

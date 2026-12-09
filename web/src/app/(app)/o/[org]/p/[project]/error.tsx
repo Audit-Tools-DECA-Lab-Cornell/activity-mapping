@@ -1,6 +1,7 @@
 "use client";
 
 import { ErrorView } from "@/components/shell/ErrorView";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 /** A project page failed to render. The header and tabs stay; the page offers a retry. */
 export default function ProjectError({
@@ -12,7 +13,7 @@ export default function ProjectError({
 }) {
 	return (
 		<>
-			<title>Something went wrong · DECA Mark</title>
+			<title>Something went wrong · {PRODUCT_NAME}</title>
 			<ErrorView error={error} retry={unstable_retry} />
 		</>
 	);

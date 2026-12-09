@@ -1,5 +1,6 @@
 import { ButtonLink } from "@/components/contour/Button";
 import { Note } from "@/components/contour/Note";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { supabaseConfig } from "@/lib/supabase/config";
 
 /** Whether this deployment can sign anyone in. Without it the signed-out pages show NotConfigured. */
@@ -11,7 +12,7 @@ export function signInAvailable(): boolean {
 export function NotConfigured() {
 	return (
 		<Note tone="attention" title="Signing in is not available here right now.">
-			Try again in a few minutes, or ask the person who set up DECA Mark for your team.
+			Try again in a few minutes, or ask the person who set up {PRODUCT_NAME} for your team.
 		</Note>
 	);
 }

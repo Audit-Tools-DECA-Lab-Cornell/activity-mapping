@@ -17,6 +17,7 @@ import { useToast } from "@/components/contour/Toast";
 import { NotAvailable } from "@/components/shell/NotAvailable";
 import { useLeaveGuard } from "@/features/shell/useLeaveGuard";
 import { rejected } from "@/lib/action-rejection";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 import { saveSettings } from "./actions";
 import { ArchiveIsland } from "./ArchiveIsland";
@@ -242,7 +243,7 @@ export function SettingsScreen({
 					<ArchiveIsland context={context} projectName={saved.name} status={status} />
 					<NotAvailable
 						title="Deleting a project"
-						reason="DECA Mark does not delete projects, so a project’s sites, forms and observations are never removed by accident."
+						reason={`${PRODUCT_NAME} does not delete projects, so a project’s sites, forms and observations are never removed by accident.`}
 						instead="To stop using a project, archive it."
 					/>
 					<NotAvailable

@@ -3,6 +3,7 @@
 import "./globals.css";
 
 import { Button, ButtonLink } from "@/components/contour/Button";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 
 /**
@@ -18,7 +19,7 @@ export default function GlobalError({
 	return (
 		<html lang="en" data-theme="day" suppressHydrationWarning>
 			<head>
-				<title>Something went wrong · DECA Mark</title>
+				<title>Something went wrong · {PRODUCT_NAME}</title>
 				<script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
 			</head>
 			<body className="bg-ground text-ink">
@@ -26,8 +27,8 @@ export default function GlobalError({
 					<p className="type-mono-label text-ink-2">Request interrupted</p>
 					<h1 className="type-page text-ink">Something went wrong.</h1>
 					<p className="type-lead text-ink-2">
-						DECA Mark could not load this page. Your records remain available, and records on devices are
-						not affected. Try again, or reload the page.
+						{PRODUCT_NAME} could not load this page. Your records remain available, and records on devices
+						are not affected. Try again, or reload the page.
 					</p>
 					<div className="mt-2 flex flex-wrap gap-3">
 						<Button icon="rotate-cw" onClick={unstable_retry}>

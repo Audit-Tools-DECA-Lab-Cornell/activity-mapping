@@ -29,11 +29,11 @@ test.use({ storageState: authFile("manager") });
 
 const ORIGINAL = "Notes";
 const COULD_NOT_CONFIRM =
-	"DECA Mark could not confirm the save. Your wording is still here. Save again when you are connected.";
+	"Activity Mapping could not confirm the save. Your wording is still here. Save again when you are connected.";
 const UPDATED =
-	"DECA Mark was updated while this page was open. Nothing was saved. Copy your wording, reload, then paste and save.";
+	"Activity Mapping was updated while this page was open. Nothing was saved. Copy your wording, reload, then paste and save.";
 const SIGNED_OUT =
-	"You were signed out. Nothing was saved. Your wording is still here. Open DECA Mark in another tab, sign in, then save here.";
+	"You were signed out. Nothing was saved. Your wording is still here. Open Activity Mapping in another tab, sign in, then save here.";
 
 const isAction = (request: Request) => request.method() === "POST" && request.headers()["next-action"] !== undefined;
 
@@ -395,7 +395,7 @@ test.describe("Show the next observations", () => {
 		await test.step("a bogus action id", async () => {
 			await page.goto(address);
 			await FAILURES[3]!.arm(page);
-			await pressUntilNoted("Nothing more was loaded. DECA Mark was updated while this page was open.");
+			await pressUntilNoted("Nothing more was loaded. Activity Mapping was updated while this page was open.");
 			await page.unroute("**/*");
 		});
 		await test.step("cleared cookies", async () => {

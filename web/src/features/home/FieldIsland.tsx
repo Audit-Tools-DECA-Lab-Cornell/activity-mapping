@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/contour/Icon";
 import { Island } from "@/components/contour/Island";
 import { StateBadge } from "@/components/contour/StateBadge";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 import { FieldPlan } from "./FieldPlan";
 
@@ -31,7 +32,7 @@ const STEPS: { id: string; label: ReactNode; detail: string }[] = [
 	{
 		id: "uploaded",
 		label: <StateBadge kind="queue" state="uploaded" />,
-		detail: "Only after DECA Mark has the record."
+		detail: `Only after ${PRODUCT_NAME} has the record.`
 	}
 ];
 
