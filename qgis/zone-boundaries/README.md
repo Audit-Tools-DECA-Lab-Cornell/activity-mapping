@@ -80,7 +80,7 @@ actual signed CSV/GeoJSON ZIPs must agree. The production converter CLI consumes
 ZIPs and verifies two point events, one multipart whole-zone Inventory, two exact
 snapshots and null source Inventory event geometry.
 
-If the pinned Supabase image is unavailable, `AM_REHEARSAL_IMAGE` may select an
+If the pinned Supabase image is unavailable, `DECAMARK_REHEARSAL_IMAGE` may select an
 explicit cached PostgreSQL 17/PostGIS image containing pg_cron. Such runs use
 synthetic Auth tables and do not prove full Supabase Auth/Storage compatibility.
 

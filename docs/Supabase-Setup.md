@@ -78,9 +78,9 @@ Run these once per Supabase project, from the repository root. Keep every passwo
    docker compose --env-file /dev/null -f database/compose.hosted.yaml down
    docker volume rm fieldmaps_hosted_api_secrets
    docker volume create fieldmaps_hosted_api_secrets
-   read -rs AM_API_PASSWORD
-   printf '%s' "$AM_API_PASSWORD" | docker run --rm -i -v fieldmaps_hosted_api_secrets:/s alpine sh -c 'umask 077; cat > /s/database-password'
-   unset AM_API_PASSWORD
+   read -rs DECAMARK_API_PASSWORD
+   printf '%s' "$DECAMARK_API_PASSWORD" | docker run --rm -i -v fieldmaps_hosted_api_secrets:/s alpine sh -c 'umask 077; cat > /s/database-password'
+   unset DECAMARK_API_PASSWORD
    ```
 
    Store the QGIS password the same way in `fieldmaps_qgis_secrets`, file `training-password`, so the administrator can hand it out. To read it back: `docker run --rm -v fieldmaps_qgis_secrets:/s:ro fieldmaps-hosted-api cat /s/training-password`.

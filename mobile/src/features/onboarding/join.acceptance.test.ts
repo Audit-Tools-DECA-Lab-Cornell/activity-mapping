@@ -23,20 +23,20 @@ const { decideGate } = await import("../auth/gate");
  * Projects with Training once the profile is saved, previews and redeems a join code a manager made,
  * and then has the joined project as the active one. Skipped unless asked for:
  *
- *   AM_JOIN_LOCAL_TEST=1 AM_LOCAL_SUPABASE_KEY=<publishable key from supabase status> \
- *     AM_LOCAL_PROJECT_ID=<project from database/.local/web-workspace.json> \
+ *   DECAMARK_JOIN_LOCAL_TEST=1 DECAMARK_LOCAL_SUPABASE_KEY=<publishable key from supabase status> \
+ *     DECAMARK_LOCAL_PROJECT_ID=<project from database/.local/web-workspace.json> \
  *     pnpm --dir mobile exec vitest run join.acceptance
  *
  * The manager is the seed's `manager@fieldmaps.test`, with the seed's public local password.
  */
 
 const {
-  AM_JOIN_LOCAL_TEST: flag,
-  AM_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
-  AM_LOCAL_SUPABASE_KEY: publishableKey = "",
-  AM_LOCAL_API_URL: apiUrl = "http://127.0.0.1:8001",
-  AM_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
-  AM_LOCAL_PROJECT_ID: projectId = "",
+  DECAMARK_JOIN_LOCAL_TEST: flag,
+  DECAMARK_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
+  DECAMARK_LOCAL_SUPABASE_KEY: publishableKey = "",
+  DECAMARK_LOCAL_API_URL: apiUrl = "http://127.0.0.1:8001",
+  DECAMARK_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
+  DECAMARK_LOCAL_PROJECT_ID: projectId = "",
 } = process.env;
 const enabled = flag === "1";
 const MANAGER = { email: "manager@fieldmaps.test", password: "FieldMaps-local-only-42!" };

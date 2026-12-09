@@ -37,7 +37,7 @@ def before_seed() -> Iterator[str]:
         "run", "--rm", "--pull", "never", "-d", "--name", container, "--user", "postgres",
         "--tmpfs", "/tmp",  # noqa: S108 - socket inside a new, isolated test container
         "--entrypoint", "sh",
-        os.getenv("AM_REHEARSAL_IMAGE", "public.ecr.aws/supabase/postgres:17.6.1.171"),
+        os.getenv("DECAMARK_REHEARSAL_IMAGE", "public.ecr.aws/supabase/postgres:17.6.1.171"),
         "-c",
         "initdb -D /tmp/seed-db -A trust >/tmp/init.log && "
         "exec postgres -D /tmp/seed-db -c shared_preload_libraries=pg_cron "

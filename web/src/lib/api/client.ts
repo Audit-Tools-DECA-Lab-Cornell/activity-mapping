@@ -6,6 +6,7 @@ import { cache } from "react";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { createClient as createSupabaseClient } from "@/lib/supabase/server";
 
+import { resolveApiBaseUrl } from "./base-url";
 import { ApiError, apiRequestError, parseApiError } from "./errors";
 import { identitySchema } from "./identity";
 import type { components, paths } from "./schema";
@@ -41,6 +42,11 @@ export const session = cache(async (): Promise<ApiSession> => {
 	return { status: "signed-in", token: data.session.access_token, userId: claims.claims.sub, email };
 });
 
+/** Use the same server-side API address for typed calls and direct server-side reads. */
+export function serverApiUrl(): string | null {
+	return resolveApiBaseUrl(process.env.DECAMARK_API_URL, process.env.AM_API_URL);
+}
+
 /**
  * The API client for this request, authenticated as the signed-in person. Each request gets its own
  * timeout signal: one signal shared by the client would expire for every later request at once.
@@ -49,7 +55,7 @@ export const apiClient = cache(async () => {
 	const current = await session();
 	if (current.status === "unconfigured") throw new ApiError("storage_unavailable", "retry");
 	if (current.status === "signed-out") throw new ApiError("token_invalid", "sign-in");
-	const baseUrl = process.env.AM_API_URL;
+	const baseUrl = serverApiUrl();
 	if (!baseUrl) throw new ApiError("storage_unavailable", "retry");
 	return createClient<paths>({
 		baseUrl,

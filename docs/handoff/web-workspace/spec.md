@@ -25,7 +25,7 @@ Approved plan summary: docs/handoff/web-workspace/plan.md. Read it first, then t
 - Accessible: labels on every field, focus states kept, icon-only buttons have `aria-label`, tables have headers, 390 px layout works (tables become row cards or scroll inside their island, never the page).
 
 ## Facts about the API (verify against contracts/openapi.json and backend/src/fieldmaps_api/routers/*.py)
-- Base: server env `AM_API_URL` (server calls), `NEXT_PUBLIC_AM_API_URL` (browser package transfer only). Bearer = the Supabase access token.
+- Base: server env `DECAMARK_API_URL` (server calls), `NEXT_PUBLIC_DECAMARK_API_URL` (browser package transfer only). Bearer = the Supabase access token.
 - IDs: org and project are UUIDs in the API. Web URLs: `/o/<org slug>/p/<project code>/…` (DECA Lab = `deca-lab`, Play Study = `play-study`). Map via `/v1/me` memberships.
 - `/v1/me` → `profile {user_id, display_name|null, observer_initials|null, locale, created_at}`, `organization_memberships[] {organization_id, name, slug, role owner|admin|member}`, `project_memberships[] {project_id, organization_id, name, code, is_training, role manager|observer|viewer}`. No email (email comes from Supabase claims). Org owners/admins are reported as `manager` of every project in their org. Training project belongs to a platform org with no slug in memberships → hide `is_training` projects everywhere.
 - 403 rules: `GET /v1/orgs/{org}` and `GET /v1/orgs/{org}/members` owner/admin only; project members & invitations lists managers only; drafts invisible to non-managers (404). Gate in the UI first, never call these for users without the role.
@@ -55,7 +55,7 @@ Approved plan summary: docs/handoff/web-workspace/plan.md. Read it first, then t
 - Do not substitute any sample project or hard-coded user when a lookup is empty or fails.
 
 ## Local acceptance stack (WP9 and final verification)
-- `pnpm db:start` (local Supabase; start `dockerd` first if `docker info` fails), API from `backend/`: `AM_CONFIG=config.auth-local.json uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src --port 8001`, then from root `node --test database/seed-web-workspace.test.mjs && node database/seed-web-workspace.mjs`.
+- `pnpm db:start` (local Supabase; start `dockerd` first if `docker info` fails), API from `backend/`: `DECAMARK_CONFIG=config.auth-local.json uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src --port 8001`, then from root `node --test database/seed-web-workspace.test.mjs && node database/seed-web-workspace.mjs`.
 - Accounts `{owner,admin,manager,observer,viewer,outsider,joiner,other-owner}@fieldmaps.test`, password `FieldMaps-local-only-42!` (public local test credential). Manifest (IDs, emails, expected counts, public config only) `database/.local/web-workspace.json`. Route `/o/web-acceptance/p/play-study`.
 - Data: 2 sites (Fall Creek + an empty site), a ready package then a blocked package, a published test form `workspace-check-v1` + a draft, 8 observations on 2026-10-07 (4 Standard / 2 Reliability / 2 Inventory, all Zone A). Mutating E2E tests create their own resources or tolerate extra records (seed is not reset between runs).
 - NEVER point the seed or E2E at hosted services. Never read `.env*` files; pass local public config via env vars on the command line (the local anon key comes from `supabase status`, as the seed does).
@@ -98,7 +98,7 @@ Server-only data layer (`import "server-only"`):
   `listObservations(projectId, site?, roundType?): Promise<{rows: ObservationRow[]; limited: boolean}>`, `getObservation(projectId, id)`.
   Reads throw `ApiError`; pages wrap with `settle()`.
 - `W/lib/api/mutations.ts` (server-only, not cached): `createProject, patchProject, patchOrganization, transferOwnership, setOrgRole, removeOrgMember, createOrgInvitation, revokeOrgInvitation, setProjectRole, removeProjectMember, createProjectInvitation, revokeProjectInvitation, createSite, patchSite, createForm, createDraft, saveDraft, discardDraft, publishVersion, retireVersion, previewInvitation, redeemInvitation`.
-- `W/lib/api/browser.ts` (client-only): `browserApi()` openapi-fetch against `NEXT_PUBLIC_AM_API_URL` with the token from `createBrowserClient` (`W/lib/supabase/client.ts`) `auth.getSession()` (refresh when expiring within 60 s); `preparePackage(projectId, submission)`, `downloadPackageArchive(projectId, packageId, fileName)`.
+- `W/lib/api/browser.ts` (client-only): `browserApi()` openapi-fetch against `NEXT_PUBLIC_DECAMARK_API_URL` with the token from `createBrowserClient` (`W/lib/supabase/client.ts`) `auth.getSession()` (refresh when expiring within 60 s); `preparePackage(projectId, submission)`, `downloadPackageArchive(projectId, packageId, fileName)`.
 - Type aliases for API schemas: export from `W/lib/api/types.ts` (e.g. `export type Site = components["schemas"]["Site"]`, ObservationRow, PackageSummary, PackageDetail, FormSummary, FormVersionDetail, Project, Organization, ProjectMember, OrganizationMember, Invitation, InvitationCreated, InvitationPreview, StoredObservation).
 
 ## Routes (WP0B owns layouts; WPs own pages)

@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 zone_container="fieldmaps-zone-api-$$"
 zone_root=/var/lib/postgresql/zone-tests
-zone_image=${AM_REHEARSAL_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.171}
+zone_image=${DECAMARK_REHEARSAL_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.171}
 zone_container_id=$(docker run --rm --pull never -d --name "$zone_container" --user postgres \
   --tmpfs /tmp -p 127.0.0.1::5432 --entrypoint sh "$zone_image" -c \
   'initdb -D /tmp/zone-db -A trust >/tmp/init.log && printf "host all all 0.0.0.0/0 trust\n" >> /tmp/zone-db/pg_hba.conf && exec postgres -D /tmp/zone-db -c shared_preload_libraries=pg_cron -c cron.database_name=postgres -c listen_addresses=* -k /tmp')
@@ -55,8 +55,8 @@ for zone_migration in supabase/migrations/*.sql; do
 done
 zone_psql -f "$zone_root/supabase/seed.sql"
 zone_port=$(docker port "$zone_container" 5432/tcp | sed 's/127.0.0.1://')
-export AM_TEST_DATABASE_CONTAINER="$zone_container"
-export AM_TEST_DATABASE_URL="postgresql+asyncpg://fieldmaps_api@127.0.0.1:$zone_port/postgres"
+export DECAMARK_TEST_DATABASE_CONTAINER="$zone_container"
+export DECAMARK_TEST_DATABASE_URL="postgresql+asyncpg://fieldmaps_api@127.0.0.1:$zone_port/postgres"
 cd backend
 exec_test=./.venv/bin/python
 "$exec_test" -m pytest "$@"

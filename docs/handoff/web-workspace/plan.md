@@ -148,6 +148,6 @@ The API already has everything needed (`contracts/openapi.json`): `/v1/me`, orgs
 
 ## After merge (owner)
 
-- Vercel needs `NEXT_PUBLIC_AM_API_URL=https://field-maps.onrender.com` (browser upload and download) and `AM_API_URL`.
+- Vercel needs `NEXT_PUBLIC_DECAMARK_API_URL=https://field-maps.onrender.com` (browser upload and download) and `DECAMARK_API_URL`.
 - The API's CORS allows `decamark.vercel.app`. If production uses another domain, add it to `browser_origins` in `backend/config.render.json`.
 - Janet owns DECA Lab (she ran the bootstrap), so she can add you from Organization members.

@@ -9,7 +9,7 @@ esac
 
 baseline_container="decamark-baseline-$$"
 baseline_root=/var/lib/postgresql/baseline-tests
-baseline_image=${AM_REHEARSAL_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.171}
+baseline_image=${DECAMARK_REHEARSAL_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.171}
 baseline_container_id=$(docker run --rm --pull never -d --name "$baseline_container" --user postgres \
   --tmpfs /tmp --entrypoint sh "$baseline_image" -c \
   'initdb -D /tmp/baseline-db -A trust >/tmp/init.log && exec postgres -D /tmp/baseline-db -c shared_preload_libraries=pg_cron -c cron.database_name=postgres -c listen_addresses= -k /tmp')

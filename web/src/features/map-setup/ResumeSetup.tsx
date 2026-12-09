@@ -4,14 +4,15 @@ import { z } from "zod";
 
 import { ButtonLink } from "@/components/contour/Button";
 import { Note } from "@/components/contour/Note";
-import { session } from "@/lib/api/client";
+import { serverApiUrl, session } from "@/lib/api/client";
 
 import { setupSummarySchema } from "./schema";
 
 const summaries = z.array(setupSummarySchema);
+/** Read the latest setup draft using the same API address as other server reads. */
 async function readActive(projectId: string, siteId: string) {
 	const identity = await session();
-	const base = process.env.AM_API_URL;
+	const base = serverApiUrl();
 	if (identity.status !== "signed-in" || !base) throw new Error("Map setup access could not be confirmed");
 	const response = await fetch(`${base}/v1/projects/${projectId}/sites/${siteId}/map-setups`, {
 		cache: "no-store",

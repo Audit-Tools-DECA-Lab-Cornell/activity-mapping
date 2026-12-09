@@ -37,8 +37,8 @@ The GitHub repository is now `Audit-Tools-DECA-Lab-Cornell/activity-mapper`. Git
 | Collector app links | `mobile/src/features/auth/links.ts`, `mobile/app/(app)/(tabs)/account/*.tsx` show `decamark.vercel.app/privacy`, `/account`, `/privacy/delete-data` | Installed builds keep these links, so the old host must keep answering, by redirect, for as long as those builds are in use. Change them in a later collector build |
 | Store privacy policy URL | Play Console and App Store Connect listings | Still the old host. Update the listing after the cutover. The redirect keeps it working until then |
 | Installed web app (PWA) | `lib/pwa/service-worker.js` (scoped to its origin) | An install from the old host opens the old origin and is redirected. Reinstall from the new host |
-| Vercel environment variables | `NEXT_PUBLIC_SUPABASE_*`, `AM_API_URL`, `NEXT_PUBLIC_AM_API_URL`, `NEXT_PUBLIC_ANDROID_APP_URL`, `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | None holds the web host. The API address moved from `DECAMARK_API_URL` / `NEXT_PUBLIC_DECAMARK_API_URL` to `AM_API_URL` / `NEXT_PUBLIC_AM_API_URL`, already set in Vercel. Delete the old pair after the next production deploy |
-| API configuration file | `AM_CONFIG=config.render.json` on Render (was `DECAMARK_CONFIG`) | Add `AM_CONFIG` on Render **before** deploying the code that reads it. Without it the API reads `config.local.json` and does not start. Delete `DECAMARK_CONFIG` afterwards |
+| Vercel API address | `DECAMARK_API_URL` and `NEXT_PUBLIC_DECAMARK_API_URL` | Keep both; they point to the existing Render API in production. `AM_API_URL` and `NEXT_PUBLIC_AM_API_URL` are fallback aliases only. The browser address is compiled into the build |
+| API configuration file | `DECAMARK_CONFIG=config.render.json` on Render | Keep this key and file. `AM_CONFIG` is a fallback alias, not a cutover prerequisite. The file selects the existing Supabase project |
 | Collector deep links | `scheme: "decamark"` in `mobile/app.config.ts` | Custom scheme, not tied to a host. No change |
 
 Kept as they are on purpose: package names, the `decamark` URL scheme, cookie names (`fm-*`), cache names (`decamark-public-*`), API routes, database identifiers and the `fieldmaps_*` Python package. Renaming them would sign people out, orphan caches or break deployed clients.
@@ -90,6 +90,7 @@ No DNS change is needed for the `*.vercel.app` hosts. `maps.decalab-cornell.tech
 
 Each step undoes on its own, newest first:
 
+- Keep `DECAMARK_CONFIG`, `DECAMARK_API_URL` and `NEXT_PUBLIC_DECAMARK_API_URL` available through rollback. Earlier source revisions don't read the `AM_*` aliases.
 - Redirects: Vercel → Domains → `decamark.vercel.app` (and `maps.decalab-cornell.tech`) → Edit → set back to "Connect to an environment: Production". It serves directly again within a minute, and the API still allows it.
 - Step 4: set `EMAIL_APP_URL` back to `https://decamark.vercel.app` (or delete it, which uses that default) and redeploy the API.
 - Step 3: set Site URL back to `https://decamark.vercel.app`. The extra Redirect URL entry is harmless and can stay.

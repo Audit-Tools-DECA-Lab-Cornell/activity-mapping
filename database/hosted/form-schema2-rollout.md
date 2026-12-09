@@ -50,10 +50,10 @@ From the release checkout's root, in the same shell:
 
 ```sh
 umask 077
-AM_SCHEMA2_DIR=$(mktemp -d "${TMPDIR:-/tmp}/deca-schema2.XXXXXX")
+DECAMARK_SCHEMA2_DIR=$(mktemp -d "${TMPDIR:-/tmp}/deca-schema2.XXXXXX")
 psql -X --dbname 'service=decamark-production-admin' -v ON_ERROR_STOP=1 -c 'SELECT current_database(), current_user, inet_server_addr(), version();'
 psql -X --dbname 'service=decamark-production-admin' -v ON_ERROR_STOP=1 -c 'SELECT version,name FROM supabase_migrations.schema_migrations ORDER BY version;'
-psql -X --dbname 'service=decamark-production-admin' -qAt -v ON_ERROR_STOP=1 -c "BEGIN READ ONLY; SET LOCAL row_security=off; SELECT coalesce(json_agg(json_build_object('id',id,'schema_version',schema_version,'definition_text',definition::text) ORDER BY id),'[]'::json) FROM fieldmaps.form_versions; COMMIT;" > "$AM_SCHEMA2_DIR/forms-before.json"
+psql -X --dbname 'service=decamark-production-admin' -qAt -v ON_ERROR_STOP=1 -c "BEGIN READ ONLY; SET LOCAL row_security=off; SELECT coalesce(json_agg(json_build_object('id',id,'schema_version',schema_version,'definition_text',definition::text) ORDER BY id),'[]'::json) FROM fieldmaps.form_versions; COMMIT;" > "$DECAMARK_SCHEMA2_DIR/forms-before.json"
 ```
 
 Confirm the displayed database/server against the intended project's connection
@@ -72,7 +72,7 @@ refusal. Do not bypass refusal or rewrite frozen forms
 to force it through.
 
 ```sh
-pnpm --silent db:forms:prepare < "$AM_SCHEMA2_DIR/forms-before.json" > "$AM_SCHEMA2_DIR/apply.sql"
+pnpm --silent db:forms:prepare < "$DECAMARK_SCHEMA2_DIR/forms-before.json" > "$DECAMARK_SCHEMA2_DIR/apply.sql"
 ```
 
 Stop if preparation fails. It emits no SQL on validation failure; an empty output
@@ -110,11 +110,11 @@ This is the production mutation. Run it only with explicit approval for the
 confirmed target and release, after steps 1–3 pass:
 
 ```sh
-psql -X --dbname 'service=decamark-production-admin' -v ON_ERROR_STOP=1 -f "$AM_SCHEMA2_DIR/apply.sql"
+psql -X --dbname 'service=decamark-production-admin' -v ON_ERROR_STOP=1 -f "$DECAMARK_SCHEMA2_DIR/apply.sql"
 psql -X --dbname 'service=decamark-production-admin' -v ON_ERROR_STOP=1 -c 'SELECT schema_version,count(*) FROM fieldmaps.form_versions GROUP BY schema_version;'
 psql -X --dbname 'service=decamark-production-admin' -v ON_ERROR_STOP=1 -c "SELECT pg_get_expr(d.adbin,d.adrelid) AS schema_default FROM pg_attrdef d JOIN pg_attribute a ON a.attrelid=d.adrelid AND a.attnum=d.adnum WHERE d.adrelid='fieldmaps.form_versions'::regclass AND a.attname='schema_version'; SELECT tgenabled FROM pg_trigger WHERE tgrelid='fieldmaps.form_versions'::regclass AND tgname='immutable_form_version'; SELECT version,name FROM supabase_migrations.schema_migrations WHERE version='20261024090000';"
-psql -X --dbname 'service=decamark-production-admin' -qAt -v ON_ERROR_STOP=1 -c "BEGIN READ ONLY; SET LOCAL row_security=off; SELECT coalesce(json_agg(json_build_object('id',id,'schema_version',schema_version,'definition_text',definition::text) ORDER BY id),'[]'::json) FROM fieldmaps.form_versions; COMMIT;" > "$AM_SCHEMA2_DIR/forms-after.json"
-PYTHONPATH=backend/src backend/.venv/bin/python - "$AM_SCHEMA2_DIR" <<'PY'
+psql -X --dbname 'service=decamark-production-admin' -qAt -v ON_ERROR_STOP=1 -c "BEGIN READ ONLY; SET LOCAL row_security=off; SELECT coalesce(json_agg(json_build_object('id',id,'schema_version',schema_version,'definition_text',definition::text) ORDER BY id),'[]'::json) FROM fieldmaps.form_versions; COMMIT;" > "$DECAMARK_SCHEMA2_DIR/forms-after.json"
+PYTHONPATH=backend/src backend/.venv/bin/python - "$DECAMARK_SCHEMA2_DIR" <<'PY'
 import json
 import sys
 from pathlib import Path

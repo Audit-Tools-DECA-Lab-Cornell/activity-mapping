@@ -122,7 +122,7 @@ and [migration workflow](https://supabase.com/docs/guides/deployment/database-mi
 | --- | --- |
 | Preflight requires schema 1 but finds schema 2 | The local upgrade is already recorded and all local rows are schema 2; stop local migration commands |
 | `forms-before.json` does not exist | No authorized hosted snapshot was captured; preparation cannot run yet |
-| `/forms-before.json` does not exist | `AM_SCHEMA2_DIR` was unset; it is created in the operator procedure before use |
+| `/forms-before.json` does not exist | `DECAMARK_SCHEMA2_DIR` was unset; it is created in the operator procedure before use |
 | `zsh: parse error near '|'` | A Markdown table row was pasted into the shell; copy only a command from a code block |
 
 ## Local development

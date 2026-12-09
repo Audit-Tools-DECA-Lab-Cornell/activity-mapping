@@ -129,8 +129,8 @@ const button = (tree, label) => find(tree, "Button", props => [props.children].f
 // No real providers: this in-memory HTTP server implements only the documented form CAS contract.
 test("actual save → review → publish flow retains ETags, local edits and explicit review on conflict", async () => {
 	const previousFetch = globalThis.fetch;
-	const previousUrl = process.env.AM_API_URL;
-	process.env.AM_API_URL = "http://forms.test";
+	const previousUrl = process.env.DECAMARK_API_URL;
+	process.env.DECAMARK_API_URL = "http://forms.test";
 	let revision = 1;
 	state.current = {
 		version_id: "00000000-0000-4000-8000-000000000001",
@@ -254,8 +254,8 @@ test("actual save → review → publish flow retains ETags, local edits and exp
 			discard?.unmount();
 		});
 		globalThis.fetch = previousFetch;
-		if (previousUrl === undefined) delete process.env.AM_API_URL;
-		else process.env.AM_API_URL = previousUrl;
+		if (previousUrl === undefined) delete process.env.DECAMARK_API_URL;
+		else process.env.DECAMARK_API_URL = previousUrl;
 	}
 });
 

@@ -53,19 +53,22 @@ class Settings(BaseModel):
         return self
 
 
-CONFIG_VARIABLE = "AM_CONFIG"
+CONFIG_VARIABLE = "DECAMARK_CONFIG"
+CONFIG_ALIAS = "AM_CONFIG"
 DEFAULT_CONFIG = Path("config.local.json")
 
 
 def configured_path() -> Path:
-    """Name the configuration file to read: AM_CONFIG, or the local development one."""
-    named = os.environ.get(CONFIG_VARIABLE, "").strip()
-    return Path(named) if named else DEFAULT_CONFIG
+    """Keep the deployed config when both keys exist; accept the alias when it is absent."""
+    for variable in (CONFIG_VARIABLE, CONFIG_ALIAS):
+        if named := os.environ.get(variable, "").strip():
+            return Path(named)
+    return DEFAULT_CONFIG
 
 
 def read_local_settings() -> Settings:
     path = configured_path()
     if not path.is_file():
-        msg = f"No configuration at {path}; set {CONFIG_VARIABLE} to the file the service reads"
+        msg = f"No config at {path}; set {CONFIG_VARIABLE} or {CONFIG_ALIAS} to a valid file"
         raise FileNotFoundError(msg)
     return Settings.model_validate_json(path.read_bytes())

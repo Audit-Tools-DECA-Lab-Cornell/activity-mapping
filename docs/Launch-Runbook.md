@@ -43,7 +43,7 @@ New **Web Service** from this repository:
 | Region | Virginia (US East), near the database pooler |
 | Instance | Starter or larger, so it does not sleep between requests |
 | Health check path | `/ready` |
-| Environment variable | `AM_CONFIG=config.render.json` |
+| Environment variable | `DECAMARK_CONFIG=config.render.json`. `AM_CONFIG` is a fallback only; keep the existing key for rollback. |
 | Secret File | `database-password`: the hosted `fieldmaps_api` password, nothing else (`node scripts/api-role-password.mjs` makes a new one) |
 
 The password is in your local volume: `docker run --rm -v fieldmaps_hosted_api_secrets:/s alpine cat /s/database-password`. Account deletion needs a second Secret File, `supabase-secret-key`, and `auth_admin_key_file` in the configuration (BE-08); without it, deleting an account answers "not available yet" and changes nothing.
@@ -64,10 +64,12 @@ Production environment variables, then redeploy. `NEXT_PUBLIC_` values are compi
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://lezmqhuucfwqknspgcdy.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the project's publishable key (as in `mobile/config/staging.json`) |
-| `AM_API_URL` | `https://field-maps.onrender.com`, no trailing slash. The web server reads and writes the API with it |
-| `NEXT_PUBLIC_AM_API_URL` | the same value. The browser uploads and downloads map packages (up to 24 MiB, more than Vercel passes through) straight to the API with it |
+| `DECAMARK_API_URL` | `https://field-maps.onrender.com`, no trailing slash. The web server reads and writes the API with it |
+| `NEXT_PUBLIC_DECAMARK_API_URL` | the same value. The browser uploads and downloads map packages (up to 24 MiB, more than Vercel passes through) straight to the API with it |
 | `NEXT_PUBLIC_ANDROID_APP_URL` | Optional. An https link to the Android build. When it is set, the home page and the collect page show it |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | A secret from `openssl rand -base64 32`, set for Production and Preview and never changed or committed. It keeps the ids of the web's save actions the same across deploys, so a page left open still saves after a deploy, unless that deploy renamed or moved the action. Then the page keeps the typed work and asks the manager to copy it and reload (WEB-44, D34, OPS-20) |
+
+If already set, `AM_API_URL` and `NEXT_PUBLIC_AM_API_URL` can remain as fallback aliases. Keep both existing `DECAMARK` keys for rollback, and use the same API address for the browser and server within each deployment environment.
 
 The free Vercel plan has no Skew Protection, so during the pilot, deploy the web outside the times managers are editing forms or settings.
 
@@ -82,7 +84,7 @@ Check: sign in at `https://decamark.vercel.app/sign-in` with your account. Befor
 From the repository, signed in as your own account:
 
 ```sh
-AM_API_URL=https://<service>.onrender.com \
+DECAMARK_API_URL=https://<service>.onrender.com \
 SUPABASE_URL=https://lezmqhuucfwqknspgcdy.supabase.co \
 SUPABASE_PUBLISHABLE_KEY=<publishable key> \
 MANAGER_EMAIL=<your email> \

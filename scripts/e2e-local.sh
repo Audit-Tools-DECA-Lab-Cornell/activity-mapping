@@ -211,7 +211,7 @@ else
   # Email delivery stays off on the local stack: the API turns it on whenever a provider is configured in its
   # environment (backend/src/fieldmaps_api/email/config.py), and a test run must never send real email.
   start_detached "$state/api.log" env -u BREVO_API_KEY -u BREVO_SENDER_EMAIL EMAIL_ENABLED=false \
-    AM_CONFIG=config.auth-local.json \
+    DECAMARK_CONFIG=config.auth-local.json \
     uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src \
     --host 127.0.0.1 --port 8001
   echo "$last_pid" >"$state/api.pid"
@@ -246,7 +246,7 @@ loopback "$supabase_url/" 54321
 unset NEXT_PUBLIC_FIELDMAPS_PROJECT_ID NEXT_PUBLIC_ANDROID_APP_URL NEXT_PUBLIC_PREVIEW_TOOLS
 export __NEXT_PROCESSED_ENV=true NEXT_TELEMETRY_DISABLED=1
 export NEXT_PUBLIC_SUPABASE_URL="$supabase_url" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$supabase_key"
-export AM_API_URL="$api_url" NEXT_PUBLIC_AM_API_URL="$api_url"
+export DECAMARK_API_URL="$api_url" NEXT_PUBLIC_DECAMARK_API_URL="$api_url"
 
 # ---- Web app -----------------------------------------------------------------------------------------------------
 start_web() { # dev|prod

@@ -2,7 +2,7 @@
 
 Not collected by any suite. Run it against a disposable database with the rehearsal runner:
 
-    AM_REHEARSAL_IMAGE=<postgres image> sh database/zone-api-rehearsal.sh \
+    DECAMARK_REHEARSAL_IMAGE=<postgres image> sh database/zone-api-rehearsal.sh \
         -c pyproject.toml "$PWD/mobile/scripts/training-api-acceptance.py"
 
 The runner builds every migration (DB-20's Training seed included) into a throwaway Postgres
