@@ -6,6 +6,7 @@ import { saveBlob, saveText } from "@/lib/download";
 import { zonesGeoJson } from "@/lib/export/files";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 
+import { resolveApiBaseUrl } from "./base-url";
 import { ApiError, apiRequestError, parseApiError } from "./errors";
 import { filterQuery, type ObservationFilters } from "./observations";
 import type { paths } from "./schema";
@@ -27,7 +28,8 @@ const TRANSFER_TIMEOUT_MS = 180_000;
 
 /** The API's address for the browser, or null when this deployment does not set one. */
 export function browserApiUrl(): string | null {
-	return process.env.NEXT_PUBLIC_DECAMARK_API_URL || null;
+	// Next.js can inline these public values only when the property names are static.
+	return resolveApiBaseUrl(process.env.NEXT_PUBLIC_DECAMARK_API_URL, process.env.NEXT_PUBLIC_AM_API_URL);
 }
 
 /**

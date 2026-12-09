@@ -100,11 +100,13 @@ cp .env.example .env.local   # then edit if your API is not on 127.0.0.1:8000
 | `NEXT_PUBLIC_DECAMARK_API_URL` | The same origin, for the browser's package upload and download |
 | `NEXT_PUBLIC_ANDROID_APP_URL` | Optional. An https link to the Android build. When set, the home page and the collect page show it |
 
+Keep the existing API keys on Vercel so older builds can still deploy. `AM_API_URL` and `NEXT_PUBLIC_AM_API_URL` are fallback aliases if their corresponding `DECAMARK` keys are unset or blank. Configure the server and browser to use the same API within each deployment environment.
+
 `NEXT_PUBLIC_` variables are compiled into the browser bundle, so they are public by construction. Never put a token or key beside them. Next.js reads `.env.local` at build time, so restart `pnpm dev` after changing one; on Vercel, set it in **Project → Settings → Environment Variables** and redeploy, since a running deployment will not pick it up.
 
 Workspace navigation, row links and action links disable speculative Next.js prefetching. Rendering a tab bar or scrolling observations should not fetch every linked screen and repeat its authenticated reads. `ButtonLink` and `TextLink` can explicitly opt in with `prefetch`. Reads still run on navigation, explicit retry and successful mutations.
 
-The API must also name the web origin. Browsers preflight a cross-origin request that carries an `Authorization` header, and the API allows no origin by default, so add the web origin to `browser_origins` in the API's configuration (`backend/config.local.json` locally, `backend/config.render.json` deployed) — see [the API README](../backend/README.md). Miss that step and a package upload or download fails in the browser's network layer before the API is reached; the pages the server renders still load. Vercel preview deployments get a new hostname per branch, so those are covered by `browser_origin_pattern` rather than listed.
+The API must also name the web origin. Browsers preflight a cross-origin request that carries an `Authorization` header, and the API allows no origin by default, so add it to the API's `browser_origins` — see [the API README](../backend/README.md). Miss that step and the browser blocks package uploads and downloads even when server-rendered pages load. For Activity Mapping previews, allow the exact Vercel origin on the isolated preview API as described in the [cutover runbook](../docs/Activity-Mapping-Cutover.md#before-production-preview).
 
 A page served over HTTPS may not call an API on `http://127.0.0.1`, so the deployed site needs a deployed API over HTTPS. Uploading takes the signed-in person's own access, and the API accepts it only from a project manager.
 

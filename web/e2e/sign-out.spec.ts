@@ -131,14 +131,16 @@ test("signing out on the web leaves the account's other session alive and forget
 			await expect(phonePage.getByRole("main")).toContainText(email);
 		});
 
-		await test.step('"Not you?" on the join page does the same', async () => {
+		await test.step("Switch account on the join page does the same", async () => {
 			await signInWith(page, email);
 			await rememberPlace(page, project);
 			await page.goto("/join");
-			await page.getByRole("button", { name: "Not you?" }).click();
+			await page.getByRole("button", { name: "Switch account", exact: true }).click();
 			await expect(page).toHaveURL(/\/sign-in\?next=%2Fjoin$/, { timeout: 30_000 });
 			expect((await cookieNames(page)).filter(name => SESSION_COOKIE.test(name))).toEqual([]);
-			expect.soft(await cookieNames(page), "the last place is gone after Not you?").not.toContain(PLACE_COOKIE);
+			expect
+				.soft(await cookieNames(page), "the last place is gone after switching accounts")
+				.not.toContain(PLACE_COOKIE);
 			const refreshed = await refreshSession(phoneToken);
 			expect(refreshed.status, "the other session's refresh token is still accepted").toBe(200);
 		});

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { authFile, signIn } from "./support/auth";
+import { authFile, PASSWORD, signIn } from "./support/auth";
 import { orgPath, person, projectPath, SEED } from "./support/manifest";
 
 /** Plan step 1, and where each kind of account lands from `/o`. */
@@ -24,10 +24,17 @@ test.describe("signing in", () => {
 		await expect(menu).toContainText(me.initials);
 	});
 
-	test("a signed-out visit to the workspace asks for sign-in and keeps the destination", async ({ page }) => {
-		await page.goto(projectPath("data"));
+	test("a signed-out deep link keeps the destination and query through sign-in", async ({ page }) => {
+		const destination = `${projectPath("data")}?site=${SEED.sites.fallCreek}`;
+		await page.goto(destination);
 		await expect(page).toHaveURL(url => url.pathname === "/sign-in");
-		expect(new URL(page.url()).searchParams.get("next")).toBe(projectPath("data"));
+		expect(new URL(page.url()).searchParams.get("next")).toBe(destination);
+
+		// Submit the form on the redirected page so the app must use the destination it carried there.
+		await page.getByLabel("Email address").fill(person("manager").email);
+		await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+		await page.getByRole("button", { name: "Sign in", exact: true }).click();
+		await expect(page).toHaveURL(url => `${url.pathname}${url.search}` === destination);
 	});
 });
 
