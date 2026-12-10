@@ -1,0 +1,373 @@
+{
+  "formVersion": "soplay-draft-v1",
+  "definitions": {},
+  "cases": [
+    {
+      "id": "inaccessible-area-prunes-all-follow-up-answers",
+      "steps": [
+        {
+          "answers": {
+            "reliability": "no",
+            "temp_f": 68,
+            "period": "R",
+            "start_time": "10:30:00",
+            "area": "A",
+            "condition_area": "no",
+            "condition_usable": "yes",
+            "condition_supervised": "no",
+            "condition_organized": "no",
+            "condition_equipment": "no",
+            "girls_s": 0,
+            "girls_l": 0,
+            "girls_v": 0,
+            "boys_s": 0,
+            "boys_l": 0,
+            "boys_v": 0,
+            "activity_age_group": "younger",
+            "activity_type": "younger_11",
+            "activity_other": "Scooter practice"
+          },
+          "expected": {
+            "visible": [
+              "reliability",
+              "temp_f",
+              "period",
+              "start_time",
+              "area",
+              "condition_area"
+            ],
+            "problems": [],
+            "answers": {
+              "reliability": "no",
+              "temp_f": 68,
+              "period": "R",
+              "start_time": "10:30:00",
+              "area": "A",
+              "condition_area": "no"
+            },
+            "dropped": [
+              "condition_usable",
+              "condition_supervised",
+              "condition_organized",
+              "condition_equipment",
+              "girls_s",
+              "girls_l",
+              "girls_v",
+              "boys_s",
+              "boys_l",
+              "boys_v",
+              "activity_age_group",
+              "activity_type",
+              "activity_other"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "zero-counts-are-valid",
+      "steps": [
+        {
+          "answers": {
+            "reliability": "no",
+            "temp_f": 68,
+            "period": "R",
+            "start_time": "10:30:00",
+            "area": "A",
+            "condition_area": "yes",
+            "condition_usable": "yes",
+            "condition_supervised": "no",
+            "condition_organized": "no",
+            "condition_equipment": "no",
+            "girls_s": 0,
+            "girls_l": 0,
+            "girls_v": 0,
+            "boys_s": 0,
+            "boys_l": 0,
+            "boys_v": 0,
+            "activity_age_group": "younger",
+            "activity_type": "younger_0"
+          },
+          "expected": {
+            "visible": [
+              "reliability",
+              "temp_f",
+              "period",
+              "start_time",
+              "area",
+              "condition_area",
+              "condition_usable",
+              "condition_supervised",
+              "condition_organized",
+              "condition_equipment",
+              "girls_s",
+              "girls_l",
+              "girls_v",
+              "boys_s",
+              "boys_l",
+              "boys_v",
+              "activity_age_group",
+              "activity_type"
+            ],
+            "problems": [],
+            "answers": {
+              "reliability": "no",
+              "temp_f": 68,
+              "period": "R",
+              "start_time": "10:30:00",
+              "area": "A",
+              "condition_area": "yes",
+              "condition_usable": "yes",
+              "condition_supervised": "no",
+              "condition_organized": "no",
+              "condition_equipment": "no",
+              "girls_s": 0,
+              "girls_l": 0,
+              "girls_v": 0,
+              "boys_s": 0,
+              "boys_l": 0,
+              "boys_v": 0,
+              "activity_age_group": "younger",
+              "activity_type": "younger_0"
+            },
+            "dropped": [],
+            "labels": {
+              "activity_type": "Most prominent physical activity for younger children"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "age-group-change-prunes-the-old-activity-and-description",
+      "steps": [
+        {
+          "answers": {
+            "reliability": "no",
+            "temp_f": 68,
+            "period": "R",
+            "start_time": "10:30:00",
+            "area": "A",
+            "condition_area": "yes",
+            "condition_usable": "yes",
+            "condition_supervised": "no",
+            "condition_organized": "no",
+            "condition_equipment": "no",
+            "girls_s": 0,
+            "girls_l": 0,
+            "girls_v": 0,
+            "boys_s": 0,
+            "boys_l": 0,
+            "boys_v": 0,
+            "activity_age_group": "younger",
+            "activity_type": "younger_11",
+            "activity_other": "Scooter practice"
+          },
+          "expected": {
+            "visible": [
+              "reliability",
+              "temp_f",
+              "period",
+              "start_time",
+              "area",
+              "condition_area",
+              "condition_usable",
+              "condition_supervised",
+              "condition_organized",
+              "condition_equipment",
+              "girls_s",
+              "girls_l",
+              "girls_v",
+              "boys_s",
+              "boys_l",
+              "boys_v",
+              "activity_age_group",
+              "activity_type",
+              "activity_other"
+            ],
+            "problems": [],
+            "answers": {
+              "reliability": "no",
+              "temp_f": 68,
+              "period": "R",
+              "start_time": "10:30:00",
+              "area": "A",
+              "condition_area": "yes",
+              "condition_usable": "yes",
+              "condition_supervised": "no",
+              "condition_organized": "no",
+              "condition_equipment": "no",
+              "girls_s": 0,
+              "girls_l": 0,
+              "girls_v": 0,
+              "boys_s": 0,
+              "boys_l": 0,
+              "boys_v": 0,
+              "activity_age_group": "younger",
+              "activity_type": "younger_11",
+              "activity_other": "Scooter practice"
+            },
+            "dropped": [],
+            "labels": {
+              "activity_type": "Most prominent physical activity for younger children"
+            }
+          }
+        },
+        {
+          "answers": {
+            "reliability": "no",
+            "temp_f": 68,
+            "period": "R",
+            "start_time": "10:30:00",
+            "area": "A",
+            "condition_area": "yes",
+            "condition_usable": "yes",
+            "condition_supervised": "no",
+            "condition_organized": "no",
+            "condition_equipment": "no",
+            "girls_s": 0,
+            "girls_l": 0,
+            "girls_v": 0,
+            "boys_s": 0,
+            "boys_l": 0,
+            "boys_v": 0,
+            "activity_age_group": "older",
+            "activity_type": "younger_11",
+            "activity_other": "Scooter practice"
+          },
+          "expected": {
+            "visible": [
+              "reliability",
+              "temp_f",
+              "period",
+              "start_time",
+              "area",
+              "condition_area",
+              "condition_usable",
+              "condition_supervised",
+              "condition_organized",
+              "condition_equipment",
+              "girls_s",
+              "girls_l",
+              "girls_v",
+              "boys_s",
+              "boys_l",
+              "boys_v",
+              "activity_age_group",
+              "activity_type"
+            ],
+            "problems": [
+              {
+                "id": "activity_type",
+                "reason": "option"
+              }
+            ],
+            "answers": {
+              "reliability": "no",
+              "temp_f": 68,
+              "period": "R",
+              "start_time": "10:30:00",
+              "area": "A",
+              "condition_area": "yes",
+              "condition_usable": "yes",
+              "condition_supervised": "no",
+              "condition_organized": "no",
+              "condition_equipment": "no",
+              "girls_s": 0,
+              "girls_l": 0,
+              "girls_v": 0,
+              "boys_s": 0,
+              "boys_l": 0,
+              "boys_v": 0,
+              "activity_age_group": "older"
+            },
+            "dropped": [
+              "activity_type",
+              "activity_other"
+            ],
+            "labels": {
+              "activity_type": "Most prominent physical activity for older children"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "older-other-reveals-its-description",
+      "steps": [
+        {
+          "answers": {
+            "reliability": "no",
+            "temp_f": 68,
+            "period": "R",
+            "start_time": "10:30:00",
+            "area": "A",
+            "condition_area": "yes",
+            "condition_usable": "yes",
+            "condition_supervised": "no",
+            "condition_organized": "no",
+            "condition_equipment": "no",
+            "girls_s": 0,
+            "girls_l": 0,
+            "girls_v": 0,
+            "boys_s": 0,
+            "boys_l": 0,
+            "boys_v": 0,
+            "activity_age_group": "older",
+            "activity_type": "older_14",
+            "activity_other": "Scooter practice"
+          },
+          "expected": {
+            "visible": [
+              "reliability",
+              "temp_f",
+              "period",
+              "start_time",
+              "area",
+              "condition_area",
+              "condition_usable",
+              "condition_supervised",
+              "condition_organized",
+              "condition_equipment",
+              "girls_s",
+              "girls_l",
+              "girls_v",
+              "boys_s",
+              "boys_l",
+              "boys_v",
+              "activity_age_group",
+              "activity_type",
+              "activity_other"
+            ],
+            "problems": [],
+            "answers": {
+              "reliability": "no",
+              "temp_f": 68,
+              "period": "R",
+              "start_time": "10:30:00",
+              "area": "A",
+              "condition_area": "yes",
+              "condition_usable": "yes",
+              "condition_supervised": "no",
+              "condition_organized": "no",
+              "condition_equipment": "no",
+              "girls_s": 0,
+              "girls_l": 0,
+              "girls_v": 0,
+              "boys_s": 0,
+              "boys_l": 0,
+              "boys_v": 0,
+              "activity_age_group": "older",
+              "activity_type": "older_14",
+              "activity_other": "Scooter practice"
+            },
+            "dropped": [],
+            "labels": {
+              "activity_type": "Most prominent physical activity for older children"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

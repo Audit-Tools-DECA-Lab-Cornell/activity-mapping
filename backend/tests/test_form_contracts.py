@@ -24,6 +24,7 @@ class Expected(BaseModel):
     answers: dict[str, JsonValue]
     dropped: list[str]
     options: dict[str, list[str]] = Field(default_factory=dict[str, list[str]])
+    labels: dict[str, str] = Field(default_factory=dict[str, str])
 
 
 class Step(BaseModel):
@@ -68,6 +69,8 @@ def test_shared_cases(path: Path) -> None:
             resolved = {question.id: question for question in visible}
             for question_id, options in step.expected.options.items():
                 assert [option.code for option in resolved[question_id].options] == options, label
+            for question_id, expected_label in step.expected.labels.items():
+                assert resolved[question_id].label == expected_label, label
             if problems:
                 with pytest.raises(AnswerError):
                     normalize_answers(form, step.answers)

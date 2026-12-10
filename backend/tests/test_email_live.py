@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta, tzinfo
+from functools import partial
 from typing import override
 from uuid import uuid4
 
@@ -21,6 +22,7 @@ from fieldmaps_api.email.outbox import Delivery, claim
 from fieldmaps_api.email.worker import deliver_one
 from fieldmaps_api.invitation_schemas import InvitationCreated
 from fieldmaps_api.main import create_app
+from fieldmaps_api.routers import emails
 from tests.local_database import admin_sql, database_url, password_file
 from tests.signing import ISSUER, Signer
 from tests.tenant_fixtures import Tenant, cleanup_tenant, create_tenant, sign_in
@@ -182,6 +184,28 @@ def test_notification_idempotency_permissions_and_delivery(
     assert email_client.get(path).json()[0]["status"] == "sent"
 
 
+def test_project_email_replays_delivered_pre_rename_message(
+    email_client: TestClient, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = f"/v1/projects/{tenant.project}/emails"
+    body = request_body(tenant)
+    with monkeypatch.context() as old_release:
+        old_release.setattr(
+            emails, "render_project_email", partial(emails.render_project_email, brand="DECA Mark")
+        )
+        original = email_client.post(path, json=body)
+    assert original.status_code == 202, original.text
+    queued = Delivery.model_validate_json(original.content)
+    assert len(process()) == 1
+
+    retry = email_client.post(path, json=body)
+    assert retry.status_code == 202, retry.text
+    delivery = Delivery.model_validate_json(retry.content)
+    assert (delivery.id, delivery.status) == (queued.id, "sent")
+    assert email_client.post(path, json={**body, "message": "Changed"}).status_code == 409
+    assert process() == []
+
+
 @pytest.mark.parametrize("role", ["observer", "viewer", "manager"])
 def test_project_manager_can_send_invitations_and_project_email(
     email_client: TestClient, signer: Signer, tenant: Tenant, role: str
@@ -234,8 +258,7 @@ def test_scheduled_replay_survives_expired_scheduling_window(
     assert email_client.post(path, json={**body, "heading": "Changed"}).status_code == 409
     # A brand-new request cannot bypass the time validation.
     assert (
-        email_client.post(path, json={**body, "idempotency_key": str(uuid4())}).status_code
-        == 422
+        email_client.post(path, json={**body, "idempotency_key": str(uuid4())}).status_code == 422
     )
 
 

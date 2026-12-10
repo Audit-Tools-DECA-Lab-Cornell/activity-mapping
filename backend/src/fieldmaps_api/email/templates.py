@@ -85,7 +85,12 @@ def safe_url(url: str) -> str:
     return escape(url, quote=True)
 
 
-def render(content: EmailContent, theme: Literal["day", "dusk"] = "day") -> RenderedEmail:
+def render(
+    content: EmailContent,
+    theme: Literal["day", "dusk"] = "day",
+    *,
+    brand: Literal["Activity Maps", "DECA Mark"] = "Activity Maps",
+) -> RenderedEmail:
     tokens = contour()
     colors = tokens.themes[theme]
     styles = tokens.type.web
@@ -127,7 +132,7 @@ def render(content: EmailContent, theme: Literal["day", "dusk"] = "day") -> Rend
 <tr><td bgcolor="{colors.island}" style="padding:{padding}px;border:1px solid {colors.line};border-bottom:{tokens.size["web"]["ledge"]}px solid {colors.ledge};border-radius:{radius}px;overflow-wrap:anywhere">
 <h1 style="margin:0 0 {tokens.space[5]}px;font-size:{heading.size}px;line-height:{heading.lineHeight}px;font-weight:{heading.weight};letter-spacing:{heading.tracking}em">{escape(content.heading)}</h1>
 {paragraphs}{code}{action}
-</td></tr><tr><td style="padding:{tokens.space[5]}px {tokens.space[3]}px;color:{colors.ink2};font-size:{small.size}px;line-height:{small.lineHeight}px">{escape(content.footnote)}<br>Activity Maps · Field research, together</td></tr></table>
+</td></tr><tr><td style="padding:{tokens.space[5]}px {tokens.space[3]}px;color:{colors.ink2};font-size:{small.size}px;line-height:{small.lineHeight}px">{escape(content.footnote)}<br>{brand} · Field research, together</td></tr></table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>"""
     text = "\n\n".join(

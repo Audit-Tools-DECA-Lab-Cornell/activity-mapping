@@ -82,6 +82,7 @@ async def existing_delivery(  # noqa: PLR0913 - compare the original delivery fi
     message: RenderedEmail,
     project_id: UUID,
     scheduled_at: datetime | None,
+    legacy_fingerprint: str | None = None,
 ) -> Delivery | None:
     """Return a validated replay before new-request scheduling limits apply."""
     result: Result[tuple[str]] = await session.execute(
@@ -95,13 +96,14 @@ async def existing_delivery(  # noqa: PLR0913 - compare the original delivery fi
     if value is None:
         return None
     stored = StoredDelivery.model_validate_json(value)
-    if stored.fingerprint != request_fingerprint(
+    digest = request_fingerprint(
         recipient=recipient,
         kind=kind,
         message=message,
         project_id=project_id,
         scheduled_at=scheduled_at,
-    ):
+    )
+    if stored.fingerprint not in (digest, legacy_fingerprint):
         msg = "This email request was already used with different content"
         raise ConflictError(msg)
     return stored
@@ -120,6 +122,7 @@ async def enqueue(  # noqa: PLR0913 - explicit persisted delivery fields.
     recipient_user_id: UUID | None = None,
     scheduled_at: datetime | None = None,
     expires_at: datetime | None = None,
+    legacy_fingerprint: str | None = None,
 ) -> Delivery:
     scheduled = scheduled_at or datetime.now(UTC)
     digest = request_fingerprint(
@@ -160,7 +163,7 @@ async def enqueue(  # noqa: PLR0913 - explicit persisted delivery fields.
     )
     value = result.scalar_one()
 
-    if StoredDelivery.model_validate_json(value).fingerprint != digest:
+    if StoredDelivery.model_validate_json(value).fingerprint not in (digest, legacy_fingerprint):
         msg = "This email request was already used with different content"
         raise ConflictError(msg)
     return Delivery.model_validate_json(value)

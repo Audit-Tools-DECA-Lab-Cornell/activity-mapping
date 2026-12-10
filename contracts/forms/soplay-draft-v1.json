@@ -398,7 +398,7 @@
         "sets": {
           "younger": {
             "code": "SP_Activity_Younger",
-            "label": "Younger children",
+            "label": "Most prominent physical activity for younger children",
             "exportColumn": "activity_type",
             "options": [
               {
@@ -453,7 +453,7 @@
           },
           "older": {
             "code": "SP_Activity_Older",
-            "label": "Older children",
+            "label": "Most prominent physical activity for older children",
             "exportColumn": "activity_type",
             "options": [
               {
