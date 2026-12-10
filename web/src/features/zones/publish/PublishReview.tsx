@@ -91,13 +91,13 @@ function requestIdFor(draftId: string, revision: number): string {
 		window.sessionStorage.setItem(key, fresh);
 		return fresh;
 	} catch {
-		// Without storage a reload chooses a new one; DECA Mark still refuses publishing the revision twice.
+		// Without storage a reload chooses a new one; Activity Maps still refuses publishing the revision twice.
 		return newId();
 	}
 }
 
 /**
- * Review and publish (UI plan 5.10, WUI-6): DECA Mark's check of this exact revision, what changed against
+ * Review and publish (UI plan 5.10, WUI-6): Activity Maps's check of this exact revision, what changed against
  * the version the draft started from, the plan with changed boundaries hatched, what observers will
  * experience, the forms, the change note (part of the draft, so it saves a revision), and a confirmation.
  * Publishing keeps one request ID per revision, so a lost answer is asked again and never publishes twice.

@@ -82,7 +82,7 @@ export default function AccountScreen() {
 
         <Island
           title="On this device"
-          description="Records stay here until DECA Mark acknowledges them."
+          description="Records stay here until Activity Maps acknowledges them."
           padded={false}
           testID="account-device"
         >

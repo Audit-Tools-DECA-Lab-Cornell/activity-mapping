@@ -26,7 +26,7 @@ import {
 import { cleanJoinCode } from "./params";
 
 /**
- * What the invitation and join pages ask DECA Mark. The credential travels in the body of these calls,
+ * What the invitation and join pages ask Activity Maps. The credential travels in the body of these calls,
  * never in an address: a link's secret came from the address fragment, and a join code is only typed.
  */
 

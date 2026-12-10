@@ -106,7 +106,7 @@ function question(id, act, more = {}) {
 					]
 				}
 			: {}),
-		source: "Added in DECA Mark — no workbook row",
+		source: "Added in Activity Maps — no workbook row",
 		...more.extra
 	};
 }

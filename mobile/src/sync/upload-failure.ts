@@ -20,13 +20,13 @@ function bindingCopy(record: Observation, code: z.infer<typeof issueCodeSchema>)
     case "published_form_bounds":
       return "Needs attention. This published form has contradictory number limits. No answer can satisfy them. Keep this record on this device and tell your coordinator; a new form will not change this record's binding.";
     case "point_outside_zone":
-      return `Needs attention. DECA Mark did not accept ${record.binding.zoneLabel} for this point on ${map}. The record keeps its number and stays on this device. Tell your coordinator.`;
+      return `Needs attention. Activity Maps did not accept ${record.binding.zoneLabel} for this point on ${map}. The record keeps its number and stays on this device. Tell your coordinator.`;
     case "form_not_in_package":
       return `Needs attention. The form on this record does not belong to ${map}. It stays on this device. Tell your coordinator.`;
     case "zone_not_in_package":
     case "package_not_in_site":
     case "package_not_ready":
-      return `Needs attention. DECA Mark could not match ${map} for this record. It stays on this device. Tell your coordinator.`;
+      return `Needs attention. Activity Maps could not match ${map} for this record. It stays on this device. Tell your coordinator.`;
   }
 }
 

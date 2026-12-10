@@ -15,8 +15,8 @@ import {
 } from "./support/zones";
 
 /**
- * Plan WEB-35: a zone draft saves itself to DECA Mark a moment after each change, with a new revision
- * each time; DECA Mark checks the saved revision; and a save made over someone else's newer revision opens
+ * Plan WEB-35: a zone draft saves itself to Activity Maps a moment after each change, with a new revision
+ * each time; Activity Maps checks the saved revision; and a save made over someone else's newer revision opens
  * the conflict dialog with the edits in this tab kept. Runs on the synthetic zone review project
  * (`scripts/e2e-local.sh --zones`), on a draft each run makes and discards, so the fixture's own drafts are
  * never touched.
@@ -69,7 +69,7 @@ test.describe("the zone draft editor", () => {
 				expect(draft.zones.map(zone => zone.zone_label)).toContain(`${LAWN} edited`);
 			});
 
-			await test.step("DECA Mark checks the saved revision", async () => {
+			await test.step("Activity Maps checks the saved revision", async () => {
 				await main.getByRole("button", { name: "Check boundaries", exact: true }).click();
 				await expect(main.getByRole("region", { name: "Problems" })).toContainText(
 					`Checked revision ${draft.revision} at`,

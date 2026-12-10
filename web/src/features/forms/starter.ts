@@ -64,7 +64,7 @@ export function blankDefinition(code: string, name: string): RawDefinition {
 		columnNaming: "questionId",
 		title: name,
 		summary: "Questions observers answer at each observation.",
-		source: "Written in DECA Mark",
+		source: "Written in Activity Maps",
 		status: "draft",
 		inclusion: "Every question on this form is asked at each observation.",
 		knownExportCollisions: [],

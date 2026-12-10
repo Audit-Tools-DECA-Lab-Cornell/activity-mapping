@@ -42,7 +42,7 @@ test.describe("where the workspace opens", () => {
 	test.describe("a manager", () => {
 		test.use({ storageState: authFile("manager") });
 
-		test("opening DECA Mark goes to the only project", async ({ page }) => {
+		test("opening Activity Maps goes to the only project", async ({ page }) => {
 			await page.goto("/o");
 			await expect(page).toHaveURL(url => url.pathname === projectPath());
 		});

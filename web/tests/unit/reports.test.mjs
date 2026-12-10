@@ -95,7 +95,7 @@ test("a row keeps the zone it was recorded in, by identity, with the label it ha
 	assert.equal(rows[0].zoneLabel, "Pond");
 });
 
-/** The summary DECA Mark would send for these observations: counts by site, zone, version and round. */
+/** The summary Activity Maps would send for these observations: counts by site, zone, version and round. */
 function summarize(list) {
 	const groups = new Map();
 	for (const row of list) {

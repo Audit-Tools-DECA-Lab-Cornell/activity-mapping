@@ -835,7 +835,7 @@ function ChoiceSection() {
         <Checkbox label="Required when visible" checked={required} onCheckedChange={setRequired} />
         <Checkbox
           label="I have read the privacy information"
-          description="What DECA Mark stores, where, and for how long."
+          description="What Activity Maps stores, where, and for how long."
           checked={privacy}
           onCheckedChange={setPrivacy}
         />

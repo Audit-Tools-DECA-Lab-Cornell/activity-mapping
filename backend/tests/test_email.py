@@ -13,8 +13,10 @@ from pydantic import SecretStr, ValidationError
 from fieldmaps_api.email.brevo import Brevo, ProviderError
 from fieldmaps_api.email.config import EmailSettings
 from fieldmaps_api.email.generate import generate
+from fieldmaps_api.email.outbox import MessageRequest, request_fingerprint
 from fieldmaps_api.email.setup_auth import configuration
 from fieldmaps_api.email.templates import AUTH_CONTENT, EmailContent, render
+from fieldmaps_api.routers.emails import render_project_email
 
 
 def settings() -> EmailSettings:
@@ -179,7 +181,7 @@ def test_hosted_smtp_setup_maps_all_templates_and_security_notifications(
         "BREVO_SMTP_LOGIN": "fake-login",
         "BREVO_SMTP_API_KEY": "fake-smtp-key",
         "BREVO_SENDER_EMAIL": "noreply@example.test",
-        "BREVO_SENDER_NAME": "DECA Mark",
+        "BREVO_SENDER_NAME": "Activity Maps",
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
@@ -189,3 +191,29 @@ def test_hosted_smtp_setup_maps_all_templates_and_security_notifications(
     assert result["mailer_notifications_password_changed_enabled"] is True
     assert result["mailer_notifications_email_changed_enabled"] is True
     assert all(f"mailer_templates_{name}_content" in result for name in AUTH_CONTENT)
+
+
+def test_project_email_recreates_pre_rename_fingerprint() -> None:
+    request = MessageRequest(
+        idempotency_key=UUID(int=2),
+        recipient_user_id=UUID(int=3),
+        kind="notification",
+        heading="Project update",
+        message="Prepare your field kit.",
+    )
+    url = "https://example.test/o/qa/p/play"
+    legacy = render_project_email(request, "A & B", url, brand="DECA Mark")
+    # Captured using the renderer and digest from the pre-rename master revision.
+    assert (
+        request_fingerprint(
+            recipient="observer@example.test",
+            kind=request.kind,
+            message=legacy,
+            project_id=UUID(int=1),
+            scheduled_at=None,
+        )
+        == "2181eea087a8946c1021617dab31b528d3c35145c54634434e0fff22aa52c677"
+    )
+    current = render_project_email(request, "A & B", url)
+    assert current.subject == "Activity Maps · A & B: Project update"
+    assert "Activity Maps · Field research, together" in current.html

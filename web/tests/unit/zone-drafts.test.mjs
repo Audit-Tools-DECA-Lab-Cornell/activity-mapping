@@ -122,7 +122,7 @@ test("a check and a map version's zones are read before use", () => {
 	assert.deepEqual(historicalDraftZones(historical), [meadow]);
 });
 
-test("DECA Mark's findings read as the editor's problems, for the revision they were made for", () => {
+test("Activity Maps's findings read as the editor's problems, for the revision they were made for", () => {
 	const validation = zoneValidationSchema.parse({
 		draft_id: DRAFT,
 		revision: 6,

@@ -22,7 +22,7 @@ export type ExportObservationsProps = {
 	projectId: string;
 	/** The filters the page applies; the export covers every observation they match. */
 	filters: ObservationFilters;
-	/** How many observations match them, as DECA Mark counted. */
+	/** How many observations match them, as Activity Maps counted. */
 	matching: number;
 	/** Whether a search narrows the loaded observations on the page (the export does not search). */
 	searched: boolean;
@@ -41,7 +41,7 @@ function exportFailure(error: unknown): string {
 }
 
 /**
- * Export: DECA Mark writes every observation the filters match into one ZIP, as CSV or GeoJSON, with a
+ * Export: Activity Maps writes every observation the filters match into one ZIP, as CSV or GeoJSON, with a
  * codebook of every column, the forms the answers were given with and the zone boundaries each record was
  * collected on. The dialog repeats the scope, says the search is not applied, and refuses more than 10,000.
  */

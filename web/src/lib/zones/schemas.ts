@@ -7,7 +7,7 @@ import { type DraftZone, readZoneGeometry, type ZoneGeometry } from "./geometry"
 /**
  * Zone drafts, their checks and a map version's zones as the API serves them (contract "Manager drafts"),
  * checked at runtime before anything uses them. A geometry is read strictly (closed rings, three distinct
- * points, finite numbers): an answer DECA Mark would never send is a failed read, not a shape to repair.
+ * points, finite numbers): an answer Activity Maps would never send is a failed read, not a shape to repair.
  * Pure, with relative imports only, so the unit tests load it directly.
  */
 
@@ -69,7 +69,7 @@ const zoneIssueSchema = z.object({
 });
 export type ZoneCheckIssue = z.infer<typeof zoneIssueSchema>;
 
-/** What DECA Mark found checking one revision of a draft: problems that stop publishing, and warnings. */
+/** What Activity Maps found checking one revision of a draft: problems that stop publishing, and warnings. */
 export const zoneValidationSchema = z.object({
 	draft_id: z.uuid(),
 	revision: z.number().int().min(1),

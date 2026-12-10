@@ -18,7 +18,7 @@ describe("what the root error screen says when collection cannot start", () => {
   it("shows the version sentence, exactly, with no retry", () => {
     const screen = render(<ScreenFailure error={new CollectorVersionError()} retry={() => {}} />);
     expect(screen.texts()).toContain(
-      "This version cannot read the records on this device. Update DECA Mark; nothing was deleted.",
+      "This version cannot read the records on this device. Update Activity Maps; nothing was deleted.",
     );
     expect(screen.texts()).toContain("Your records are still on this device");
     expect(screen.says("point and answers")).toBe(false);

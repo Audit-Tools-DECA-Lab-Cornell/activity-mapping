@@ -83,11 +83,11 @@ export function attentionNote(count: number): { title: string; body: string } {
   return count === 1
     ? {
         title: "1 observation needs attention.",
-        body: "DECA Mark did not accept it. It stays on this device exactly as you saved it. Retrying sends the same record again and does not change it. It can be accepted only once the reason on its row is fixed.",
+        body: "Activity Maps did not accept it. It stays on this device exactly as you saved it. Retrying sends the same record again and does not change it. It can be accepted only once the reason on its row is fixed.",
       }
     : {
         title: `${count} observations need attention.`,
-        body: "DECA Mark did not accept them. They stay on this device exactly as you saved them. Retrying sends the same records again and does not change them. Each can be accepted only once the reason on its row is fixed.",
+        body: "Activity Maps did not accept them. They stay on this device exactly as you saved them. Retrying sends the same records again and does not change them. Each can be accepted only once the reason on its row is fixed.",
       };
 }
 

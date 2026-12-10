@@ -6,7 +6,7 @@ import type { Clock } from "@/lib/time";
 import type { RoundType } from "@/lib/workspace/types";
 
 /**
- * What the Reports page counts. DECA Mark applies site, round and days to every observation: zones and
+ * What the Reports page counts. Activity Maps applies site, round and days to every observation: zones and
  * rounds come from its summary, which counts every match exactly. Observers, days and play types have no
  * server count yet, so they are counted from the newest page of observations (`reportRows`), and the page
  * says so when more match than it holds. Pure: no imports of server code, so the tests load it directly.
@@ -64,7 +64,7 @@ export type ReportGroup = {
 };
 
 export type Report = {
-	/** Every matching observation, counted by DECA Mark. */
+	/** Every matching observation, counted by Activity Maps. */
 	readonly total: number;
 	/** Whether observers, days and play types come from fewer observations than match. */
 	readonly sampled: boolean;

@@ -94,7 +94,7 @@ export default function InvitationScreen() {
         <ScreenState
           kind="loading"
           title="Looking up the code"
-          body={`Asking DECA Mark what ${code} opens. Nothing is joined yet.`}
+          body={`Asking Activity Maps what ${code} opens. Nothing is joined yet.`}
         />
       </Screen>
     );

@@ -7,6 +7,6 @@ it("offers an update action for unknown form schemas while retaining local work"
   });
   expect(error.code).toBe("unknown_schema_version");
   expect(error.kind).toBe("rejected");
-  expect(error.message).toMatch(/Update DECA Mark/);
+  expect(error.message).toMatch(/Update Activity Maps/);
   expect(error.message).toMatch(/retained/);
 });

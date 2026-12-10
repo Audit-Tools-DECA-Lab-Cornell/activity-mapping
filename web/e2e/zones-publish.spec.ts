@@ -95,7 +95,7 @@ test("a draft is reviewed and published once, a conflict keeps it, and Discard a
 		await expect(main.getByRole("region", { name: "Ready to publish?" })).toContainText("Ready to publish", {
 			timeout: 30_000
 		});
-		// The request reaches DECA Mark; its answer never reaches the page.
+		// The request reaches Activity Maps; its answer never reaches the page.
 		let reached = 0;
 		await page.route(
 			/\/zone-drafts\/[0-9a-f-]{36}\/publish$/,
@@ -120,7 +120,7 @@ test("a draft is reviewed and published once, a conflict keeps it, and Discard a
 		await expect(main.getByRole("region", { name: "Ready to publish?" })).toContainText("Ready to publish", {
 			timeout: 30_000
 		});
-		// This publication reaches DECA Mark as v2, then another manager publishes v3 before its answer
+		// This publication reaches Activity Maps as v2, then another manager publishes v3 before its answer
 		// arrives, and the answer never does.
 		const other = await zoneApi("manager2");
 		await page.route(
@@ -182,7 +182,7 @@ test("a draft is reviewed and published once, a conflict keeps it, and Discard a
 		await expect(main.getByRole("region", { name: "Ready to publish?" })).toContainText("Ready to publish", {
 			timeout: 30_000
 		});
-		// Another manager publishes first (DECA Mark allows each manager 10 publications a minute).
+		// Another manager publishes first (Activity Maps allows each manager 10 publications a minute).
 		await (
 			await zoneApi("manager2")
 		)(

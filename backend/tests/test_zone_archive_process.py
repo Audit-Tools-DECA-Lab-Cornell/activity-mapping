@@ -118,7 +118,7 @@ OVERSIZE: Final = bytes(MAX_ARCHIVE_BYTES + 1)
         (
             import_job(with_project('<!DOCTYPE qgis [<!ENTITY a "b">]><qgis/>')),
             None,
-            "The project file declares XML entities, which DECA Mark does not read",
+            "The project file declares XML entities, which Activity Maps does not read",
         ),
     ],
     ids=["archive size", "publication extent", "project parse", "project entities"],

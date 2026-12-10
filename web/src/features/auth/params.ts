@@ -3,7 +3,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 /**
  * Reading the auth pages' URLs, and the rules their forms share. The signed-out forms post to the real
  * `authenticate` Server Action (src/lib/auth/actions.ts); where to go next is `safeNext` in
- * src/lib/auth/navigation.ts. The invitation and join screens call DECA Mark through their own actions
+ * src/lib/auth/navigation.ts. The invitation and join screens call Activity Maps through their own actions
  * (./actions.ts).
  */
 

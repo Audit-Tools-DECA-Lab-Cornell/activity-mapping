@@ -249,7 +249,7 @@ describe("a stored draft this build cannot read (MOB-41, audit C08)", () => {
     expect(alert?.title).toBe("Discard this draft?");
     // Honest about what is lost: this version cannot read the draft, an update might.
     expect(alert?.message).toBe(
-      "This version of DECA Mark cannot read these answers, and an update might. Discarding deletes them from this device. Nothing was uploaded.",
+      "This version of Activity Maps cannot read these answers, and an update might. Discarding deletes them from this device. Nothing was uploaded.",
     );
     expect(alert?.message).not.toContain("cannot be recovered");
     expect(alert?.buttons?.map((button) => button.text)).toEqual(["Keep draft", "Discard draft"]);

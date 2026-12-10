@@ -142,8 +142,8 @@ const EMPTY_ROWS: MappingRow[] = [];
 const NO_INVENTORY = "~none";
 
 /**
- * Why the upload failed, in words: a file problem, or DECA Mark's reason, naming the zones of the file it
- * is about. With no answer from DECA Mark, or a failure on its side, the package may have arrived, and
+ * Why the upload failed, in words: a file problem, or Activity Maps's reason, naming the zones of the file it
+ * is about. With no answer from Activity Maps, or a failure on its side, the package may have arrived, and
  * `confirmed` is false so the screen does not say it was not uploaded.
  */
 function uploadProblem(
@@ -252,7 +252,7 @@ export function UploadStep({
 	const [uncertain, setUncertain] = useState(false);
 	// The online background maps Read project marked, for the project file it read (a different file starts over).
 	const [marked, setMarked] = useState<{ file: File; maps: OnlineMap[] } | null>(null);
-	// The question being asked: the maps to leave out, from Read project or from DECA Mark's answer.
+	// The question being asked: the maps to leave out, from Read project or from Activity Maps's answer.
 	const [asking, setAsking] = useState<readonly OnlineMap[] | null>(null);
 	const [formVersionProblem, setFormVersionProblem] = useState<string | null>(null);
 	const [result, setResult] = useState<Publication | null>(null);
@@ -268,7 +268,7 @@ export function UploadStep({
 	const newerInventory = chosenInventory ? newerPublished(inventoryForms, chosenInventory) : null;
 
 	// The last request sent, kept while its answer is unknown: sending again sends it unchanged (same request
-	// ID, same expected current map, same identities), so if it did arrive DECA Mark answers with the version
+	// ID, same expected current map, same identities), so if it did arrive Activity Maps answers with the version
 	// it made instead of making another.
 	const [unanswered, setUnanswered] = useState<{
 		submission: PackageSubmission;
@@ -276,7 +276,7 @@ export function UploadStep({
 		current: CurrentZone[];
 	} | null>(null);
 	// A changed request after an unknown answer is still checked against the map that request expected, so if
-	// the first one did arrive, DECA Mark refuses the second instead of applying it to the newer map.
+	// the first one did arrive, Activity Maps refuses the second instead of applying it to the newer map.
 	const expectedPackageId = unanswered ? unanswered.submission.expected_current_package_id : currentPackageId;
 
 	// The current version's zones, which each zone of the file is mapped to (held still while an answer is
@@ -437,7 +437,7 @@ export function UploadStep({
 		setResult(null);
 		const requestId = refusedRequestId.current ?? newId();
 		refusedRequestId.current = null;
-		// The id DECA Mark actually received: a resend replays the unanswered request with its own id.
+		// The id Activity Maps actually received: a resend replays the unanswered request with its own id.
 		let sentRequestId = requestId;
 		try {
 			const layers = submissionLayers(slots);
@@ -465,13 +465,13 @@ export function UploadStep({
 								: {})
 						};
 			sentRequestId = submission.request_id;
-			// The attempt (and the zones its mapping was made against) is kept until DECA Mark answers it: a
+			// The attempt (and the zones its mapping was made against) is kept until Activity Maps answers it: a
 			// resend that is also lost keeps the same one, so the next resend still replays it.
 			let prepared: Publication;
 			try {
 				prepared = await preparePackage(projectId, submission);
 			} catch (raised) {
-				// No answer, or a failure on DECA Mark's side: it may have arrived, so the request is kept to resend.
+				// No answer, or a failure on Activity Maps's side: it may have arrived, so the request is kept to resend.
 				const unknown = !(raised instanceof LayerReadError) && !wasRefused(apiRequestError(raised));
 				setUnanswered(
 					unknown ? (resending && unanswered ? unanswered : { submission, inputs, current }) : null
@@ -885,7 +885,7 @@ export function UploadStep({
 }
 
 /**
- * What DECA Mark made of the upload: the version it published. A request sent again returns the version
+ * What Activity Maps made of the upload: the version it published. A request sent again returns the version
  * it made the first time, which a later version may have replaced, so the page says which one is current.
  */
 function ServerResult({

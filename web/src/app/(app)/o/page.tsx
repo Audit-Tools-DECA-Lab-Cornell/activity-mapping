@@ -26,7 +26,7 @@ function rememberedPlace(value: string | undefined): string | undefined {
 }
 
 /**
- * Opening DECA Mark: the project the person had open last on this browser, if they still belong to it;
+ * Opening Activity Maps: the project the person had open last on this browser, if they still belong to it;
  * otherwise their only project, or their first organization (`homeFor`). Someone who belongs to nothing
  * yet is told how to join.
  */

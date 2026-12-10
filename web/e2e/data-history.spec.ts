@@ -7,7 +7,7 @@ import { loopbackOrigin } from "./support/manifest";
 import { chooseOption, csvLines, downloadZip, recordRows } from "./support/ui";
 
 /**
- * Plans WEB-39 and WEB-40: Data reads every matching observation from DECA Mark, 500 at a time, with the
+ * Plans WEB-39 and WEB-40: Data reads every matching observation from Activity Maps, 500 at a time, with the
  * filters applied by the server, across map versions, and draws one map version at a time. Runs on the separate synthetic zone review project
  * (`scripts/e2e-local.sh --zones`): 520 observations of one zone, 260 on each of two map versions, the zone
  * renamed between them (its v1 name starts with "=", which an export must never let run as a formula).
@@ -99,7 +99,7 @@ test("Data counts, pages and filters every matching observation across map versi
 		await main.getByLabel("Search loaded observations", { exact: true }).fill("");
 	});
 
-	await test.step("the export is every match, written by DECA Mark, with the recorded zone name made safe", async () => {
+	await test.step("the export is every match, written by Activity Maps, with the recorded zone name made safe", async () => {
 		await main.getByRole("button", { name: "Export", exact: true }).first().click();
 		const dialog = page.getByRole("dialog");
 		await dialog.getByRole("radio", { name: /csv/i }).first().check();

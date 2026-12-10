@@ -18,7 +18,7 @@ import { usePreviewDownloads } from "./use-preview-downloads";
 
 /**
  * Where the collector's screens read from. `device` uses the account and this phone: projects and the
- * profile from `/v1/me` (D24), join codes through the DECA Mark API, and the SQLite queue, sync and
+ * profile from `/v1/me` (D24), join codes through the Activity Maps API, and the SQLite queue, sync and
  * downloaded packages; it says plainly when something needs the server. `preview` shows the designed
  * fixtures, including the states the device cannot produce yet ("Uploading", a download in progress),
  * and sends nothing. Preview is a review tool: release builds always read the device.
@@ -40,7 +40,7 @@ type DataSourceValue = {
   downloads: Record<string, SiteDownload>;
   /**
    * Whether this mode can fetch a package: preview simulates one; on the device a project's hosted
-   * site downloads from the DECA Mark API while signed in.
+   * site downloads from the Activity Maps API while signed in.
    */
   canDownload: boolean;
   startDownload: (siteId: string) => void;
@@ -222,7 +222,7 @@ function useHostedSiteList(): SiteWithDownload[] {
 }
 
 /**
- * A project's sites: on device data every project's, Training's included, come from the DECA Mark API
+ * A project's sites: on device data every project's, Training's included, come from the Activity Maps API
  * (MOB-14); preview shows the designed fixtures.
  */
 export function useSites(projectId: string): SiteWithDownload[] {

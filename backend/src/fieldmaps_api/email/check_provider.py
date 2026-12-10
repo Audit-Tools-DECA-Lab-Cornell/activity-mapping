@@ -47,7 +47,7 @@ async def main() -> None:
                 settings.sender_email,
                 render(
                     EmailContent(
-                        "DECA Mark integration check",
+                        "Activity Maps integration check",
                         "Delivery check",
                         ("Sandbox validation. No email is delivered.",),
                     )

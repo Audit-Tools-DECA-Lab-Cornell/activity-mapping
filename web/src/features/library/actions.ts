@@ -37,7 +37,7 @@ export async function readDraftLibraryAction(request: z.input<typeof input>): Pr
 			return failed("role_required", "Only project managers can add questions from the library.");
 		return { status: "done", library: await readProjectLibrary(ref.id) };
 	} catch (error) {
-		// Anything that is not a DECA Mark or network failure is rethrown there.
+		// Anything that is not an Activity Maps or network failure is rethrown there.
 		return { status: "failed", failure: toFailure(error) };
 	}
 }

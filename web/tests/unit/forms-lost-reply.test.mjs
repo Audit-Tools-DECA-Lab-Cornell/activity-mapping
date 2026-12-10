@@ -132,7 +132,7 @@ const button = (tree, label) => find(tree, "Button", props => [props.children].f
 const said = tree => textContent(tree.toJSON()).replace(/\s+/g, " ");
 
 const COULD_NOT_CONFIRM =
-	"Activity Mapping could not confirm the save. Your wording is still here. Save again when you are connected.";
+	"Activity Maps could not confirm the save. Your wording is still here. Save again when you are connected.";
 
 async function openEditor() {
 	const definition = blankDefinition("check", "Check");
@@ -234,7 +234,7 @@ test("a page older than the server's build says nothing was saved, copy and relo
 	lost.server = before;
 	assert.match(
 		said(editor),
-		/Activity Mapping was updated while this page was open\. Nothing was saved\. Copy your wording, reload, then paste and save\./
+		/Activity Maps was updated while this page was open\. Nothing was saved\. Copy your wording, reload, then paste and save\./
 	);
 	assert.equal(label(), "My wording");
 	// A later conflict is a plain conflict: the action did not run, so there is no earlier save to look for.

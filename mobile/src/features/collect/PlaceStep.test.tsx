@@ -100,7 +100,7 @@ function place(at: Coordinate, { bound = true, version = 3 as number | string } 
   return { screen, onSwitchZone, onPlace, place: () => screen.control("Place point here") };
 }
 
-describe("PlaceStep on a map from DECA Mark (MUI-3, MUI-4)", () => {
+describe("PlaceStep on a map from Activity Maps (MUI-3, MUI-4)", () => {
   it("inside the session's zone: says so and places", async () => {
     const { screen, place: button, onPlace } = place([0.0005, 0.0015]);
     expect(placementState([0.0005, 0.0015], meadow, zones, true, 3).kind).toBe("inside");

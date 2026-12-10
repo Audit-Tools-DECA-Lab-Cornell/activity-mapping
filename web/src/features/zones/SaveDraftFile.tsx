@@ -10,7 +10,7 @@ import { saveText } from "@/lib/download";
 
 import { draftFileName, draftGeoJson } from "./editor/conflict";
 
-/** Saves a draft's zones and change note as a GeoJSON file, read from DECA Mark when pressed. */
+/** Saves a draft's zones and change note as a GeoJSON file, read from Activity Maps when pressed. */
 export function SaveDraftFile({ address, siteCode }: { address: DraftAddress; siteCode: string }) {
 	const { toast } = useToast();
 	const [busy, setBusy] = useState(false);

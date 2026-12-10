@@ -8,7 +8,7 @@
  */
 
 /** The product, as the web workspace names itself. */
-export const PRODUCT_NAME = "Activity Mapping";
+export const PRODUCT_NAME = "Activity Maps";
 
 /**
  * The installed phone collector, as it appears on observers' home screens and in the stores. It keeps its

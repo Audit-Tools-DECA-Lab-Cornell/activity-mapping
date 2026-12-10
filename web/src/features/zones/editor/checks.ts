@@ -8,12 +8,12 @@ import { isDirty, type SaveQueue } from "./save-queue";
 import { zoneName } from "./state";
 
 /**
- * DECA Mark's checks of a saved revision (WUI-5): when one may be asked for, and what it found in the
+ * Activity Maps's checks of a saved revision (WUI-5): when one may be asked for, and what it found in the
  * Problems island's words. A check belongs to the revision it was made for; it is shown with that revision,
  * and one made for an older revision than the draft has now says so.
  */
 
-/** How long the draft waits, saved and unchanged, before DECA Mark checks it. */
+/** How long the draft waits, saved and unchanged, before Activity Maps checks it. */
 export const CHECK_IDLE_MS = 10_000;
 
 /** A check, with the revision and the moment it was made for. */
@@ -45,7 +45,7 @@ export function checkIsCurrent(check: DraftCheck, queue: SaveQueue): boolean {
 	return check.revision === queue.acknowledged.revision && !isDirty(queue);
 }
 
-/** A problem DECA Mark found, in the editor's numbering: problems that stop publishing, then warnings. */
+/** A problem Activity Maps found, in the editor's numbering: problems that stop publishing, then warnings. */
 export function checkProblems(
 	validation: ZoneValidation,
 	zones: readonly DraftZone[]
@@ -62,7 +62,7 @@ export function checkProblems(
 		kind,
 		code: issue.code,
 		zoneId: issue.zone_ids.find(id => byId.has(id)) ?? null,
-		// DECA Mark locates a zone, not a point: showing it fits the zone in view.
+		// Activity Maps locates a zone, not a point: showing it fits the zone in view.
 		address: null,
 		text: issueText(issue.code, named(issue.zone_ids))
 	});

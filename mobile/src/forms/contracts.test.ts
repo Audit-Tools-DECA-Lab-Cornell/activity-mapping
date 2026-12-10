@@ -28,6 +28,7 @@ const suiteSchema = z.object({
                 answers,
                 dropped: z.array(z.string()),
                 options: z.record(z.string(), z.array(z.string())).optional(),
+                labels: z.record(z.string(), z.string()).optional(),
               }),
             }),
           )
@@ -67,6 +68,9 @@ for (const filename of files) {
           );
           expect(pruned.answers).toEqual(step.expected.answers);
           expect(pruned.dropped.map((question) => question.id)).toEqual(step.expected.dropped);
+          for (const [id, label] of Object.entries(step.expected.labels ?? {})) {
+            expect(visible.find((question) => question.id === id)?.label).toBe(label);
+          }
           for (const [id, options] of Object.entries(step.expected.options ?? {})) {
             expect(
               visible.find((question) => question.id === id)?.options.map((option) => option.code),

@@ -20,7 +20,7 @@ export function downloadFailure(error: unknown) {
         error.code === "membership_required" ||
         error.code === "archive_unavailable"),
     message: isUnknownSchemaVersion(error)
-      ? "Update DECA Mark to use this form. Installed maps and unfinished work remain on this device."
+      ? "Update Activity Maps to use this form. Installed maps and unfinished work remain on this device."
       : error instanceof Error
         ? error.message
         : "The download stopped. Check the connection and try again.",

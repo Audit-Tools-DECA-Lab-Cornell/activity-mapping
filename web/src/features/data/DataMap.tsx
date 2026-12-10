@@ -42,7 +42,7 @@ export type DataPlan = {
 	/** The site's current map version, which may be another one. */
 	currentPackageId: string | null;
 	currentVersion: number | null;
-	/** DECA Mark's counts of every match at this site; null when they could not be read. */
+	/** Activity Maps's counts of every match at this site; null when they could not be read. */
 	groups: MapGroup[] | null;
 };
 
@@ -51,7 +51,7 @@ export type DataMapProps = {
 	project: string;
 	projectId: string;
 	plan: DataPlan;
-	/** Every loaded record: what the counts cover when DECA Mark's could not be read. */
+	/** Every loaded record: what the counts cover when Activity Maps's could not be read. */
 	loaded: readonly DataRecord[];
 	/** The loaded records the search finds: the points the map draws. */
 	shown: readonly DataRecord[];
@@ -85,7 +85,7 @@ function whereOnPlan(record: DataRecord, drawn: Drawn, siteCode: string): string
 
 /**
  * The site plan beside Data's table: one map version at a time (UI plan 7.3). The Boundaries picker lists
- * the versions the matches were recorded on, with DECA Mark's counts; points recorded on another version
+ * the versions the matches were recorded on, with Activity Maps's counts; points recorded on another version
  * are dimmed, never drawn as if these boundaries were theirs. Zone inventories are listed by zone and map
  * version under the plan, and choosing one hatches its zone on its own version. Plans the browser has
  * already read are kept per package for this account.

@@ -232,7 +232,7 @@ describe("a version this build cannot read", () => {
         tables: sqlite.prepare("SELECT name FROM sqlite_master ORDER BY name").all(),
       };
       await expect(initializeDatabase(db)).rejects.toThrow(
-        "This version cannot read the records on this device. Update DECA Mark; nothing was deleted.",
+        "This version cannot read the records on this device. Update Activity Maps; nothing was deleted.",
       );
       expect(rowsOf(sqlite, "observations")).toEqual(before.observations);
       expect(rowsOf(sqlite, "observation_drafts", "owner_scope")).toEqual(before.drafts);

@@ -27,7 +27,7 @@ async function signOutThroughMenu(page: Page) {
 	await expect(page).toHaveURL(/\/sign-in(\?|$)/, { timeout: 30_000 });
 }
 
-/** Draft writes this page sends to DECA Mark from now on (the editor's saves and checks). */
+/** Draft writes this page sends to Activity Maps from now on (the editor's saves and checks). */
 function draftWrites(page: Page, draftId: string): Request[] {
 	const sent: Request[] = [];
 	page.on("request", request => {
@@ -164,7 +164,7 @@ test("another account signing in replaces the editor, and sends nothing of the p
 			await expect(main.getByRole("listbox", { name: "Zones" })).toHaveCount(0);
 		});
 
-		await test.step("DECA Mark still has the previous account's last saved revision", async () => {
+		await test.step("Activity Maps still has the previous account's last saved revision", async () => {
 			// Longer than the editor's 10 s save ceiling, so a save it still meant to send would have gone.
 			await page.waitForTimeout(12_000);
 			expect(sent.map(request => `${request.method()} ${new URL(request.url()).pathname}`)).toEqual([]);

@@ -37,7 +37,7 @@ const check = changes => ({
 	}))
 });
 
-test("changes are DECA Mark's classification of this revision, changed zones first", () => {
+test("changes are Activity Maps's classification of this revision, changed zones first", () => {
 	const rows = changeRows(
 		check([
 			[A, "unchanged"],

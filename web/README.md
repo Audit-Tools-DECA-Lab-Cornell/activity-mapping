@@ -1,12 +1,12 @@
-# DECA Mark web
+# Activity Maps web
 
-The management side of DECA Mark: projects, sites, forms, map packages, the team, and the observations the [native collector](../mobile/README.md) uploads into the shared spatial database. Researchers read what came back here and take it into QGIS.
+The management side of Activity Maps: projects, sites, forms, map packages, the team, and the observations the [native collector](../mobile/README.md) uploads into the shared spatial database. Researchers read what came back here and take it into QGIS.
 
 This application and the collector are one product, so they carry one design system, **Contour**, described in [`DESIGN.md`](../DESIGN.md). Its values live in [`contracts/contour.json`](../contracts/contour.json). `pnpm tokens` generates [`src/styles/contour.css`](src/styles/contour.css) from that file, and the collector reads the same file in `mobile/src/ui/tokens.ts`, so a token changes in one place and the two applications cannot drift. Day is the default theme; Dusk is a preference in the account menu.
 
 ## What is real
 
-All of it (D30). Every page under `/o/<org>/p/<project>` reads and writes the DECA Mark API for the signed-in person: sites and map packages, forms and their versions, observations, the team, invitations, and project and organization settings. Sign-in, sign-up, verification and password recovery use Supabase through Server Actions (`src/lib/auth/actions.ts`). There is no sample workspace, no fixture data, no Preview data marker and no set-up flow.
+All of it (D30). Every page under `/o/<org>/p/<project>` reads and writes the Activity Maps API for the signed-in person: sites and map packages, forms and their versions, observations, the team, invitations, and project and organization settings. Sign-in, sign-up, verification and password recovery use Supabase through Server Actions (`src/lib/auth/actions.ts`). There is no sample workspace, no fixture data, no Preview data marker and no set-up flow.
 
 When a feature has no backend, the page says so once, with `components/shell/NotAvailable.tsx`: "X is not available yet.", then why, and what to do instead. Today that covers saved named views, the rounds plan, reviewing or excluding records, device readiness, live QGIS database access, deleting projects, organizations, sites or map packages, and resending invitations. A read that fails shows `LoadFailure` and never an empty list. The Honesty section of [`AGENTS.md`](AGENTS.md) holds the rules.
 
@@ -18,13 +18,13 @@ Organizations are created by the bootstrap script (`scripts/bootstrap-study.mjs`
 
 | Route | What it is |
 | --- | --- |
-| `/` | The home page: what DECA Mark is, Sign in, and how observers get the Android app |
+| `/` | The home page: what Activity Maps is, Sign in, and how observers get the Android app |
 | `/sign-in`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password` | Authentication with six-digit email codes |
 | `/invite`, `/join` | Join a project or organization with an invitation link or a code |
 | `/account` | Profile, password, sign out, delete account |
 | `/o` | Opens the person's last project, their only project, or their first organization |
 | `/o/[org]` | The organization's projects; Members and Settings for owners and admins |
-| `/o/[org]/collect` | Where observers land: they collect in the DECA Mark app |
+| `/o/[org]/collect` | Where observers land: they collect in the Activity Maps app |
 | `/o/[org]/p/[project]` | Overview: what the field returned, coverage by zone and round, and what needs attention |
 | `…/data`, `…/data/[observation]` | Every matching observation, 500 at a time, as a table and a plan of one map version, with filters and export; one record on the map version it was recorded with |
 | `…/sites`, `…/sites/[site]`, `…/sites/[site]/packages` | Sites, the plan of each, and its map packages: history, checks, upload from QGIS layers |
@@ -106,7 +106,7 @@ Keep the existing API keys on Vercel so older builds can still deploy. `AM_API_U
 
 Workspace navigation, row links and action links disable speculative Next.js prefetching. Rendering a tab bar or scrolling observations should not fetch every linked screen and repeat its authenticated reads. `ButtonLink` and `TextLink` can explicitly opt in with `prefetch`. Reads still run on navigation, explicit retry and successful mutations.
 
-The API must also name the web origin. Browsers preflight a cross-origin request that carries an `Authorization` header, and the API allows no origin by default, so add it to the API's `browser_origins` — see [the API README](../backend/README.md). Miss that step and the browser blocks package uploads and downloads even when server-rendered pages load. For Activity Mapping previews, allow the exact Vercel origin on the isolated preview API as described in the [cutover runbook](../docs/Activity-Mapping-Cutover.md#before-production-preview).
+The API must also name the web origin. Browsers preflight a cross-origin request that carries an `Authorization` header, and the API allows no origin by default, so add it to the API's `browser_origins` — see [the API README](../backend/README.md). Miss that step and the browser blocks package uploads and downloads even when server-rendered pages load. For Activity Maps previews, allow the exact Vercel origin on the isolated preview API as described in the [cutover runbook](../docs/Activity-Mapping-Cutover.md#before-production-preview).
 
 A page served over HTTPS may not call an API on `http://127.0.0.1`, so the deployed site needs a deployed API over HTTPS. Uploading takes the signed-in person's own access, and the API accepts it only from a project manager.
 
@@ -139,7 +139,7 @@ The proxy refreshes cookies and protects `/o` and `/account`; server components 
 
 The service worker only caches the public landing page, icons, and static build assets. It never stores auth pages, account/tenant pages, API results, query strings, cross-origin requests, or RSC responses. The landing shell is network-first, with its current build cache used offline; static assets are cache-first. Installation and asset prewarming apply the same response checks, rejecting redirects, unsuccessful responses, and responses marked private or no-store.
 
-`src/lib/pwa/service-worker.js` is the worker source. `next.config.ts` renders the ignored `public/sw.js` during development startup and production builds, using a fresh UUID for each build. The public `DECAMARK_SERVICE_WORKER_BUILD_ID` process variable keeps that token stable across Next's build workers; it is an internal build value, not a deployment setting. Local builds use the same token as Next's build ID. With Vercel's deployment ID, Next ignores custom build IDs, so the worker retains its independently generated build token. Production startup preserves the generated file. `/sw.js` is served with revalidation headers, and activation removes older DECA Mark public caches and the legacy FieldMaps caches (`fieldmaps-shell-v1` and `fieldmaps-public-*`). The install manifest opens `/o`; `/robots.txt` permits only the exact landing URL and `/privacy*`.
+`src/lib/pwa/service-worker.js` is the worker source. `next.config.ts` renders the ignored `public/sw.js` during development startup and production builds, using a fresh UUID for each build. The public `DECAMARK_SERVICE_WORKER_BUILD_ID` process variable keeps that token stable across Next's build workers; it is an internal build value, not a deployment setting. Local builds use the same token as Next's build ID. With Vercel's deployment ID, Next ignores custom build IDs, so the worker retains its independently generated build token. Production startup preserves the generated file. `/sw.js` is served with revalidation headers, and activation removes older Activity Maps public caches and the legacy FieldMaps caches (`fieldmaps-shell-v1` and `fieldmaps-public-*`). The install manifest opens `/o`; `/robots.txt` permits only the exact landing URL and `/privacy*`.
 
 Run `pnpm test:auth` for redirect, response-validation and private-cache regressions, then `pnpm check` and `pnpm build`. With a dev server on port 3002 connected to the local Auth/API stack, run `DECAMARK_AUTH_LOCAL_TEST=1 pnpm test:auth:local` for real signup, verification, recovery and changed-password sign-in through Server Actions. This opt-in test creates a synthetic local account and reads its codes from local Mailpit; it never targets hosted services.
 

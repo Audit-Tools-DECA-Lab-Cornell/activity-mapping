@@ -91,7 +91,7 @@ export const formVersionSchema = z.object({
   /**
    * The schema version the server served beside the definition. One that is missing or unreadable is
    * carried as 0, a version no build reads, so `parseServedDefinition` refuses the form as one this
-   * build cannot read ("Update DECA Mark to use this form") instead of as a response that failed.
+   * build cannot read ("Update Activity Maps to use this form") instead of as a response that failed.
    */
   schema_version: z.number().int().positive().catch(0),
   code: z.string().min(1),

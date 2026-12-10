@@ -9,7 +9,7 @@ const MASTER_SCHEMA_VERSION = 6;
 
 /** What every refused start says. It is the only thing a person sees, so it also says nothing was lost. */
 export const UNREADABLE_VERSION_MESSAGE =
-  "This version cannot read the records on this device. Update DECA Mark; nothing was deleted.";
+  "This version cannot read the records on this device. Update Activity Maps; nothing was deleted.";
 
 /** Thrown, before anything is written, when the records on this device are not in a version this build reads. */
 export class CollectorVersionError extends Error {
@@ -53,7 +53,7 @@ const observationIndexes = `
 /** The failure shown on a held bound record with no frozen body, which no build can send. */
 const heldWithoutBody = JSON.stringify({
   message:
-    "An older version of DECA Mark saved this record and this version cannot send it. It stays on this device.",
+    "An older version of Activity Maps saved this record and this version cannot send it. It stays on this device.",
   code: "saved-by-older-version",
 }).replaceAll("'", "''");
 

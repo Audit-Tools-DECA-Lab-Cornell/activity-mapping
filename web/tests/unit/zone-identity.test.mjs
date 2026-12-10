@@ -215,7 +215,7 @@ test("the zones layer is sent named: a label fills a missing name, and nothing e
 	assert.deepEqual(layer.features[0].properties, { id: "A", label: "Meadow" }, "the file read is not changed");
 });
 
-test("a zone problem DECA Mark found reads as what to do, with the zones by name", () => {
+test("a zone problem Activity Maps found reads as what to do, with the zones by name", () => {
 	assert.equal(
 		issueText("interior_overlap", ["North meadow", "Swings"]),
 		"North meadow and Swings overlap. Zones may share an edge but not area. Move the shared edge so they only touch."
@@ -227,7 +227,7 @@ test("a zone problem DECA Mark found reads as what to do, with the zones by name
 	);
 	assert.equal(issueText("zero_area"), "A zone has no area. Move its points apart.");
 	assert.equal(issueText("empty_zone_set"), "Add at least one zone.");
-	assert.match(issueText("something_new", ["Pond"]), /^Pond: Activity Mapping found a problem/);
+	assert.match(issueText("something_new", ["Pond"]), /^Pond: Activity Maps found a problem/);
 	for (const code of [
 		"self_intersection",
 		"invalid_topology",

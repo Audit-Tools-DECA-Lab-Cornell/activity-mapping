@@ -26,7 +26,7 @@ export const CHANGE_WORDS: Readonly<Record<ChangeKind, string>> = {
 };
 
 /**
- * Each zone's change as DECA Mark classified it for this revision against the base version, with its name
+ * Each zone's change as Activity Maps classified it for this revision against the base version, with its name
  * in the draft (or, removed, in the base). Changed zones first. A zone the check did not classify is left
  * out, never guessed from the coordinates.
  */

@@ -99,7 +99,7 @@ export function browserApi(options: number | BrowserApiOptions = REQUEST_TIMEOUT
 }
 
 /**
- * Sends a map package from QGIS layers. DECA Mark checks it, and either publishes it as the site's next
+ * Sends a map package from QGIS layers. Activity Maps checks it, and either publishes it as the site's next
  * version (201) or refuses it with the reasons (a 4xx, thrown). Sending the same request again, with the
  * same `request_id`, returns the original result with `replayed: true` (200), which may no longer be the
  * site's current version.
@@ -173,7 +173,7 @@ export async function downloadPackageArchive(
 }
 
 /**
- * Downloads DECA Mark's export of every observation the filters match (no page, no limit of 500) as a ZIP
+ * Downloads Activity Maps's export of every observation the filters match (no page, no limit of 500) as a ZIP
  * and saves it as `fileName`. More than 10,000 matching observations are refused (422, with an
  * `export_scope_too_large` issue).
  */

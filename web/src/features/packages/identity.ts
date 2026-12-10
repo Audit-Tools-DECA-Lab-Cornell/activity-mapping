@@ -63,7 +63,7 @@ export function sourceZones(features: readonly FeatureLike[]): SourceZone[] {
 }
 
 /**
- * A feature's name: its `name` field, which DECA Mark reads as the zone's label. A layer exported from the
+ * A feature's name: its `name` field, which Activity Maps reads as the zone's label. A layer exported from the
  * QGIS templates names its zones in `label`; that is used when there is no `name`.
  */
 export function zoneName(properties: Readonly<Record<string, unknown>>): string | null {
@@ -173,7 +173,7 @@ export function identityMap(rows: readonly MappingRow[], current: readonly Curre
 
 /**
  * The zones layer as it is sent: each feature named by its `name`, or by its `label` when it has no name
- * (the field DECA Mark reads the zone's label from). Nothing else, the geometry included, is changed.
+ * (the field Activity Maps reads the zone's label from). Nothing else, the geometry included, is changed.
  */
 export function namedZonesLayer<T extends { readonly features: readonly FeatureLike[] }>(collection: T): T {
 	return {

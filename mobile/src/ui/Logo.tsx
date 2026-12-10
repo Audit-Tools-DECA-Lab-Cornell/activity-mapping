@@ -5,7 +5,7 @@ import { Text } from "./Text";
 import { type Theme, useStyles } from "./theme";
 
 export type LogoProps = {
-  /** Adds "DECA Mark" beside the mark (the header of a tab root). The mark alone sits opposite a back button. */
+  /** Adds "Activity Maps" beside the mark (the header of a tab root). The mark alone sits opposite a back button. */
   wordmark?: boolean | undefined;
   style?: StyleProp<ViewStyle>;
   testID?: string | undefined;
@@ -26,7 +26,7 @@ const GROUND = "decamark-mark-ground";
 const ZONES = "decamark-mark-zones";
 
 /**
- * The DECA Mark brand mark: the purple app icon, drawn from `brand-artwork.ts` as a rounded square, the shape
+ * The Activity Maps brand mark: the purple app icon, drawn from `brand-artwork.ts` as a rounded square, the shape
  * a launcher gives it. It is artwork, so it looks the same in Day and Dusk (D29).
  */
 function Mark({ label }: { label?: string | undefined }) {
@@ -97,13 +97,13 @@ export function Logo({ wordmark = false, style, testID }: LogoProps) {
   if (!wordmark)
     return (
       <View testID={testID} style={style}>
-        <Mark label="DECA Mark" />
+        <Mark label="Activity Maps" />
       </View>
     );
   return (
     <View testID={testID} style={[s.lockup, style]}>
       <Mark />
-      <Text variant="island">DECA Mark</Text>
+      <Text variant="island">Activity Maps</Text>
     </View>
   );
 }

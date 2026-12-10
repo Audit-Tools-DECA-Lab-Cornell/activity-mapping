@@ -50,7 +50,7 @@ export type SettingsScreenProps = {
 
 /**
  * Project settings (project-19): the project's name, description and timezone, its code and status, and
- * archiving. Unsaved changes say so and leaving asks first. What DECA Mark cannot do yet (deleting a
+ * archiving. Unsaved changes say so and leaving asks first. What Activity Maps cannot do yet (deleting a
  * project, planning rounds) is said plainly beside the controls that do exist.
  */
 export function SettingsScreen({

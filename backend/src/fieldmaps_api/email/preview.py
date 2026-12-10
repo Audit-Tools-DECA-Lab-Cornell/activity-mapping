@@ -13,11 +13,11 @@ def main() -> None:
         "verification": replace(AUTH_CONTENT["confirmation"], code="482 916"),
         "recovery": replace(AUTH_CONTENT["recovery"], code="761 024"),
         "invitation": EmailContent(
-            "You are invited to Play Study · DECA Mark",
+            "You are invited to Play Study · Activity Maps",
             "Join Play Study",
             (
                 "You have been invited to join Play Study as an observer.",
-                "Open the invitation or enter this join code in the DECA Mark mobile app.",
+                "Open the invitation or enter this join code in the Activity Maps mobile app.",
             ),
             code="DECA2026",
             action="Open invitation",
@@ -25,7 +25,7 @@ def main() -> None:
             footnote="If you were not expecting this invitation, you can ignore it.",
         ),
         "reminder": EmailContent(
-            "DECA Mark · Play Study: Prepare for collection",
+            "Activity Maps · Play Study: Prepare for collection",
             "Prepare for collection",
             ("Download the current map package before heading to the site.",),
             action="Open project",

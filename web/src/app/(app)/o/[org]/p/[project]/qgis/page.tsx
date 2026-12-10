@@ -19,7 +19,7 @@ function firstOf(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * QGIS: every site's current map package and zone boundaries to download, and DECA Mark's export of the
+ * QGIS: every site's current map package and zone boundaries to download, and Activity Maps's export of the
  * project's observations for a site and round: every matching observation, with each record's answer
  * columns from the form version it was collected with.
  */

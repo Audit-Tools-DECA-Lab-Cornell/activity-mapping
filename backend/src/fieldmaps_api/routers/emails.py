@@ -1,7 +1,7 @@
 """Managers schedule service emails to verified members of their project."""
 
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
@@ -10,8 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fieldmaps_api.deps import Authentication, user_transaction
 from fieldmaps_api.email.config import EmailSettings
-from fieldmaps_api.email.outbox import Delivery, MessageRequest, enqueue, existing_delivery
-from fieldmaps_api.email.templates import EmailContent, render
+from fieldmaps_api.email.outbox import (
+    Delivery,
+    MessageRequest,
+    enqueue,
+    existing_delivery,
+    request_fingerprint,
+)
+from fieldmaps_api.email.templates import EmailContent, RenderedEmail, render
 from fieldmaps_api.errors import (
     ERROR_RESPONSES,
     NotFoundError,
@@ -28,16 +34,33 @@ if TYPE_CHECKING:
     from sqlalchemy import Result
 
 
+def render_project_email(
+    payload: MessageRequest,
+    project_name: str,
+    url: str,
+    *,
+    brand: Literal["Activity Maps", "DECA Mark"] = "Activity Maps",
+) -> RenderedEmail:
+    return render(
+        EmailContent(
+            f"{brand} · {project_name}: {payload.heading}",
+            payload.heading,
+            (payload.message,),
+            kicker=f"{brand.upper()} · {project_name.upper()}",
+            action="Open project",
+            url=url,
+            footnote=f"A {payload.kind} from your {project_name} project team.",
+        ),
+        brand=brand,
+    )
+
+
 def validate_new_schedule(when: datetime | None) -> None:
     """Apply scheduling limits only to newly accepted requests, never idempotent replays."""
     if when is None:
         return
     now = datetime.now(UTC)
-    if (
-        when.tzinfo is None
-        or when < now - timedelta(minutes=1)
-        or when > now + timedelta(days=90)
-    ):
+    if when.tzinfo is None or when < now - timedelta(minutes=1) or when > now + timedelta(days=90):
         msg = "Choose a time with a timezone within the next 90 days"
         raise ValidationFailedError(msg, "scheduled_at")
 
@@ -71,16 +94,15 @@ def create_router(
             if recipient is None:
                 msg = "Choose an active project member with a verified email address"
                 raise ValidationFailedError(msg, "recipient_user_id")
-            message = render(
-                EmailContent(
-                    f"DECA Mark · {record.name}: {payload.heading}",
-                    payload.heading,
-                    (payload.message,),
-                    kicker=f"DECA MARK · {record.name.upper()}",
-                    action="Open project",
-                    url=f"{str(settings.app_url).rstrip('/')}/o/{org.slug}/p/{record.code}",
-                    footnote=f"A {payload.kind} from your {record.name} project team.",
-                )
+            url = f"{str(settings.app_url).rstrip('/')}/o/{org.slug}/p/{record.code}"
+            message = render_project_email(payload, record.name, url)
+            # Existing rows can retain only the digest after their delivery content is scrubbed.
+            legacy_fingerprint = request_fingerprint(
+                recipient=recipient,
+                kind=payload.kind,
+                message=render_project_email(payload, record.name, url, brand="DECA Mark"),
+                project_id=project,
+                scheduled_at=when,
             )
             replay = await existing_delivery(
                 session,
@@ -91,6 +113,7 @@ def create_router(
                 message=message,
                 project_id=project,
                 scheduled_at=when,
+                legacy_fingerprint=legacy_fingerprint,
             )
             if replay is not None:
                 return replay
@@ -105,6 +128,7 @@ def create_router(
                 project_id=project,
                 recipient_user_id=payload.recipient_user_id,
                 scheduled_at=when,
+                legacy_fingerprint=legacy_fingerprint,
             )
 
     @router.get("/v1/projects/{project}/emails", operation_id="listProjectEmails")

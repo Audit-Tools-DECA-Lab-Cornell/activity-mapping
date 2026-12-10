@@ -14,7 +14,7 @@ import {
 /**
  * Plan WEB-28 (UI plan section 10, item 1): a manager edits zones in the real editor against the local API.
  * They start a draft, draw a rectangle (mouse, or touch on the phone) and a shape (keyboard), move a point
- * by keyboard (and by touch on the phone) until DECA Mark finds an overlap, and undo it. On the desktop they
+ * by keyboard (and by touch on the phone) until Activity Maps finds an overlap, and undo it. On the desktop they
  * also trace a strip along the lawn's edge, which shares its points exactly and is no overlap. They reload
  * with nothing lost, and publish. The untouched zones keep every number they were imported with. Runs on a site of its
  * own on the synthetic zone review project (`scripts/e2e-local.sh --zones`).
@@ -78,7 +78,7 @@ test("a manager draws, edits, checks, fixes, reloads and publishes zones", async
 			`/v1/projects/${projectId}/sites/${site.site_id}/zone-drafts/${draftId}`
 		);
 	const zone = (draft: { zones: Zone[] }, label: string) => draft.zones.find(item => item.zone_label === label);
-	/** Waits until DECA Mark has the draft `done` describes and the page says it is saved; returns it. */
+	/** Waits until Activity Maps has the draft `done` describes and the page says it is saved; returns it. */
 	const saved = async (done: (draft: { zones: Zone[] }) => boolean) => {
 		let draft: (ZoneDraftRead & { zones: Zone[] }) | null = null;
 		await expect
@@ -216,7 +216,7 @@ test("a manager draws, edits, checks, fixes, reloads and publishes zones", async
 			expect(moved).toHaveLength(1);
 		});
 
-	await test.step("a point moved by keyboard into the lawn is an overlap DECA Mark finds", async () => {
+	await test.step("a point moved by keyboard into the lawn is an overlap Activity Maps finds", async () => {
 		await row(beds).click();
 		await row(beds).focus();
 		await page.keyboard.press("Enter");
@@ -246,7 +246,7 @@ test("a manager draws, edits, checks, fixes, reloads and publishes zones", async
 	});
 
 	if (!touch)
-		await test.step("a strip traced along the lawn's edge shares its points, and DECA Mark accepts it", async () => {
+		await test.step("a strip traced along the lawn's edge shares its points, and Activity Maps accepts it", async () => {
 			await row(lawn).click();
 			await main.getByRole("button", { name: "Fit zone" }).click();
 			await page.waitForTimeout(400);

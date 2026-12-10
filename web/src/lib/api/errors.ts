@@ -8,7 +8,7 @@ type ApiErrorCode = components["schemas"]["ErrorCode"];
 export type ErrorKind = "sign-in" | "retry" | "rejected";
 
 /**
- * DECA Mark's own words for every error code the API sends. A screen shows these, never the server's
+ * Activity Maps's own words for every error code the API sends. A screen shows these, never the server's
  * message, so nothing internal reaches a researcher. Written for people running a study: what did not
  * happen, why, and what to do next.
  */
@@ -127,7 +127,7 @@ export type ApiErrorOptions = {
 	readonly issues?: readonly ZoneIssue[];
 	readonly conflict?: ConflictDetails | null;
 	readonly onlineMaps?: readonly OnlineMap[];
-	/** DECA Mark's `X-Request-Id` for the answer, for a report. */
+	/** Activity Maps's `X-Request-Id` for the answer, for a report. */
 	readonly requestId?: string;
 };
 
@@ -208,7 +208,7 @@ export class ApiError extends Error {
 	readonly conflict: ConflictDetails | null;
 	/** The online background maps an `online_basemap_unconfirmed` refusal names. Empty otherwise. */
 	readonly onlineMaps: readonly OnlineMap[];
-	/** DECA Mark's `X-Request-Id` for the answer, when it sent one. */
+	/** Activity Maps's `X-Request-Id` for the answer, when it sent one. */
 	readonly requestId: string | undefined;
 
 	constructor(code: ApiErrorCode | "unknown", kind: ErrorKind, options: ApiErrorOptions = {}) {
@@ -308,7 +308,7 @@ export async function readApiError(response: Response): Promise<ApiError> {
 
 /**
  * A failed request as an ApiError: an ApiError passes through, an unreadable body is "unknown", and a
- * network failure or timeout means DECA Mark could not be reached. Anything else is a bug, or a Next.js
+ * network failure or timeout means Activity Maps could not be reached. Anything else is a bug, or a Next.js
  * redirect or not-found signal, and is rethrown untouched.
  */
 export function apiRequestError(error: unknown): ApiError {
@@ -321,11 +321,11 @@ export function apiRequestError(error: unknown): ApiError {
 	throw error;
 }
 
-/** What a change says when DECA Mark did not answer it, or answered with a failure of its own. */
+/** What a change says when Activity Maps did not answer it, or answered with a failure of its own. */
 export const UNCONFIRMED_CHANGE_COPY = `${PRODUCT_NAME} could not confirm the change. Reload the page to check before you try again.`;
 
 /**
- * Whether DECA Mark answered a change with a refusal (any 4xx: signed out, no role, a conflict, an expired
+ * Whether Activity Maps answered a change with a refusal (any 4xx: signed out, no role, a conflict, an expired
  * invitation, a field problem, too many tries), so nothing changed. False for no answer at all (a timeout,
  * a lost connection, an unreadable reply) and for a failure on its side (5xx): the change may have landed.
  */

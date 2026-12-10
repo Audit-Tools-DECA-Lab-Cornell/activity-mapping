@@ -42,7 +42,7 @@ export type QgisScreenProps = {
 	round: RoundType | "";
 	/** The site and round as the export's filters. */
 	filters: ObservationFilters;
-	/** How many observations they match, as DECA Mark counted. */
+	/** How many observations they match, as Activity Maps counted. */
 	matching: number;
 };
 
@@ -59,9 +59,9 @@ function failureMessage(error: unknown): string {
 }
 
 /**
- * QGIS: the two directions between QGIS and DECA Mark. Maps come in as packages made in QGIS and uploaded
+ * QGIS: the two directions between QGIS and Activity Maps. Maps come in as packages made in QGIS and uploaded
  * on a site's page; here every site's current package and its zone boundaries can be downloaded.
- * Observations go out as DECA Mark's export of every observation the site and round match, a ZIP QGIS can
+ * Observations go out as Activity Maps's export of every observation the site and round match, a ZIP QGIS can
  * open, with each record's own form version for its answer columns. There is no live connection to read from.
  */
 export function QgisScreen({

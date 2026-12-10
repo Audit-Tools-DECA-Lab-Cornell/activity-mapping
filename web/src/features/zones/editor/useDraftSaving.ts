@@ -30,7 +30,7 @@ import {
 /**
  * The draft's autosave (UI plan 6.3): the save queue's reducer, carried out against the API. Edits wait
  * 1.5 s after the last change, at most 10 s while editing goes on, and are sent at once when the tab is
- * hidden or loses focus. Only one replacement is ever in flight. DECA Mark checks the saved revision after
+ * hidden or loses focus. Only one replacement is ever in flight. Activity Maps checks the saved revision after
  * 10 s without changes, or when asked.
  *
  * Nothing is accepted or sent before the draft is read again from the browser (`ready`): props the router
@@ -50,7 +50,7 @@ export type DraftSaving = {
 	readonly mountProblem: string | null;
 	/** Another account signed in: nothing more is sent, and this draft's edits must not be shown. */
 	readonly fenced: boolean;
-	/** Bumped whenever the local draft is replaced from DECA Mark's, so the editor starts again from it. */
+	/** Bumped whenever the local draft is replaced from Activity Maps's, so the editor starts again from it. */
 	readonly generation: number;
 	readonly check: DraftCheck | null;
 	readonly checking: boolean;
@@ -170,7 +170,7 @@ function createSaver(address: DraftAddress, initial: SavedDraft) {
 }
 
 export type DraftSavingOptions = {
-	/** How long a saved, unchanged revision waits before DECA Mark checks it; the review checks at once. */
+	/** How long a saved, unchanged revision waits before Activity Maps checks it; the review checks at once. */
 	readonly checkDelayMs?: number;
 };
 
@@ -264,7 +264,7 @@ export function useDraftSaving(
 		return () => window.clearTimeout(timer);
 	}, [saver, waiting]);
 
-	/* ── DECA Mark's checks of the saved revision ──────────────────────── */
+	/* ── Activity Maps's checks of the saved revision ──────────────────────── */
 
 	const runCheck = useCallback(() => {
 		const now = saver.state.queue;

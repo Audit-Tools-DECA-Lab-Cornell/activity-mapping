@@ -33,7 +33,7 @@ export type ProfileFormProps = {
 };
 
 /**
- * Profile (org-05): the full name, the observer initials and the locale, saved to the DECA Mark account
+ * Profile (org-05): the full name, the observer initials and the locale, saved to the Activity Maps account
  * with PATCH /v1/me through the `saveProfile` Server Action. The checks run here first and again on the
  * server. The confirmation is the saved state itself, announced; a refusal says what was not saved. The
  * fields stay editable while a save runs (disabling them would drop focus and hide the text from some

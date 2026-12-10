@@ -4,7 +4,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
  * After DELETE /v1/me answers 202, the profile and memberships are gone but removing the sign-in did not
  * finish. The request is safe to repeat, so the page sends it again a few times, about 30 seconds in all,
  * while the session is still valid (BE-08, WEB-06). A 204 then ends the session; otherwise the deletion
- * stays recorded and the person who runs DECA Mark completes it.
+ * stays recorded and the person who runs Activity Maps completes it.
  */
 export const DELETION_RETRY_DELAYS_MS = [5_000, 10_000, 15_000] as const;
 

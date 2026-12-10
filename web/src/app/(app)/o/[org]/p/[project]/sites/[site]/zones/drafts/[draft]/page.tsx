@@ -41,7 +41,7 @@ function Failed({ failure, what }: { failure: Failure; what: string }) {
 /**
  * A zone draft, for managers (UI plan WUI-13, 5.3): the editor over the draft's base version. Anyone else
  * is told so before a draft is asked for. The draft is read here for the first render and again from the
- * browser before any edit is accepted; every save after that goes from the browser to DECA Mark.
+ * browser before any edit is accepted; every save after that goes from the browser to Activity Maps.
  */
 export default async function ZoneDraftPage({ params }: { params: Promise<Params> }) {
 	const { org, project: code, site: siteCode, draft: draftId } = await params;

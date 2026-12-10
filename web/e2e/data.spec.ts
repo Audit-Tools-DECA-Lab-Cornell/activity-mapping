@@ -33,7 +33,7 @@ test("opening a record shows its answers labelled from its form", async ({ page 
 	await expect(main).toContainText(/OBS-[0-9A-F]{6}/);
 });
 
-test("exporting downloads every matching record as DECA Mark writes it, with its codebook", async ({ page }) => {
+test("exporting downloads every matching record as Activity Maps writes it, with its codebook", async ({ page }) => {
 	const { baseline, observations } = manifest();
 	await page.goto(projectPath("data"));
 	await page.getByRole("button", { name: "Export", exact: true }).first().click();

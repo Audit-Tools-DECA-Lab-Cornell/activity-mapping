@@ -240,66 +240,66 @@ otp_expiry = 3600
 # user = "env(BREVO_SMTP_LOGIN)"
 # pass = "env(BREVO_SMTP_API_KEY)"
 # admin_email = "noreply@gis.decalab-cornell.tech"
-# sender_name = "DECA Mark GIS"
+# sender_name = "Activity Maps"
 
 # Uncomment to customize email template
 [auth.email.template.confirmation]
-subject = "Your DECA Mark verification code"
+subject = "Your Activity Maps verification code"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Your DECA Mark password reset code"
+subject = "Your Activity Maps password reset code"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.invite]
-subject = "You are invited to DECA Mark"
+subject = "You are invited to Activity Maps"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.magic_link]
-subject = "Sign in to DECA Mark"
+subject = "Sign in to Activity Maps"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.email_change]
-subject = "Confirm your DECA Mark email change"
+subject = "Confirm your Activity Maps email change"
 content_path = "./supabase/templates/email_change.html"
 
 [auth.email.template.reauthentication]
-subject = "Your DECA Mark security code"
+subject = "Your Activity Maps security code"
 content_path = "./supabase/templates/reauthentication.html"
 
 [auth.email.notification.password_changed]
 enabled = true
-subject = "DECA Mark: your password was changed"
+subject = "Activity Maps: your password was changed"
 content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.email.notification.email_changed]
 enabled = true
-subject = "DECA Mark: your sign-in email was changed"
+subject = "Activity Maps: your sign-in email was changed"
 content_path = "./supabase/templates/email_changed_notification.html"
 
 [auth.email.notification.phone_changed]
 enabled = true
-subject = "DECA Mark: your phone number was changed"
+subject = "Activity Maps: your phone number was changed"
 content_path = "./supabase/templates/phone_changed_notification.html"
 
 [auth.email.notification.identity_linked]
 enabled = true
-subject = "DECA Mark: a sign-in method was added"
+subject = "Activity Maps: a sign-in method was added"
 content_path = "./supabase/templates/identity_linked_notification.html"
 
 [auth.email.notification.identity_unlinked]
 enabled = true
-subject = "DECA Mark: a sign-in method was removed"
+subject = "Activity Maps: a sign-in method was removed"
 content_path = "./supabase/templates/identity_unlinked_notification.html"
 
 [auth.email.notification.mfa_factor_enrolled]
 enabled = true
-subject = "DECA Mark: two-step verification was added"
+subject = "Activity Maps: two-step verification was added"
 content_path = "./supabase/templates/mfa_factor_enrolled_notification.html"
 
 [auth.email.notification.mfa_factor_unenrolled]
 enabled = true
-subject = "DECA Mark: two-step verification was removed"
+subject = "Activity Maps: two-step verification was removed"
 content_path = "./supabase/templates/mfa_factor_unenrolled_notification.html"
 
 [auth.sms]

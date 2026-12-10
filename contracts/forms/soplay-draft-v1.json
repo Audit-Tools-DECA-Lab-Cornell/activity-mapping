@@ -1,0 +1,569 @@
+{
+  "version": "soplay-v1",
+  "columnNaming": "questionId",
+  "title": "SOPLAY",
+  "summary": "Review draft for one target-area scan of children's physical activity.",
+  "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Form Library B65:C74",
+  "status": "draft",
+  "inclusion": "The standard SOPLAY recipe. Composite workbook entries expand into separate answers for the area conditions and activity counts.",
+  "knownExportCollisions": [],
+  "protocolNotes": [
+    {
+      "id": "target_area",
+      "title": "Target area and scan timing",
+      "detail": "Confirm the map zone binding and capture mode. Start time is entered as a local 24-hour time in this draft.",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, Variable Library B282:G283"
+    },
+    {
+      "id": "activity_lists",
+      "title": "Activity grouping",
+      "detail": "The workbook has age-specific lists and one activity column. The original protocol records the predominant activity for girls and boys separately. Confirm the intended split and the final count labels.",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, Variable Library B290:G324, and McKenzie SOPLAY protocol pp. 4–5"
+    },
+    {
+      "id": "inaccessible_area",
+      "title": "Inaccessible areas",
+      "detail": "The draft skips the remaining conditions and activity entries when access is No. Yes and No require an explicit answer. Confirm how inaccessible scans should appear in exports.",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, Variable Library B284:G297, and McKenzie SOPLAY protocol p. 4"
+    },
+    {
+      "id": "soplay_sn_pending",
+      "title": "SOPLAY-SN fields pending",
+      "detail": "The extension will reuse the standard recipe. Shade and nature await Janet's confirmation of definitions, count grouping, and export columns.",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, Form Library C77:C88 and Variable Library B326:G327"
+    }
+  ],
+  "questions": [
+    {
+      "id": "reliability",
+      "code": "SP_Reliability",
+      "exportColumn": "reliability",
+      "act": "Record",
+      "label": "Is this a reliability scan?",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library B279:G279",
+      "hint": "Choose Yes if you are the second observer and this scan is a reliability measure.",
+      "options": [
+        {
+          "code": "no",
+          "label": "No"
+        },
+        {
+          "code": "yes",
+          "label": "Yes"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "temp_f",
+      "code": "SP_Temp",
+      "exportColumn": "temp_f",
+      "act": "Climate",
+      "label": "Temperature at the start of the observation period (°F)",
+      "kind": "number",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library B280:G280",
+      "numberMode": "integer",
+      "min": -999,
+      "max": 999,
+      "required": true
+    },
+    {
+      "id": "period",
+      "code": "SP_Period",
+      "exportColumn": "period",
+      "act": "Record",
+      "label": "Observation period",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library B281:G281",
+      "options": [
+        {
+          "code": "BS",
+          "label": "Before school"
+        },
+        {
+          "code": "R",
+          "label": "Recess"
+        },
+        {
+          "code": "AS",
+          "label": "After school"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "start_time",
+      "code": "SP_StartTime",
+      "exportColumn": "start_time",
+      "act": "Record",
+      "label": "Target-area scan start time",
+      "kind": "dateTime",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library B282:G282",
+      "hint": "Enter the local time when this scan began.",
+      "dateTime": {
+        "mode": "time",
+        "timeFormat": "24h",
+        "timeZone": "America/New_York"
+      },
+      "required": true
+    },
+    {
+      "id": "area",
+      "code": "SP_Area",
+      "exportColumn": "area",
+      "act": "Setting",
+      "label": "Target area code",
+      "kind": "text",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library B283:G283",
+      "hint": "Enter this target area's assigned code, up to two characters.",
+      "maxLength": 2,
+      "required": true,
+      "protocolFlag": "Confirm how the project's designated target areas map to the collector's zones before publication."
+    },
+    {
+      "id": "condition_area",
+      "code": "SP_Condition_Area",
+      "exportColumn": "condition_area",
+      "act": "Setting",
+      "label": "Is the area accessible?",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library D285:G285",
+      "options": [
+        {
+          "code": "no",
+          "label": "No"
+        },
+        {
+          "code": "yes",
+          "label": "Yes"
+        }
+      ],
+      "required": true
+    },
+    {
+      "id": "condition_usable",
+      "code": "SP_Condition_Usable",
+      "exportColumn": "condition_usable",
+      "act": "Setting",
+      "label": "Is the area usable for physical activity?",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library D286:G286",
+      "hint": "Consider whether site or weather conditions allow physical activity.",
+      "options": [
+        {
+          "code": "no",
+          "label": "No"
+        },
+        {
+          "code": "yes",
+          "label": "Yes"
+        }
+      ],
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "condition_supervised",
+      "code": "SP_Condition_Supervised",
+      "exportColumn": "condition_supervised",
+      "act": "Setting",
+      "label": "Is designated adult supervision present?",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library D287:G287",
+      "hint": "Count designated adults in the area or immediately beside it.",
+      "options": [
+        {
+          "code": "no",
+          "label": "No"
+        },
+        {
+          "code": "yes",
+          "label": "Yes"
+        }
+      ],
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "condition_organized",
+      "code": "SP_Condition_Organized",
+      "exportColumn": "condition_organized",
+      "act": "Setting",
+      "label": "Is organized physical activity taking place?",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library D288:G288",
+      "hint": "Look for a scheduled activity with visible leadership.",
+      "options": [
+        {
+          "code": "no",
+          "label": "No"
+        },
+        {
+          "code": "yes",
+          "label": "Yes"
+        }
+      ],
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "condition_equipment",
+      "code": "SP_Condition_Equipment",
+      "exportColumn": "condition_equipment",
+      "act": "Setting",
+      "label": "Is school- or agency-provided equipment available?",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library D289:G289",
+      "hint": "Count portable equipment provided by the school or agency.",
+      "options": [
+        {
+          "code": "no",
+          "label": "No"
+        },
+        {
+          "code": "yes",
+          "label": "Yes"
+        }
+      ],
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "girls_s",
+      "code": "SP_PA_Girls_S",
+      "exportColumn": "girls_s",
+      "act": "Play",
+      "label": "Count of girls sedentary",
+      "kind": "number",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library C291:G291",
+      "numberMode": "integer",
+      "min": 0,
+      "max": 999,
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "girls_l",
+      "code": "SP_PA_Girls_L",
+      "exportColumn": "girls_l",
+      "act": "Play",
+      "label": "Count of girls doing light physical activity",
+      "kind": "number",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library C292:G292",
+      "numberMode": "integer",
+      "min": 0,
+      "max": 999,
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "girls_v",
+      "code": "SP_PA_Girls_V",
+      "exportColumn": "girls_v",
+      "act": "Play",
+      "label": "Count of girls doing moderate-to-vigorous physical activity",
+      "kind": "number",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library C293:G293",
+      "numberMode": "integer",
+      "min": 0,
+      "max": 999,
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "boys_s",
+      "code": "SP_PA_Boys_S",
+      "exportColumn": "boys_s",
+      "act": "Play",
+      "label": "Count of boys sedentary",
+      "kind": "number",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library C295:G295",
+      "numberMode": "integer",
+      "min": 0,
+      "max": 999,
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "boys_l",
+      "code": "SP_PA_Boys_L",
+      "exportColumn": "boys_l",
+      "act": "Play",
+      "label": "Count of boys doing light physical activity",
+      "kind": "number",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library C296:G296",
+      "numberMode": "integer",
+      "min": 0,
+      "max": 999,
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "boys_v",
+      "code": "SP_PA_Boys_V",
+      "exportColumn": "boys_v",
+      "act": "Play",
+      "label": "Count of boys doing moderate-to-vigorous physical activity",
+      "kind": "number",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library C297:G297",
+      "numberMode": "integer",
+      "min": 0,
+      "max": 999,
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      }
+    },
+    {
+      "id": "activity_age_group",
+      "code": "SP_Activity_AgeGroup",
+      "exportColumn": "activity_age_group",
+      "act": "Play",
+      "label": "Which activity list applies to this scan?",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library B298:G324",
+      "options": [
+        {
+          "code": "younger",
+          "label": "Younger children"
+        },
+        {
+          "code": "older",
+          "label": "Older children"
+        }
+      ],
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      },
+      "protocolFlag": "This selector is proposed for the draft. Confirm when to use each list and how to handle mixed groups."
+    },
+    {
+      "id": "activity_type",
+      "code": "SP_Activity",
+      "exportColumn": "activity_type",
+      "act": "Play",
+      "label": "Most prominent physical activity",
+      "kind": "one",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library B298:G324",
+      "required": true,
+      "dependsOn": {
+        "kind": "equals",
+        "question": "condition_area",
+        "option": "yes"
+      },
+      "dynamicFrom": {
+        "question": "activity_age_group",
+        "sets": {
+          "younger": {
+            "code": "SP_Activity_Younger",
+            "label": "Most prominent physical activity for younger children",
+            "exportColumn": "activity_type",
+            "options": [
+              {
+                "code": "younger_0",
+                "label": "No specific activity (sit, stand, walk)"
+              },
+              {
+                "code": "younger_1",
+                "label": "Fitness/aerobics (dance/step aerobics)"
+              },
+              {
+                "code": "younger_2",
+                "label": "Baseball/softball"
+              },
+              {
+                "code": "younger_3",
+                "label": "Basketball/volleyball"
+              },
+              {
+                "code": "younger_4",
+                "label": "Dance/gymnastics"
+              },
+              {
+                "code": "younger_5",
+                "label": "Soccer/football"
+              },
+              {
+                "code": "younger_6",
+                "label": "Climbing/sliding"
+              },
+              {
+                "code": "younger_7",
+                "label": "Jumping games"
+              },
+              {
+                "code": "younger_8",
+                "label": "Manipulative games/racquet activities"
+              },
+              {
+                "code": "younger_9",
+                "label": "Sedentary games/activities"
+              },
+              {
+                "code": "younger_10",
+                "label": "Tag/chasing games"
+              },
+              {
+                "code": "younger_11",
+                "label": "None of the other categories"
+              }
+            ]
+          },
+          "older": {
+            "code": "SP_Activity_Older",
+            "label": "Most prominent physical activity for older children",
+            "exportColumn": "activity_type",
+            "options": [
+              {
+                "code": "older_0",
+                "label": "No specific activity (sit, stand, walk)"
+              },
+              {
+                "code": "older_1",
+                "label": "Fitness/aerobics (dance/step aerobics)"
+              },
+              {
+                "code": "older_2",
+                "label": "Baseball/softball"
+              },
+              {
+                "code": "older_3",
+                "label": "Basketball"
+              },
+              {
+                "code": "older_4",
+                "label": "Dance (ballet, country, line)"
+              },
+              {
+                "code": "older_5",
+                "label": "Football"
+              },
+              {
+                "code": "older_6",
+                "label": "Gymnastics"
+              },
+              {
+                "code": "older_7",
+                "label": "Martial arts (judo, karate)"
+              },
+              {
+                "code": "older_8",
+                "label": "Raquet sports (tennis, badminton)"
+              },
+              {
+                "code": "older_9",
+                "label": "Soccer"
+              },
+              {
+                "code": "older_10",
+                "label": "Swimming"
+              },
+              {
+                "code": "older_11",
+                "label": "Volleyball"
+              },
+              {
+                "code": "older_12",
+                "label": "Weight training/lifting"
+              },
+              {
+                "code": "older_13",
+                "label": "Playground games (tetherball, 4-square)"
+              },
+              {
+                "code": "older_14",
+                "label": "None of the other categories"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "activity_other",
+      "code": "SP_Activity_Other",
+      "exportColumn": "activity_other",
+      "act": "Play",
+      "label": "Describe the other activity",
+      "kind": "text",
+      "source": "Behavior Mapping Variable Library - updated 12:03:26.xlsx, BehMapApp Variable Library F309:G309 and F324:G324",
+      "dependsOn": {
+        "kind": "any",
+        "of": [
+          {
+            "kind": "all",
+            "of": [
+              {
+                "kind": "equals",
+                "question": "activity_age_group",
+                "option": "younger"
+              },
+              {
+                "kind": "equals",
+                "question": "activity_type",
+                "option": "younger_11"
+              }
+            ]
+          },
+          {
+            "kind": "all",
+            "of": [
+              {
+                "kind": "equals",
+                "question": "activity_age_group",
+                "option": "older"
+              },
+              {
+                "kind": "equals",
+                "question": "activity_type",
+                "option": "older_14"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

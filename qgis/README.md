@@ -1,4 +1,4 @@
-# Live DECA Mark observations in QGIS
+# Live Activity Maps observations in QGIS
 
 The Supabase login `fieldmaps_qgis_training` is restricted to the fictional training project's `gis.sample_observations` view. It cannot read private application or Auth tables, edit observations, create objects in `public`, grant memberships, or bypass row policies. On the earlier development project, its pooler login was tested with TLS certificate and hostname verification and returned both uploaded WGS84 points. The public connection below was configured for the DECA Mark GIS project on September 22, 2026. Historical TLS/read-only verification and the record count below describe that dated setup; the current hosted project/schema and record count were not rechecked by this documentation reconciliation.
 
