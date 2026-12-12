@@ -152,6 +152,14 @@ export function QuestionSettings({
 	const otherProblems = Object.entries(problems).filter(([property]) => !SHOWN.has(property));
 	return (
 		<div className="flex min-w-0 flex-col gap-6">
+			{question.librarySource && (
+				<p className="type-small text-ink-2" aria-label="Library source">
+					From the{" "}
+					{question.librarySource.level.charAt(0).toUpperCase() + question.librarySource.level.slice(1)}{" "}
+					library · {question.librarySource.code}
+					{question.librarySource.edited ? " · edited in this form" : ""}
+				</p>
+			)}
 			<Field
 				label="Question Text"
 				htmlFor={`${id}-label`}

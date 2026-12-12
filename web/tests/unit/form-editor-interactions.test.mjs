@@ -51,6 +51,7 @@ registerHooks({
 		return next(url, context);
 	}
 });
+const { updateQuestion } = await load("features/forms/raw.ts");
 const { AddQuestionDialog } = await load("features/forms/AddQuestionDialog.tsx");
 const { QuestionSettings, saveProblem } = await load("features/forms/QuestionSettings.tsx");
 const { QuestionList } = await load("features/forms/QuestionList.tsx");
@@ -91,7 +92,7 @@ async function settings(initial, earlier = []) {
 		problems: {},
 		onRename: () => null,
 		onChange: patch => {
-			current = { ...current, ...patch };
+			current = updateQuestion({ questions: [current] }, current.id, patch).questions[0];
 			tree.update(React.createElement(QuestionSettings, props()));
 		}
 	});
@@ -327,4 +328,25 @@ test("move controls and pointer handles preserve selection and refuse child-befo
 	assert.equal(selected, "free");
 	assert.match(text(tree.root.findByProps({ role: "status" })), /position 1/);
 	await act(async () => tree.unmount());
+});
+
+test("saved library provenance is visible without a catalog lookup and shows the first edit", async () => {
+	const tag = {
+		variableId: "10000000-0000-4000-8000-000000000001",
+		level: "universal",
+		code: "Age1",
+		copiedRevision: 1,
+		copiedAt: "2026-12-12T15:00:00Z",
+		edited: false
+	};
+	const view = await settings({ ...question("age"), source: "Workbook", librarySource: tag });
+	assert.match(text(view.tree.toJSON()).replace(/\s+/g, " "), /From the Universal library · Age1/);
+	assert.doesNotMatch(text(view.tree.toJSON()), /edited in this form/);
+	await change(control(view.tree, "Question Text", "TextInput"), "My wording");
+	assert.match(text(view.tree.toJSON()), /edited in this form/);
+	assert.deepEqual(view.current().librarySource, { ...tag, edited: true });
+	await view.close();
+	const untagged = await settings(question("manual"));
+	assert.doesNotMatch(text(untagged.tree.toJSON()), /From the .* library/);
+	await untagged.close();
 });

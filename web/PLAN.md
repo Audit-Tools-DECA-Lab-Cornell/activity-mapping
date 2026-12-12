@@ -909,11 +909,13 @@ Done when: a manager creates, edits and deletes a Project and a Site variable; a
 Verify: `pnpm web:check`, unit tests for level rules, the library spec.
 
 ### WEB-64: Picking rules as pure functions
-Status: todo · Post-pilot · Size M · Depends: CON-08, MOB-53 · Blocks: WEB-65
+Status: done · Post-pilot · Size M · Depends: CON-08, MOB-53 · Blocks: WEB-65
 Read first: [library wire contract](../docs/plan/library/contract.md) (its frontend clarifications are applied as C1 to C5 in LIBRARY-UI.md 2.1); [LIBRARY-UI.md](LIBRARY-UI.md) 5.1 and section 8; `features/forms/raw.ts` (`addQuestion`, `unique`); `features/forms/problems.ts`.
 Do: `features/library/pick.ts`: classify each variable against a form (available, in this form by source tag, blocked by data column, needs parents, parent changed in this form) and build the questions to insert: ID and data column from the variable's data column, code from its code, source tags, wired display rules, and section placement with the after-parent exception (C1 to C3).
 Done when: unit tests cover one- and two-level parents, a parent already present, a changed parent (blocked), data-column blocks against the form and inside one selection, the copied ID and code, and insert order including a parent whose section comes later.
 Verify: `pnpm --dir web test:unit`.
+
+Verified locally 2026-12-12: dependency closure, UUID reuse, nested condition rewriting, dynamic parents, collision and changed-parent refusals, source tags, and parent-aware insertion have unit coverage. The existing dialog now offers dependent picks and counts included parents. The panel remains WEB-65. No hosted or browser acceptance claimed.
 
 ### WEB-65: "Add from library" panel in the draft editor
 Status: todo · Post-pilot · Size L · Depends: WEB-62, WEB-64, BE-28 · Blocks: WEB-66, WEB-69
@@ -928,6 +930,8 @@ Read first: [library wire contract](../docs/plan/library/contract.md) (its front
 Do: show the source line and its "edited in this form" form; `SaveToLibraryDialog` with level, group, code and the parent option, limited to one parent and to parents on the same or a higher level (C4); tag the question after saving.
 Done when: a custom question saved at Project level appears in the picker of another form in the project; a taken code shows the inline error; saving a dependent question offers its parent; a question needing two unsaved parents is told to save one first.
 Verify: `pnpm web:check`, unit tests, the picker spec.
+
+Partial delivery 2026-12-12: copies carry schema-3 source tags; ordinary edits and renames set a sticky edited marker; settings show saved source labels without a catalog lookup. Save-to-library and scoped source links remain pending. See [frontend handoff](../docs/plan/library/frontend-handoff.md).
 
 ### WEB-67: Variable library acceptance
 Status: todo · Post-pilot · Size S · Depends: WEB-66 · Blocks: WEB-72

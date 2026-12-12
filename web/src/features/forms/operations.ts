@@ -1,6 +1,6 @@
 import { type Condition, isObserverQuestion } from "@/lib/forms";
 
-import type { RawDefinition, RawQuestion } from "./raw";
+import { type RawDefinition, type RawQuestion, withEditedSource } from "./raw";
 
 export type QuestionEdit =
 	| { readonly ok: true; readonly raw: RawDefinition; readonly id: string }
@@ -77,7 +77,15 @@ export function renameQuestion(raw: RawDefinition, before: string, value: string
 		...(question.dependsOn ? { dependsOn: renamedCondition(question.dependsOn, before, id) } : {}),
 		...(question.dynamicFrom?.question === before ? { dynamicFrom: { ...question.dynamicFrom, question: id } } : {})
 	}));
-	return { ok: true, raw: questionIdColumns({ ...raw, questions }), id };
+	const normalized = questionIdColumns({ ...raw, questions });
+	return {
+		ok: true,
+		raw: {
+			...normalized,
+			questions: normalized.questions.map((question, index) => withEditedSource(raw.questions[index], question))
+		},
+		id
+	};
 }
 
 export function moveQuestion(raw: RawDefinition, id: string, target: number): QuestionEdit {
