@@ -4,12 +4,22 @@ import test from "node:test";
 import { uuid } from "./fixtures.mjs";
 import { load } from "./support.mjs";
 
-const { draftContext, libraryCopy, pickVariable, refusalOf, removalRefusal } = await load("features/library/pick.ts");
+const { draftContext, libraryCopy, pickVariable, pickVariables, refusalOf, removalRefusal } =
+	await load("features/library/pick.ts");
 const { removeQuestion } = await load("features/forms/raw.ts");
 const { questionSchema, validateFormDefinition } = await load("lib/forms/index.ts");
 const { toForm } = await load("features/forms/model.ts");
 
 const ORG = uuid(1);
+const NOW = "2026-12-12T15:00:00.000Z";
+const sourceTag = variable => ({
+	variableId: variable.id,
+	level: variable.level,
+	code: variable.code,
+	copiedRevision: variable.revision,
+	copiedAt: NOW,
+	edited: false
+});
 
 function variable(id, code, settings, more = {}) {
 	return {
@@ -137,7 +147,7 @@ function added(raw, entry) {
 }
 
 test("the copy takes its ID and data column from the variable's data column, and the variable's code and section", () => {
-	const copy = libraryCopy(AGE1);
+	const copy = libraryCopy(AGE1, NOW);
 	assert.deepEqual(copy, {
 		id: "Child_AgeRange",
 		code: "Age1",
@@ -150,15 +160,15 @@ test("the copy takes its ID and data column from the variable's data column, and
 			{ code: "age_0_2", label: "0-2 yrs" },
 			{ code: "age_3_5", label: "3-5 yrs" }
 		],
-		source: "Variable Library.xlsx · B61"
+		source: "Variable Library.xlsx · B61",
+		librarySource: sourceTag(AGE1)
 	});
 	assert.equal(questionSchema.safeParse(copy).success, true);
 });
 
-test("the copy carries free-text provenance only, never a source tag", () => {
-	const copy = libraryCopy(AGE1);
-	assert.equal("librarySource" in copy, false);
-	assert.equal(JSON.stringify(copy).includes(AGE1.id), false, "the variable's identity is not stored");
+test("source tags retain the exact six provenance fields independently of free text", () => {
+	const copy = libraryCopy(AGE1, NOW);
+	assert.deepEqual(copy.librarySource, sourceTag(AGE1));
 	assert.equal(copy.source, AGE1.settings.source);
 });
 
@@ -182,7 +192,7 @@ test("supported settings are copied as stored; null and empty ones are left out"
 		},
 		{ section: "Climate" }
 	);
-	assert.deepEqual(libraryCopy(number), {
+	assert.deepEqual(libraryCopy(number, NOW), {
 		id: "Air_Temp",
 		code: "Temp1",
 		exportColumn: "Air_Temp",
@@ -194,7 +204,8 @@ test("supported settings are copied as stored; null and empty ones are left out"
 		min: -40,
 		max: 60,
 		source: "Variable Library.xlsx · B61",
-		protocolFlag: "Confirm the thermometer with the lab."
+		protocolFlag: "Confirm the thermometer with the lab.",
+		librarySource: sourceTag(number)
 	});
 
 	const when = variable(
@@ -227,7 +238,7 @@ test("supported settings are copied as stored; null and empty ones are left out"
 	assert.equal(observer.role, "observer");
 	assert.equal(observer.rows, 2);
 	assert.equal(observer.placeholder, "Initials");
-	assert.equal("openedBy" in observer, false, "a note shown by a display rule needs the rule");
+	assert.equal(observer.openedBy, "Shown because a child was seen");
 });
 
 test("a copy lands at the end of its form section, or where its section falls in the form", () => {
@@ -279,7 +290,7 @@ test("Age2 is refused after Age1: they share a data column, and the refusal name
 	const pick = pickVariable(draftContext(withAge1), AGE2, BY_ID);
 	assert.equal(pick.ok, false);
 	// And the same variable twice: the form already holds its data column.
-	assert.equal(refusalOf(draftContext(withAge1), AGE1, BY_ID)?.kind, "data-column");
+	assert.equal(refusalOf(draftContext(withAge1), AGE1, BY_ID)?.kind, "in-form");
 });
 
 test("a question ID, a data column or a dynamic option set's column all count, whoever's question holds it", () => {
@@ -330,69 +341,170 @@ test("library identity is never inferred from a code: a variable on another data
 	);
 });
 
-test("a variable with a display rule or options that follow another answer is refused, and says why", () => {
-	const rule = variable(
-		uuid(130),
-		"Climb1",
-		{
-			label: "Climbing height",
-			exportColumn: "Climb_Height",
-			kind: "one",
-			options: [
-				{ code: "low", label: "Low" },
-				{ code: "high", label: "High" }
-			],
-			dependsOn: { kind: "equals", question: PLAY_TYPE.id, option: "physical" },
-			openedBy: "Shown because the play is physical"
-		},
-		{ section: "Play" }
-	);
-	const refusal = refusalOf(draftContext(PLAY_FORM), rule, BY_ID);
-	assert.equal(refusal?.kind, "display-rule");
-	assert.equal(
-		refusal?.reason,
-		"Shown when PlayType1 (Primary Play Type 1) is “Physical”. A variable with a display rule needs the variable its rule names in the form too, and adding the two together is not available yet."
-	);
-
-	const follows = variable(
-		uuid(131),
-		"PlaySub1",
-		{
-			label: "Play subtype",
-			exportColumn: "Play_Subtype",
-			kind: "one",
-			dynamicFrom: {
-				question: PLAY_TYPE.id,
-				sets: {
-					physical: {
-						code: "physical_kinds",
-						exportColumn: "Play_Subtype",
-						label: "Physical",
-						options: [{ code: "run", label: "Running" }]
-					}
+const RULE = variable(
+	uuid(130),
+	"Climb1",
+	{
+		label: "Climbing height",
+		exportColumn: "Climb_Height",
+		kind: "text",
+		dependsOn: { kind: "equals", question: PLAY_TYPE.id, option: "physical" },
+		openedBy: "Shown because the play is physical"
+	},
+	{ section: "Child" }
+);
+const FOLLOWS = variable(
+	uuid(131),
+	"PlaySub1",
+	{
+		label: "Play subtype",
+		exportColumn: "Play_Subtype",
+		kind: "one",
+		dynamicFrom: {
+			question: PLAY_TYPE.id,
+			sets: {
+				physical: {
+					code: "physical_kinds",
+					exportColumn: "Play_Subtype",
+					label: "Physical",
+					options: [{ code: "run", label: "Running" }]
 				}
 			}
-		},
-		{ section: "Play" }
-	);
-	const followsRefusal = refusalOf(draftContext(PLAY_FORM), follows, BY_ID);
-	assert.equal(followsRefusal?.kind, "follows-answer");
-	assert.match(
-		followsRefusal?.reason ?? "",
-		/^Its options follow the answer to PlayType1 \(Primary Play Type 1\)\. /
-	);
-	assert.match(followsRefusal?.reason ?? "", /not available yet\.$/);
+		}
+	},
+	{ section: "Play" }
+);
 
-	// Even when the variable the rule names is not in this library's read.
-	const orphan = {
-		...rule,
-		id: uuid(132),
-		settings: { ...rule.settings, dependsOn: { kind: "answered", question: uuid(999) } }
-	};
-	assert.match(
-		refusalOf(draftContext(PLAY_FORM), orphan, BY_ID)?.reason ?? "",
-		/^Shown when a variable this library does not list has an answer\./
+test("dependent picks add parents first and rewrite UUIDs even across reversed sections", () => {
+	const pick = pickVariable(draftContext(PLAY_FORM), RULE, BY_ID, undefined, NOW);
+	assert.equal(pick.ok, true, pick.reason);
+	assert.deepEqual(
+		pick.questions.map(q => q.id),
+		["Play_Type_1", "Climb_Height"]
 	);
+	assert.deepEqual(
+		pick.raw.questions.map(q => q.id),
+		["target_child", "play_kind", "Play_Type_1", "Climb_Height", "notes"]
+	);
+	assert.deepEqual(pick.question.dependsOn, { kind: "equals", question: "Play_Type_1", option: "physical" });
+	assert.equal(pick.question.openedBy, RULE.settings.openedBy);
+	assert.deepEqual(pick.question.librarySource, sourceTag(RULE));
+	assert.deepEqual(validateFormDefinition(toForm(pick.raw)), []);
+});
+
+test("a multi-selection adds a shared parent once and copies dynamic sets without aliases", () => {
+	const pick = pickVariables(draftContext(PLAY_FORM), [RULE, FOLLOWS], BY_ID);
+	assert.equal(pick.ok, true, pick.reason);
+	assert.equal(pick.questions.length, 3);
+	const follows = pick.questions.find(q => q.code === "PlaySub1");
+	assert.equal(follows.dynamicFrom.question, "Play_Type_1");
+	follows.dynamicFrom.sets.physical.options[0].label = "Changed";
+	assert.equal(FOLLOWS.settings.dynamicFrom.sets.physical.options[0].label, "Running");
+});
+
+test("renamed and deleted tagged parents are reused with their edited snapshots intact", () => {
+	const parent = {
+		...libraryCopy(PLAY_TYPE, NOW),
+		id: "custom_play",
+		exportColumn: "custom_play",
+		label: "My play",
+		code: "Renamed"
+	};
+	const raw = draft([...PLAY_FORM.questions, parent]);
+	const pick = pickVariable(draftContext(raw), RULE, new Map());
+	assert.equal(pick.ok, true, pick.reason);
+	assert.equal(pick.questions.length, 1);
+	assert.equal(pick.question.dependsOn.question, "custom_play");
+	assert.deepEqual(
+		pick.raw.questions.find(q => q.id === parent.id),
+		parent
+	);
+	assert.equal(pickVariable(draftContext(raw), PLAY_TYPE, BY_ID).kind, "in-form");
+});
+
+test("changed parent options or kinds refuse a dependent pick without modifying the draft", () => {
+	for (const change of [
+		{ options: [{ code: "other", label: "Other" }] },
+		{ kind: "many" },
+		{ kind: "number", options: [] },
+		{ options: [], optionsPending: "Pending" }
+	]) {
+		const raw = draft([...PLAY_FORM.questions, { ...libraryCopy(PLAY_TYPE, NOW), ...change }]);
+		const before = structuredClone(raw);
+		for (const child of [RULE, FOLLOWS]) {
+			const pick = pickVariable(draftContext(raw), child, BY_ID);
+			assert.equal(pick.ok, false);
+			assert.equal(pick.kind, "parent-changed");
+		}
+		assert.deepEqual(raw, before);
+	}
+});
+
+test("nested all/any, includes, notEquals and answered references resolve transitively", () => {
+	const many = { ...AGE1, settings: { ...AGE1.settings, kind: "many" } };
+	const middle = {
+		...RULE,
+		settings: {
+			...RULE.settings,
+			dependsOn: {
+				kind: "all",
+				of: [
+					{ kind: "includes", question: many.id, option: "age_0_2" },
+					{
+						kind: "any",
+						of: [
+							{ kind: "notEquals", question: PLAY_TYPE.id, option: "physical" },
+							{ kind: "answered", question: PLAY_TYPE.id }
+						]
+					}
+				]
+			}
+		}
+	};
+	const leaf = variable(uuid(132), "Leaf", {
+		label: "Leaf",
+		exportColumn: "Leaf",
+		kind: "text",
+		dependsOn: { kind: "answered", question: middle.id }
+	});
+	const pick = pickVariable(draftContext(PLAY_FORM), leaf, new Map([many, middle, PLAY_TYPE].map(v => [v.id, v])));
+	assert.equal(pick.ok, true, pick.reason);
+	assert.equal(pick.questions.length, 4);
+	const rule = pick.questions.find(q => q.code === middle.code).dependsOn;
+	assert.equal(rule.of[0].question, "Child_AgeRange");
+	assert.deepEqual(
+		rule.of[1].of.map(c => c.question),
+		["Play_Type_1", "Play_Type_1"]
+	);
+	assert.equal(pick.question.dependsOn.question, "Climb_Height");
+});
+
+test("missing parents, cycles, ambiguous copies and untagged column matches refuse atomically", () => {
+	assert.equal(pickVariable(draftContext(PLAY_FORM), RULE, new Map()).kind, "missing-parent");
+	const cyclic = {
+		...PLAY_TYPE,
+		settings: { ...PLAY_TYPE.settings, dependsOn: { kind: "answered", question: RULE.id } }
+	};
+	assert.equal(pickVariable(draftContext(PLAY_FORM), RULE, new Map([[cyclic.id, cyclic]])).kind, "cycle");
+	const parent = libraryCopy(PLAY_TYPE, NOW);
+	const raw = draft([...PLAY_FORM.questions, parent, { ...parent, id: "other", exportColumn: "other" }]);
+	assert.equal(pickVariable(draftContext(raw), RULE, BY_ID).kind, "ambiguous-parent");
+	const untagged = { ...parent };
+	delete untagged.librarySource;
+	assert.equal(
+		pickVariable(draftContext(draft([...PLAY_FORM.questions, untagged])), RULE, BY_ID).kind,
+		"data-column"
+	);
+	assert.equal(pickVariables(draftContext(PLAY_FORM), [AGE1, AGE2], BY_ID).kind, "data-column");
+	assert.equal(PLAY_FORM.questions.length, 3);
+});
+
+test("dynamic columns cannot be silently normalized and final selections preserve round binding", () => {
+	const invalid = structuredClone(FOLLOWS);
+	invalid.settings.dynamicFrom.sets.physical.exportColumn = "notes";
+	assert.equal(pickVariable(draftContext(PLAY_FORM), invalid, BY_ID).kind, "data-column");
+	const pick = pickVariables(draftContext(draft([question("notes", "Record")])), [SHADE, AGE1], BY_ID);
+	assert.equal(pick.ok, true, pick.reason);
 });
 
 test("a variable without a data column cannot become a question", () => {
@@ -535,4 +647,11 @@ test("a copy that would not pass the form's checks is refused; problems the draf
 	]);
 	assert.notDeepEqual(validateFormDefinition(toForm(broken)), []);
 	assert.equal(pickVariable(draftContext(broken), AGE1, BY_ID).ok, true);
+});
+
+test("required parent copies cannot be removed while their children still refer to them", () => {
+	const pick = pickVariable(draftContext(PLAY_FORM), RULE, BY_ID);
+	assert.equal(pick.ok, true);
+	assert.match(removalRefusal(pick.raw, "Play_Type_1"), /Climbing height.*uses this question/);
+	assert.equal(removalRefusal(pick.raw, "Climb_Height"), null);
 });
