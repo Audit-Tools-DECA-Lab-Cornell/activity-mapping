@@ -35,10 +35,6 @@ const FOLLOWS = { id: id(2), code: "SynthFollow1", label: "Synthetic play subtyp
 const SHADE = { id: id(3), code: "SynthShade1", label: "Synthetic shade conditions" };
 const BROKEN = id(9);
 
-const RULE_REASON =
-	"Shown when PlayType1 (Primary Play Type 1) is “Physical”. A variable with a display rule needs the variable its rule names in the form too, and adding the two together is not available yet.";
-const FOLLOWS_REASON =
-	"Its options follow the answer to PlayType1 (Primary Play Type 1). A variable like this needs that variable in the form too, and adding the two together is not available yet.";
 const SHARED_COLUMN =
 	"Question 01, “Child Age range”, already uses the data column Child_AgeRange. Two questions in a form cannot share a data column.";
 const ROUND_REASON =
@@ -159,7 +155,7 @@ async function noSidewaysScroll(page: Page, what: string) {
 test.describe("a project manager", () => {
 	test.use({ storageState: authFile("manager") });
 
-	test("adds Age1 from the library, is refused Age2 and rule-bound rows, and saves, reloads and publishes the copy", async ({
+	test("adds tagged Age1, offers dependent variables, refuses Age2, and saves, reloads and publishes the copy", async ({
 		page
 	}) => {
 		test.setTimeout(180_000);
@@ -179,13 +175,9 @@ test.describe("a project manager", () => {
 		await expect(age1Radio).toBeVisible();
 		await expectReads("listProjectLibraryVariables", before, 1);
 
-		// A display rule, or options that follow another answer: shown, explained, and not choosable.
-		const rule = rowOf(dialog, RULE.code);
-		await expect(rule).toContainText(`Cannot be added. ${RULE_REASON}`);
-		await expect(rule.getByRole("radio")).toHaveCount(0);
-		const follows = rowOf(dialog, FOLLOWS.code);
-		await expect(follows).toContainText(`Cannot be added. ${FOLLOWS_REASON}`);
-		await expect(follows.getByRole("radio")).toHaveCount(0);
+		// Dependent variables are selectable; their parents will be copied with them.
+		await expect(rowOf(dialog, RULE.code).getByRole("radio")).toBeVisible();
+		await expect(rowOf(dialog, FOLLOWS.code).getByRole("radio")).toBeVisible();
 		// Nothing is chosen yet, and Add says why it is off.
 		await expect(dialog.getByRole("button", { name: "Add question" })).toBeDisabled();
 		await expect(dialog).toContainText("Choose a variable to add first.");
@@ -196,7 +188,7 @@ test.describe("a project manager", () => {
 		await expect(rowOf(dialog, "Clothing1")).toHaveCount(0);
 		await age1Radio.check();
 		await expect(rowOf(dialog, "Age1")).toContainText(
-			"Adds question Child_AgeRange at the end of the Child section, with its own copy of this wording and these settings."
+			"Adds question Child_AgeRange in the Child section, after any required parents, with its own copy of this wording and these settings."
 		);
 		await expect(rowOf(dialog, "Age1")).toContainText("age_0_2");
 		await noSidewaysScroll(page, "the picker");
@@ -210,19 +202,20 @@ test.describe("a project manager", () => {
 		await expect(questionList(page).locator(":scope > li").first()).toContainText(String(age1.label));
 		await expect(page.getByLabel("Question Text", { exact: true })).toHaveValue(String(age1.label));
 		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Child_AgeRange");
+		await expect(page.getByLabel("Library source")).toContainText("From the Universal library · Age1");
 		await expect(page.getByRole("button", { name: "Remove question", exact: true })).toBeVisible();
 
 		// The library is read once per editing session. Age2 now shares a data column with the copy.
 		await opener(page).click();
 		await expect(rowOf(dialog, "Age2")).toContainText(`Cannot be added. ${SHARED_COLUMN}`);
 		await expect(rowOf(dialog, "Age2").getByRole("radio")).toHaveCount(0);
-		await expect(rowOf(dialog, "Age1")).toContainText(`Cannot be added. ${SHARED_COLUMN}`);
+		await expect(rowOf(dialog, "Age1")).toContainText("In this form.");
 		await expectReads("listProjectLibraryVariables", before, 1);
 		await page.keyboard.press("Escape");
 		await expect(dialog).toBeHidden();
 		await expect(opener(page)).toBeFocused();
 
-		// Save: the draft holds the copy as an ordinary schema 2 question with free-text provenance.
+		// Save preserves schema-3 source identity alongside free-text provenance.
 		await page.getByRole("button", { name: "Save draft", exact: true }).click();
 		await expect
 			.poll(async () => (await stored(version)).definition.questions.map(question => question.id))
@@ -240,12 +233,18 @@ test.describe("a project manager", () => {
 			options: age1.options,
 			source: age1.source
 		});
-		for (const key of ["librarySource", "dependsOn", "dynamicFrom", "openedBy"])
+		for (const key of ["dependsOn", "dynamicFrom", "openedBy"])
 			expect(Object.keys(copy), `the copy has no ${key}`).not.toContain(key);
-		expect(JSON.stringify(saved.definition)).not.toContain("librarySource");
+		expect(copy.librarySource).toMatchObject({
+			variableId: universalIdOf("Age1"),
+			level: "universal",
+			code: "Age1",
+			copiedRevision: 1,
+			edited: false
+		});
+		expect(Number.isNaN(Date.parse(copy.librarySource!.copiedAt))).toBe(false);
 
-		// Reload: the copy stays. Nothing in the draft says it came from the library, so it is a question
-		// like the form's others now and is not offered for removal. Wait for the editor to have the save's
+		// Reload retains provenance. Session-only removal still ends at reload. Wait for the editor to have the save's
 		// reply too: until then it still counts the copy as unsaved, and leaving asks first.
 		await expect(page.getByRole("button", { name: "Save draft", exact: true })).toHaveAccessibleDescription(
 			"All changes saved."
@@ -256,6 +255,7 @@ test.describe("a project manager", () => {
 			.filter({ hasText: String(age1.label) })
 			.click();
 		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Child_AgeRange");
+		await expect(page.getByLabel("Library source")).toContainText("From the Universal library · Age1");
 		await expect(page.getByRole("button", { name: "Remove question", exact: true })).toHaveCount(0);
 
 		// A stale save keeps the unsaved copy on screen and writes nothing.

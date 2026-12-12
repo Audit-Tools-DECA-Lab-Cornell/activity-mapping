@@ -37,13 +37,7 @@ type Load =
 	| { readonly status: "failed"; readonly failure: Failure }
 	| { readonly status: "done"; readonly library: Library };
 
-/**
- * "Add from library" in the draft editor (WEB-73), for project managers: one variable from the project's
- * library joins the draft as a new question. The library is read when the dialog first opens and kept for
- * the rest of the editing session. A variable whose display rule or options need another variable cannot
- * be added in this release, and the row says why, as it does for a data column the form already has. The
- * copy is the editor's own change: the dialog closes, the question is selected, and Save draft stores it.
- */
+/** Add a variable and its missing parents to the current draft. Save draft persists the copies. */
 export function AddFromLibraryDialog({
 	org,
 	project,
@@ -98,7 +92,7 @@ export function AddFromLibraryDialog({
 			}}
 			size="lg"
 			title="Add from library"
-			description="Choose one variable. It joins this draft as a new question at the end of its form section. Save the draft to keep it."
+			description="Choose one variable. Required parent questions are included and shown before you add. Save the draft to keep the copies."
 			trigger={
 				<Button variant="outline" icon="book-open">
 					Add from library
@@ -329,9 +323,16 @@ function Picker({
 					disabled={addable === null}
 					disabledReason="Choose a variable to add first."
 					onClick={() => {
-						if (addable) onAdd(addable);
+						if (addable && chosen) {
+							const fresh = pickVariable(draftContext(raw), chosen.variable, byId, saveProblem);
+							if (fresh.ok) onAdd(fresh);
+						}
 					}}>
-					{chosen ? `Add ${chosen.variable.code}` : "Add question"}
+					{addable && addable.questions.length > 1
+						? `Add ${addable.questions.length} questions`
+						: chosen
+							? `Add ${chosen.variable.code}`
+							: "Add question"}
 				</Button>
 			</div>
 		</div>
@@ -378,7 +379,9 @@ function VariableRow({
 			<li className="flex flex-col gap-2 px-4 py-3">
 				{summary}
 				<p className="type-small text-ink">
-					<span className="font-semibold">Cannot be added. </span>
+					<span className="font-semibold">
+						{pick.kind === "in-form" ? "In this form. " : "Cannot be added. "}
+					</span>
 					{pick.reason}
 				</p>
 			</li>
@@ -401,8 +404,18 @@ function VariableRow({
 			{chosen && (
 				<div className="flex flex-col gap-4 px-4 pb-4 sm:pl-12">
 					<p className="type-body text-ink">
-						{`Adds question ${variable.settings.exportColumn} at the end of the ${variable.section} section, with its own copy of this wording and these settings. Later changes to the library do not change it.`}
+						{`Adds question ${variable.settings.exportColumn} in the ${variable.section} section, after any required parents, with its own copy of this wording and these settings. Later changes to the library do not change it.`}
 					</p>
+					{pick?.ok && pick.questions.length > 1 && (
+						<p className="type-small text-ink" role="status">
+							Also adds{" "}
+							{pick.questions
+								.filter(question => question.librarySource?.variableId !== variable.id)
+								.map(question => question.code)
+								.join(", ")}
+							, needed by this variable. All {pick.questions.length} questions will be added together.
+						</p>
+					)}
 					<VariableDetails variable={variable} byId={byId} universalNote={false} labelWidth="max-content" />
 				</div>
 			)}

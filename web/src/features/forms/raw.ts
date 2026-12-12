@@ -41,6 +41,34 @@ export function unique(base: string, taken: ReadonlySet<string>): string {
 
 /* ── Questions ────────────────────────────────────────────────────────────── */
 
+/** Compare authored JSON values without treating object key order as an edit. */
+function sameValue(left: unknown, right: unknown): boolean {
+	if (Object.is(left, right)) return true;
+	if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+	if (Array.isArray(left) || Array.isArray(right))
+		return (
+			Array.isArray(left) &&
+			Array.isArray(right) &&
+			left.length === right.length &&
+			left.every((value, index) => sameValue(value, right[index]))
+		);
+	const a = Object.entries(left).filter(([, value]) => value !== undefined);
+	const b = Object.entries(right).filter(([, value]) => value !== undefined);
+	return (
+		a.length === b.length &&
+		a.every(
+			([key, value]) => Object.hasOwn(right, key) && sameValue(value, (right as Record<string, unknown>)[key])
+		)
+	);
+}
+
+/** Ordinary edits retain the copy's identity; the edited marker never resets on undoing wording. */
+export function withEditedSource(before: RawQuestion, after: RawQuestion): RawQuestion {
+	if (!before.librarySource) return after;
+	const changed = !sameValue({ ...before, librarySource: undefined }, { ...after, librarySource: undefined });
+	return { ...after, librarySource: { ...before.librarySource, edited: before.librarySource.edited || changed } };
+}
+
 /** Sets or clears fields. `undefined` removes an optional key so the stored file stays as authored. */
 export function updateQuestion(raw: RawDefinition, id: string, patch: Partial<RawQuestion>): RawDefinition {
 	return {
@@ -52,7 +80,7 @@ export function updateQuestion(raw: RawDefinition, id: string, patch: Partial<Ra
 				if (value === undefined) delete next[key];
 				else next[key] = value;
 			}
-			return next as RawQuestion;
+			return withEditedSource(question, next as RawQuestion);
 		})
 	};
 }

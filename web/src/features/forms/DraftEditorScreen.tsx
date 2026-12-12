@@ -105,8 +105,7 @@ export function DraftEditorScreen({
 	const [refused, setRefused] = useState<Record<string, Record<string, string>>>({});
 	const [general, setGeneral] = useState<readonly string[]>([]);
 	const [savedOnce, setSavedOnce] = useState(false);
-	// Questions added from the library on this page. Nothing in a saved draft says a question came from the
-	// library (form schema 2 has no source tag), so this is the only record, and it ends with the page.
+	// Session additions are removable here; persistent provenance lives on each question’s source tag.
 	const [copied, setCopied] = useState<ReadonlySet<string>>(() => new Set());
 	const [pending, start] = useTransition();
 	// The wording of each Save whose outcome is unknown (the reply never arrived) since the page last heard
@@ -299,14 +298,17 @@ export function DraftEditorScreen({
 
 	/** A library variable's copy, already placed in its section by the picker; the draft is still unsaved. */
 	function addFromLibrary(pick: Extract<Pick, { ok: true }>) {
-		const { question } = pick;
+		const question = pick.questions[0];
 		setRaw(pick.raw);
 		setChosen(question.id);
-		setCopied(current => new Set(current).add(question.id));
+		setCopied(current => new Set([...current, ...pick.questions.map(entry => entry.id)]));
 		const index = pick.raw.questions.findIndex(candidate => candidate.id === question.id);
 		toast({
-			title: `${question.code} added from the library`,
-			description: `It is question ${questionNumber(index)}, in the ${question.act} section. Save the draft to keep it.`,
+			title:
+				pick.questions.length === 1
+					? `${question.code} added from the library`
+					: `${pick.questions.length} questions added from the library`,
+			description: `The first added question is ${questionNumber(index)}, in the ${question.act} section. Save the draft to keep these changes.`,
 			tone: "waiting"
 		});
 	}
