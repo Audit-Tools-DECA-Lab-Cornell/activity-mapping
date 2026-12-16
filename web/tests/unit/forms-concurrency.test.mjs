@@ -55,10 +55,17 @@ const visuals = {
 	"features/forms/QuestionList.tsx": ["QuestionList"],
 	"features/forms/QuestionSettings.tsx": ["QuestionSettings"],
 	"features/forms/ProtocolNotes.tsx": ["ProtocolNotes"],
-	"components/shell/LoadFailure.tsx": ["LoadFailure"]
+	"components/shell/LoadFailure.tsx": ["LoadFailure"],
+	"features/library/LibraryPanel.tsx": ["LibraryPanel"],
+	"features/library/SourceDetails.tsx": ["SourceDetails"]
 };
 // The pure helpers DraftEditorScreen takes from QuestionSettings, beside its stubbed component.
 const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemovable=()=>false;";
+// The library panel keeps its own state hook beside the stubbed panel; the editor's one library read is
+// recorded, not sent, and the panel's width follows a desktop window.
+const PANEL_HELPERS = "export const usePickerState=()=>({state:{},update(){},reset(){}});";
+const LIBRARY_READ =
+	'export const useEditorLibrary=()=>{const calls=(globalThis.__libraryReads??={ensure:0,refresh:0,refreshIfRead:0});return {load:{status:"idle"},ensure(){calls.ensure++},refresh(){calls.refresh++},refreshIfRead(){calls.refreshIfRead++}}};';
 for (const [path, names] of Object.entries(visuals)) {
 	mocks.set(
 		path,
@@ -67,9 +74,13 @@ for (const [path, names] of Object.entries(visuals)) {
 				name =>
 					`export const ${name}=p=>${name === "Dialog" ? "p.open === false ? null :" : ""} React.createElement("${name}",p,...[p.children,p.actions,p.footer].filter(x=>x!==undefined));`
 			)
-			.join("\n")} ${path.includes("QuestionSettings") ? SETTINGS_HELPERS : ""}`
+			.join(
+				"\n"
+			)} ${path.includes("QuestionSettings") ? SETTINGS_HELPERS : ""} ${path.includes("LibraryPanel") ? PANEL_HELPERS : ""}`
 	);
 }
+mocks.set("features/library/useEditorLibrary.ts", LIBRARY_READ);
+mocks.set("lib/useMediaQuery.ts", "export const useMediaQuery=()=>true;");
 mocks.set("components/contour/Toast.tsx", "export const useToast=()=>globalThis.__formFlowTest.toast;");
 registerHooks({
 	resolve(specifier, context, next) {
@@ -200,6 +211,11 @@ test("actual save → review → publish flow retains ETags, local edits and exp
 			]
 		);
 		assert.equal(state.current.revision, 3);
+		assert.deepEqual(
+			globalThis.__libraryReads,
+			{ ensure: 0, refresh: 0, refreshIfRead: 0 },
+			"a draft with no library copy reads no library, before or after its saves"
+		);
 		await act(async () => {
 			review = create(await reviewed());
 		});

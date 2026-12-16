@@ -440,6 +440,35 @@ test("changed parent options or kinds refuse a dependent pick without modifying 
 	}
 });
 
+test("answer options that follow a changed copy name it and the answer they miss", () => {
+	// The copy lost Physical, the answer PlaySub1's only option set follows.
+	const lost = { ...libraryCopy(PLAY_TYPE, NOW), options: [{ code: "imaginative", label: "Imaginative" }] };
+	const pick = pickVariable(draftContext(draft([...PLAY_FORM.questions, lost])), FOLLOWS, BY_ID);
+	assert.equal(pick.ok, false);
+	assert.equal(pick.kind, "parent-changed");
+	assert.equal(pick.subject, FOLLOWS.id);
+	assert.equal(pick.parent, "Play_Type_1");
+	assert.equal(pick.answer, "physical");
+	assert.equal(pick.options, true);
+	assert.doesNotMatch(pick.reason, /"/, "no question IDs or codes quoted from the form's checks");
+
+	// A copy that is no longer a single choice has no answer to name.
+	const many = pickVariable(
+		draftContext(draft([...PLAY_FORM.questions, { ...libraryCopy(PLAY_TYPE, NOW), kind: "many" }])),
+		FOLLOWS,
+		BY_ID
+	);
+	assert.equal(many.kind, "parent-changed");
+	assert.equal(many.parent, "Play_Type_1");
+	assert.equal(many.answer, undefined);
+	assert.equal(many.options, true);
+
+	// A display rule's refusal is not about answer options.
+	const rule = pickVariable(draftContext(draft([...PLAY_FORM.questions, lost])), RULE, BY_ID);
+	assert.equal(rule.kind, "parent-changed");
+	assert.equal(rule.options, undefined);
+});
+
 test("nested all/any, includes, notEquals and answered references resolve transitively", () => {
 	const many = { ...AGE1, settings: { ...AGE1.settings, kind: "many" } };
 	const middle = {
@@ -551,6 +580,26 @@ test("a copy never turns a play form into an inventory form, or the other way ro
 	assert.equal(toZone?.kind, "round");
 	assert.match(toZone?.reason ?? "", /^A Climate question would leave this form asking only about a zone/);
 	assert.equal(refusalOf(draftContext(PLAY_FORM), SHADE, BY_ID), null, "a play form can ask about the climate");
+
+	// The refusal names the variable that turns the form, so the panel can say which tick to change. A Record
+	// question belongs to every form and turns nothing, even when it comes first.
+	assert.equal(toPlay?.subject, AGE1.id);
+	assert.equal(toZone?.subject, SHADE.id);
+	const notes = variable(
+		uuid(159),
+		"Notes2",
+		{ label: "More notes", exportColumn: "More_Notes", kind: "text" },
+		{ group: "Record Details", section: "Record" }
+	);
+	const withNotes = new Map([...BY_ID, [notes.id, notes]]);
+	const intoZone = pickVariables(draftContext(recordOnly), [notes, SHADE], withNotes);
+	assert.equal(intoZone.kind, "round");
+	assert.equal(intoZone.subject, SHADE.id);
+	assert.match(intoZone.reason, /^A Climate question would leave/);
+	const outOfZone = pickVariables(draftContext(zone), [notes, AGE1], withNotes);
+	assert.equal(outOfZone.kind, "round");
+	assert.equal(outOfZone.subject, AGE1.id);
+	assert.match(outOfZone.reason, /A Child question would make it a form about play events\.$/);
 });
 
 test("removing a copy never changes the round either: Age1 then Climate3 in a Record-only draft", () => {

@@ -121,7 +121,8 @@ export function formOfVersion<T extends Pick<FormRow, "versions">>(forms: readon
 
 /** The Form sections that ask about a zone rather than a play event. */
 export const ZONE_ACTS: ReadonlySet<string> = new Set(["Climate", "Inventory"]);
-const SHARED_ACTS: ReadonlySet<string> = new Set(["Record"]);
+/** The section every form shares, whether it asks about a zone or about play. */
+export const SHARED_ACTS: ReadonlySet<string> = new Set(["Record"]);
 
 /**
  * Whether the form asks only about a zone (its climate, the loose parts available) and nothing about a

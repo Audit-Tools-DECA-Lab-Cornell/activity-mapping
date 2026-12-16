@@ -199,8 +199,25 @@ export async function expectReads(operation: LibraryRead, before: Reads, added: 
 	expect(libraryReads(operation)?.refused, `${operation} refused`).toBe(before.refused + refused);
 }
 
-/** axe on the page as it stands, with the honesty scan's rules (WCAG 2.1 A and AA). */
+/**
+ * Waits for the page's animations and transitions that end (a toast fading in, the sheet sliding up), so axe
+ * measures the colours people see and not a frame part-way through a fade. Endless ones, such as a spinner, are
+ * not waited for.
+ */
+async function settled(page: Page) {
+	await page.evaluate(() =>
+		Promise.all(
+			document
+				.getAnimations()
+				.filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity)
+				.map(animation => animation.finished.catch(() => undefined))
+		)
+	);
+}
+
+/** axe on the page once it has settled, with the honesty scan's rules (WCAG 2.1 A and AA). */
 export async function expectAxeClean(page: Page, what: string) {
+	await settled(page);
 	const results = await new AxeBuilder({ page })
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 		.exclude("nextjs-portal")

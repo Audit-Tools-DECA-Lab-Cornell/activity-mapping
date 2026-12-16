@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 import { Button, ButtonLink } from "@/components/contour/Button";
 import { Dialog, DialogClose } from "@/components/contour/Dialog";
@@ -13,8 +13,11 @@ import { ScreenState } from "@/components/contour/ScreenState";
 import { Segmented } from "@/components/contour/Segmented";
 import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
-import { AddFromLibraryDialog } from "@/features/library/AddFromLibraryDialog";
-import { type Pick, removalRefusal } from "@/features/library/pick";
+import { type Added, LibraryPanel, usePickerState } from "@/features/library/LibraryPanel";
+import { removalRefusal } from "@/features/library/pick";
+import { hasSourceTags, sourceState } from "@/features/library/source";
+import { SourceDetails } from "@/features/library/SourceDetails";
+import { useEditorLibrary } from "@/features/library/useEditorLibrary";
 import { projectHref } from "@/features/shell/navigation";
 import { useLeaveGuard } from "@/features/shell/useLeaveGuard";
 import { causeOf, rejected, rejectionCopy } from "@/lib/action-rejection";
@@ -22,6 +25,7 @@ import type { VersionState } from "@/lib/api/types";
 import { validateFormDefinition } from "@/lib/forms";
 import { plural } from "@/lib/labels";
 import type { ProjectedSite } from "@/lib/plan";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 import { ActionNote } from "./ActionNote";
 import { readDraftAction, saveDraftAction, startDraftAction } from "./actions";
@@ -33,7 +37,14 @@ import { moveQuestion, questionIdColumns, renameQuestion } from "./operations";
 import { draftProblems } from "./problems";
 import { QuestionList } from "./QuestionList";
 import { isRemovable, type QuestionPatch, QuestionSettings, saveProblem } from "./QuestionSettings";
-import { addQuestion, type QuestionKind, type RawDefinition, removeQuestion, updateQuestion } from "./raw";
+import {
+	addQuestion,
+	type QuestionKind,
+	type RawDefinition,
+	type RawQuestion,
+	removeQuestion,
+	updateQuestion
+} from "./raw";
 import type { FormActionFailure } from "./result";
 
 /** What the collector view draws: the first site that has a map package, when there is one. */
@@ -119,6 +130,22 @@ export function DraftEditorScreen({
 	}, [raw]);
 	const leaveWanted = useRef(false);
 
+	// "Add from library" and the source lines share one library read, asked when first needed.
+	const library = useEditorLibrary(org, project);
+	const picker = usePickerState();
+	const [panelOpen, setPanelOpen] = useState(false);
+	// From 1024 px the panel replaces the settings and the collector view; below that it is a sheet.
+	const wide = useMediaQuery("(min-width: 64rem)");
+	const panelId = useId();
+	const opener = useRef<HTMLButtonElement>(null);
+	const returnFocus = useRef(false);
+	useEffect(() => {
+		// The sheet returns focus itself as it closes; the panel in the grid is simply gone.
+		if (panelOpen || !returnFocus.current) return;
+		returnFocus.current = false;
+		opener.current?.focus();
+	}, [panelOpen]);
+
 	const dirty = useMemo(() => editable && !sameDefinition(raw, saved), [editable, raw, saved]);
 	const form = useMemo(() => toForm(raw), [raw]);
 	const baseRaw = base?.definition;
@@ -149,10 +176,23 @@ export function DraftEditorScreen({
 	const forms = projectHref(org, project, "forms");
 	const versions = projectHref(org, project, `forms/versions?form=${encodeURIComponent(version.formCode)}`);
 	const questions = raw.questions;
+	// The questions Question settings offer to remove; the library panel says "Remove" only for these.
+	const removable = useCallback(
+		(question: RawQuestion) =>
+			questions.length > 1 && isRemovable(question, previousQuestion(question, baseRaw), copied.has(question.id)),
+		[questions.length, baseRaw, copied]
+	);
 	const selectedId = questions.some(question => question.id === chosen) ? chosen : (questions[0]?.id ?? null);
 	const selectedIndex = questions.findIndex(question => question.id === selectedId);
 	const selected = questions[selectedIndex];
 	const word = version.state === "draft" ? "draft" : version.state;
+	const libraryBeside = editable && panelOpen && wide;
+	const selectedSource = selected?.librarySource?.variableId;
+	const { ensure } = library;
+	useEffect(() => {
+		// A copied question links to its variable, so showing one reads the library, once per page.
+		if (selectedSource) ensure();
+	}, [selectedSource, ensure]);
 
 	function change(patch: QuestionPatch) {
 		if (!selectedId || readOnly) return;
@@ -208,6 +248,8 @@ export function DraftEditorScreen({
 	function save(afterwards?: () => void) {
 		if (!editable || pending || blocker || failure?.conflict) return;
 		const sent = raw;
+		// A save that adds, keeps or removes a copy can change how many saved forms use a variable.
+		const countsMayChange = hasSourceTags(sent) || hasSourceTags(saved);
 		leaveWanted.current = afterwards !== undefined;
 		setFailure(null);
 		start(async () => {
@@ -232,6 +274,7 @@ export function DraftEditorScreen({
 				unconfirmed.current = [];
 				setSaved(sent);
 				setEtag(result.etag);
+				if (countsMayChange) library.refreshIfRead();
 				setRefused({});
 				setGeneral([]);
 				setSavedOnce(true);
@@ -256,6 +299,7 @@ export function DraftEditorScreen({
 			if (result.conflict && unconfirmed.current.length > 0) {
 				const landed = await readBack();
 				if (landed) {
+					if (countsMayChange || hasSourceTags(landed)) library.refreshIfRead();
 					// Leaving is right only when nothing was typed since that save. Otherwise the newer edits stay
 					// unsaved, and the toast says so rather than letting "went through" cover them.
 					const nothingNewer = sameDefinition(landed, latest.current);
@@ -296,12 +340,30 @@ export function DraftEditorScreen({
 		setChosen(id);
 	}
 
-	/** A library variable's copy, already placed in its section by the picker; the draft is still unsaved. */
-	function addFromLibrary(pick: Extract<Pick, { ok: true }>) {
+	function openLibrary() {
+		library.ensure({ retry: true });
+		if (panelOpen) {
+			// Already open beside the list: take the person to it.
+			document.getElementById(panelId)?.querySelector<HTMLElement>("h2")?.focus();
+			return;
+		}
+		picker.reset();
+		setPanelOpen(true);
+	}
+
+	function closeLibrary() {
+		returnFocus.current = wide;
+		setPanelOpen(false);
+	}
+
+	/** The ticked variables' copies, parents included, already placed by the picker; the draft is still unsaved. */
+	function addFromLibrary(pick: Added) {
 		const question = pick.questions[0];
+		if (!question) return;
 		setRaw(pick.raw);
 		setChosen(question.id);
 		setCopied(current => new Set([...current, ...pick.questions.map(entry => entry.id)]));
+		closeLibrary();
 		const index = pick.raw.questions.findIndex(candidate => candidate.id === question.id);
 		toast({
 			title:
@@ -443,7 +505,7 @@ export function DraftEditorScreen({
 
 			<div
 				className={
-					device === "tablet"
+					device === "tablet" && !libraryBeside
 						? "grid items-start gap-6 lg:grid-cols-2"
 						: "grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_minmax(0,0.95fr)]"
 				}>
@@ -471,81 +533,131 @@ export function DraftEditorScreen({
 					{editable && (
 						<div className="flex flex-wrap gap-3 border-t border-rule px-5 py-4">
 							<AddQuestionDialog onAdd={add} />
-							<AddFromLibraryDialog org={org} project={project} raw={raw} onAdd={addFromLibrary} />
+							<Button
+								ref={opener}
+								variant="outline"
+								icon="book-open"
+								aria-expanded={panelOpen}
+								aria-controls={panelOpen ? panelId : undefined}
+								onClick={openLibrary}>
+								Add from library
+							</Button>
 						</div>
 					)}
 				</Island>
 
-				<Island
-					title="Question settings"
-					meta={
-						selected ? (
-							<Mono className="text-ink-2">{`${questionNumber(selectedIndex)} · ${selected.code}`}</Mono>
-						) : undefined
-					}
-					divided={false}>
-					{selected ? (
-						<QuestionSettings
-							key={selected.id}
-							question={selected}
-							questions={questions}
-							base={previousQuestion(selected, baseRaw)}
-							baseVersion={base?.code ?? null}
-							readOnly={readOnly}
-							timeZone={collector.timeZone}
-							problems={refused[selected.id] ?? {}}
-							copiedFromLibrary={copied.has(selected.id)}
-							removeRefusal={removalRefusal(raw, selected.id, question =>
-								isRemovable(question, previousQuestion(question, baseRaw), copied.has(question.id))
-							)}
-							onChange={change}
-							onRename={rename}
-							onRemove={questions.length > 1 ? () => remove(selected.id) : undefined}
-						/>
-					) : (
-						<p className="type-body text-ink-2">Choose a question to see its settings.</p>
-					)}
-				</Island>
-
-				<section
-					aria-label="Collector view"
-					className={
-						device === "tablet"
-							? "flex flex-col gap-4 lg:col-span-2"
-							: "flex flex-col gap-4 lg:col-span-2 xl:col-span-1"
-					}>
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<h2 className="min-w-32 grow basis-0 type-mono-label text-ink-2">
-							As observers see it · {device}
-						</h2>
-						<div className="shrink-0">
-							<Segmented
-								label="Device"
-								value={device}
-								onValueChange={value => setDevice(value as PreviewDevice)}
-								options={[
-									{ value: "phone", label: "Phone" },
-									{ value: "tablet", label: "Tablet" }
-								]}
-							/>
-						</div>
-					</div>
-					<CollectorPreview
-						form={form}
-						versionLabel={`${version.code} ${word}`}
-						device={device}
-						focusQuestionId={selectedId}
-						plan={collector.plan}
-						zoneId={collector.zoneId}
-						siteName={collector.siteName}
-						zoneName={collector.zoneName}
-						round={isZoneForm(raw) ? "Inventory round" : "Standard round"}
-						mapVersion={collector.mapVersion}
-						observer={collector.observer}
-						captureInstant={collector.captureInstant}
+				{libraryBeside ? (
+					<LibraryPanel
+						id={panelId}
+						mode="inline"
+						open
+						picker={picker}
+						load={library.load}
+						raw={raw}
+						removable={removable}
+						onRetry={library.refresh}
+						onAdd={addFromLibrary}
+						onClose={closeLibrary}
+						returnFocus={opener}
 					/>
-				</section>
+				) : (
+					<>
+						<Island
+							title="Question settings"
+							meta={
+								selected ? (
+									<Mono className="text-ink-2">{`${questionNumber(selectedIndex)} · ${selected.code}`}</Mono>
+								) : undefined
+							}
+							divided={false}>
+							{selected ? (
+								<QuestionSettings
+									key={selected.id}
+									question={selected}
+									questions={questions}
+									base={previousQuestion(selected, baseRaw)}
+									baseVersion={base?.code ?? null}
+									readOnly={readOnly}
+									timeZone={collector.timeZone}
+									problems={refused[selected.id] ?? {}}
+									copiedFromLibrary={copied.has(selected.id)}
+									source={
+										selected.librarySource ? (
+											<SourceDetails
+												tag={selected.librarySource}
+												state={sourceState(selected.librarySource, library.load, org, project)}
+												load={library.load}
+												timeZone={collector.timeZone ?? "UTC"}
+												onRetry={library.refresh}
+											/>
+										) : undefined
+									}
+									removeRefusal={removalRefusal(raw, selected.id, removable)}
+									onChange={change}
+									onRename={rename}
+									onRemove={questions.length > 1 ? () => remove(selected.id) : undefined}
+								/>
+							) : (
+								<p className="type-body text-ink-2">Choose a question to see its settings.</p>
+							)}
+						</Island>
+
+						<section
+							aria-label="Collector view"
+							className={
+								device === "tablet"
+									? "flex flex-col gap-4 lg:col-span-2"
+									: "flex flex-col gap-4 lg:col-span-2 xl:col-span-1"
+							}>
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<h2 className="min-w-32 grow basis-0 type-mono-label text-ink-2">
+									As observers see it · {device}
+								</h2>
+								<div className="shrink-0">
+									<Segmented
+										label="Device"
+										value={device}
+										onValueChange={value => setDevice(value as PreviewDevice)}
+										options={[
+											{ value: "phone", label: "Phone" },
+											{ value: "tablet", label: "Tablet" }
+										]}
+									/>
+								</div>
+							</div>
+							<CollectorPreview
+								form={form}
+								versionLabel={`${version.code} ${word}`}
+								device={device}
+								focusQuestionId={selectedId}
+								plan={collector.plan}
+								zoneId={collector.zoneId}
+								siteName={collector.siteName}
+								zoneName={collector.zoneName}
+								round={isZoneForm(raw) ? "Inventory round" : "Standard round"}
+								mapVersion={collector.mapVersion}
+								observer={collector.observer}
+								captureInstant={collector.captureInstant}
+							/>
+						</section>
+					</>
+				)}
 			</div>
+			{editable && !wide && (
+				<LibraryPanel
+					id={panelId}
+					mode="sheet"
+					open={panelOpen}
+					picker={picker}
+					load={library.load}
+					raw={raw}
+					removable={removable}
+					onRetry={library.refresh}
+					onAdd={addFromLibrary}
+					onClose={closeLibrary}
+					returnFocus={opener}
+				/>
+			)}
 
 			<Dialog
 				open={guard.leavingTo !== null}

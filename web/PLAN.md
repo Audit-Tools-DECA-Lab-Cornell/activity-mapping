@@ -918,11 +918,21 @@ Verify: `pnpm --dir web test:unit`.
 Verified locally 2026-12-12: dependency closure, UUID reuse, nested condition rewriting, dynamic parents, collision and changed-parent refusals, source tags, and parent-aware insertion have unit coverage. The existing dialog now offers dependent picks and counts included parents. The panel remains WEB-65. No hosted or browser acceptance claimed.
 
 ### WEB-65: "Add from library" panel in the draft editor
-Status: todo · Post-pilot · Size L · Depends: WEB-62, WEB-64, BE-28 · Blocks: WEB-66, WEB-69
+Status: done (2026-12-15, local Chromium) · Post-pilot · Size L · Depends: WEB-62, WEB-64, BE-28 · Blocks: WEB-66, WEB-69
 Read first: [library wire contract](../docs/plan/library/contract.md) (its frontend clarifications are applied as C1 to C5 in LIBRARY-UI.md 2.1); [LIBRARY-UI.md](LIBRARY-UI.md) 5.1; `features/forms/DraftEditorScreen.tsx` (the three-column grid and `add`); `QuestionList.tsx`.
 Do: `LibraryPanel` in place of the settings and preview columns (a sheet below 1024 px): search, level filter, groups, row states, expandable detail, the parent note and the counted footer; insert through WEB-64; load on first open.
 Done when: a manager adds three variables in one action, one bringing its parent; Age2 is blocked while Age1 is in the form, with the sentence from the design; the draft saves and publishes; focus returns to the button on close.
 Verify: `pnpm web:check`, the forms specs plus a picker spec at 1440, 1024 and 390 with axe.
+
+Built 2026-12-12, local branch `claude/library-picker-ui` on `library-dependent-picking`, not merged. `LibraryPanel` replaces `AddFromLibraryDialog`: from 1024 px it takes the place of the settings and collector columns, and below that it is a full-height sheet (`lib/useMediaQuery.ts`). Ticks survive crossing 1024 px. It has search, level chips with a Sites menu, folding group headings, ticked rows with the 5.1 states, and expandable details with the used-in count. The parent note, the counted footer and Cancel follow 5.1. `features/library/panel.ts` checks every row against the draft and against the ticked rows through `pickVariables`. A parent that two ticked rows share is added and counted once. A clash names the ticked row to untick, or the form question to remove. Add rechecks the whole selection, stamped with the time of the click. Focus returns to "Add from library" on Add, Cancel, Close and Esc. The editor makes no library read until the panel opens or a tagged question is selected.
+
+A four-way review (UI and wording, picker logic, reads and saves, the e2e specs) found 22 problems; all were confirmed and fixed. They included lost focus after controls that remove themselves, a stale used-in count after a failed re-read, and clash sentences that named one ticked row where several bring the parent. Others were "needed for" reasons taken from the wrong parent, a zone row left stuck ticked, and remedies the editor cannot carry out: removing a saved question, adding back an answer to a copy, or changing a copy's format. Clash sentences add the level when two variables share a code.
+
+Follow-up review, 2026-12-15. A refresh can remove a selected variable while the editor is open. The panel now blocks a partial Add and lets the manager clear only the unavailable selections. The variables list keeps a minimum height in short windows. Its hidden labels scroll with the rows so they cannot extend the sheet below the footer.
+
+Verified locally on 2026-12-15. All 788 web unit tests and `pnpm web:check` passed. The unit tests include a refused save, a lost reply followed by another editor's version and a lost reply after re-adding a removed copy. The development specimen passed all 11 applicable Chromium checks, including Day and Dusk axe scans, keyboard focus, resizing across 1024 px, source states, and reaching Add at 1024 × 390 and 844 × 390. Nine cases were excluded by device selection. Hosted acceptance remains separate.
+
+Local API and Supabase checks passed in Chromium. The two library specs covered 24 picker and 32 catalog cases at 1440 and 390 px, with the picker also checked at 1024 px. These covered shared parents, conflicts, cancel and focus return, source links, usage counts, saving, reloading and publishing. Four form and feedback cases and eight sign-in setup checks passed in the same run. Both form delivery cases initially skipped without the zone fixture and passed separately with it enabled.
 
 ### WEB-66: Source tag and "Save to library" on a question
 Status: todo · Post-pilot · Size M · Depends: WEB-63, WEB-65, BE-29, BE-28 · Blocks: WEB-67
@@ -931,7 +941,9 @@ Do: show the source line and its "edited in this form" form; `SaveToLibraryDialo
 Done when: a custom question saved at Project level appears in the picker of another form in the project; a taken code shows the inline error; saving a dependent question offers its parent; a question needing two unsaved parents is told to save one first.
 Verify: `pnpm web:check`, unit tests, the picker spec.
 
-Partial delivery 2026-12-12: copies carry schema-3 source tags; ordinary edits and renames set a sticky edited marker; settings show saved source labels without a catalog lookup. Save-to-library and scoped source links remain pending. See [frontend handoff](../docs/plan/library/frontend-handoff.md).
+Partial delivery 2026-12-12: copies carry schema-3 source tags; ordinary edits and renames set a sticky edited marker; settings show saved source labels without a catalog lookup. Scoped source links are covered below. Save to library remains pending. See [frontend handoff](../docs/plan/library/frontend-handoff.md).
+
+Source links and usage, built with WEB-65 on the same branch, not merged. The source line finds the tag's variable by UUID in the editor's one project library read (`features/library/source.ts`, `useEditorLibrary.ts`). Until WEB-63's page exists, the link opens that variable's row on the Library page (`library?variable=`). "No longer in the library" appears, without a link, only when a good read lacks the variable. A failed read says "Couldn't check the library" and offers Try again. The saved labels stay in every case. "About this copy" lists the level, code, copy date and revision, the edited mark and the library's current revision. Used-in counts, saved forms only, appear in the source line, in the panel's details and in a new "Used in" column on both Library pages. The editor reads the library again after a save that adds or removes a tagged copy, including a save confirmed by read-back after a lost reply. Save to library remains (BE-29, WEB-63). Verification as WEB-65.
 
 ### WEB-67: Variable library acceptance
 Status: todo · Post-pilot · Size S · Depends: WEB-66 · Blocks: WEB-72
