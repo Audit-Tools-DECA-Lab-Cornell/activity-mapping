@@ -546,7 +546,7 @@ export function DraftEditorScreen({
 					)}
 				</Island>
 
-				{libraryBeside ? (
+				{libraryBeside && (
 					<LibraryPanel
 						id={panelId}
 						mode="inline"
@@ -560,88 +560,88 @@ export function DraftEditorScreen({
 						onClose={closeLibrary}
 						returnFocus={opener}
 					/>
-				) : (
-					<>
-						<Island
-							title="Question settings"
-							meta={
-								selected ? (
-									<Mono className="text-ink-2">{`${questionNumber(selectedIndex)} · ${selected.code}`}</Mono>
+				)}
+				{/* Keep the pending ID and collector answers mounted while the panel covers these columns. */}
+				<Island
+					hidden={libraryBeside}
+					title="Question settings"
+					meta={
+						selected ? (
+							<Mono className="text-ink-2">{`${questionNumber(selectedIndex)} · ${selected.code}`}</Mono>
+						) : undefined
+					}
+					divided={false}>
+					{selected ? (
+						<QuestionSettings
+							key={selected.id}
+							question={selected}
+							questions={questions}
+							base={previousQuestion(selected, baseRaw)}
+							baseVersion={base?.code ?? null}
+							readOnly={readOnly}
+							timeZone={collector.timeZone}
+							problems={refused[selected.id] ?? {}}
+							copiedFromLibrary={copied.has(selected.id)}
+							source={
+								selected.librarySource ? (
+									<SourceDetails
+										tag={selected.librarySource}
+										state={sourceState(selected.librarySource, library.load, org, project)}
+										load={library.load}
+										timeZone={collector.timeZone ?? "UTC"}
+										onRetry={library.refresh}
+									/>
 								) : undefined
 							}
-							divided={false}>
-							{selected ? (
-								<QuestionSettings
-									key={selected.id}
-									question={selected}
-									questions={questions}
-									base={previousQuestion(selected, baseRaw)}
-									baseVersion={base?.code ?? null}
-									readOnly={readOnly}
-									timeZone={collector.timeZone}
-									problems={refused[selected.id] ?? {}}
-									copiedFromLibrary={copied.has(selected.id)}
-									source={
-										selected.librarySource ? (
-											<SourceDetails
-												tag={selected.librarySource}
-												state={sourceState(selected.librarySource, library.load, org, project)}
-												load={library.load}
-												timeZone={collector.timeZone ?? "UTC"}
-												onRetry={library.refresh}
-											/>
-										) : undefined
-									}
-									removeRefusal={removalRefusal(raw, selected.id, removable)}
-									onChange={change}
-									onRename={rename}
-									onRemove={questions.length > 1 ? () => remove(selected.id) : undefined}
-								/>
-							) : (
-								<p className="type-body text-ink-2">Choose a question to see its settings.</p>
-							)}
-						</Island>
+							removeRefusal={removalRefusal(raw, selected.id, removable)}
+							onChange={change}
+							onRename={rename}
+							onRemove={questions.length > 1 ? () => remove(selected.id) : undefined}
+						/>
+					) : (
+						<p className="type-body text-ink-2">Choose a question to see its settings.</p>
+					)}
+				</Island>
 
-						<section
-							aria-label="Collector view"
-							className={
-								device === "tablet"
-									? "flex flex-col gap-4 lg:col-span-2"
-									: "flex flex-col gap-4 lg:col-span-2 xl:col-span-1"
-							}>
-							<div className="flex flex-wrap items-center justify-between gap-3">
-								<h2 className="min-w-32 grow basis-0 type-mono-label text-ink-2">
-									As observers see it · {device}
-								</h2>
-								<div className="shrink-0">
-									<Segmented
-										label="Device"
-										value={device}
-										onValueChange={value => setDevice(value as PreviewDevice)}
-										options={[
-											{ value: "phone", label: "Phone" },
-											{ value: "tablet", label: "Tablet" }
-										]}
-									/>
-								</div>
-							</div>
-							<CollectorPreview
-								form={form}
-								versionLabel={`${version.code} ${word}`}
-								device={device}
-								focusQuestionId={selectedId}
-								plan={collector.plan}
-								zoneId={collector.zoneId}
-								siteName={collector.siteName}
-								zoneName={collector.zoneName}
-								round={isZoneForm(raw) ? "Inventory round" : "Standard round"}
-								mapVersion={collector.mapVersion}
-								observer={collector.observer}
-								captureInstant={collector.captureInstant}
+				<section
+					hidden={libraryBeside}
+					aria-label="Collector view"
+					className={
+						device === "tablet"
+							? "flex flex-col gap-4 lg:col-span-2"
+							: "flex flex-col gap-4 lg:col-span-2 xl:col-span-1"
+					}>
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<h2 className="min-w-32 grow basis-0 type-mono-label text-ink-2">
+							As observers see it · {device}
+						</h2>
+						<div className="shrink-0">
+							<Segmented
+								label="Device"
+								value={device}
+								onValueChange={value => setDevice(value as PreviewDevice)}
+								options={[
+									{ value: "phone", label: "Phone" },
+									{ value: "tablet", label: "Tablet" }
+								]}
 							/>
-						</section>
-					</>
-				)}
+						</div>
+					</div>
+					<CollectorPreview
+						form={form}
+						versionLabel={`${version.code} ${word}`}
+						device={device}
+						focusQuestionId={selectedId}
+						plan={collector.plan}
+						zoneId={collector.zoneId}
+						siteName={collector.siteName}
+						zoneName={collector.zoneName}
+						round={isZoneForm(raw) ? "Inventory round" : "Standard round"}
+						mapVersion={collector.mapVersion}
+						observer={collector.observer}
+						captureInstant={collector.captureInstant}
+					/>
+				</section>
 			</div>
 			{editable && !wide && (
 				<LibraryPanel

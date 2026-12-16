@@ -63,6 +63,8 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 	const [query, setQuery] = useState(view.q);
 	const deferredQuery = useDeferredValue(query);
 	const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(opened ? [opened] : []));
+	// Only a source link owns an address target. Expanding unrelated rows leaves it intact.
+	const [target, setTarget] = useState(opened);
 	const chipsRef = useRef<HTMLDivElement>(null);
 
 	// A link to one variable opens its row and takes focus to it: the table's row, or below 640 px its card.
@@ -78,17 +80,19 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 
 	// The address follows the view: at once for a chip or a select, a moment after typing stops for the search.
 	useEffect(() => {
-		const timer = window.setTimeout(() => writeAddress({ ...view, q: query }), SEARCH_DEBOUNCE_MS);
+		const timer = window.setTimeout(() => writeAddress({ ...view, q: query }, target), SEARCH_DEBOUNCE_MS);
 		return () => window.clearTimeout(timer);
-	}, [view, query]);
+	}, [view, query, target]);
 
 	function change(patch: Partial<Omit<LibraryView, "q">>) {
 		const next = { ...view, ...patch };
+		setTarget(null);
 		setView(next);
 		writeAddress({ ...next, q: query });
 	}
 
 	function clearFilters() {
+		setTarget(null);
 		setView(DEFAULT_VIEW);
 		setQuery("");
 		writeAddress(DEFAULT_VIEW);
@@ -96,6 +100,10 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 	}
 
 	function toggle(id: string) {
+		if (id === target) {
+			setTarget(null);
+			writeAddress({ ...view, q: query });
+		}
 		setOpen(previous => {
 			const next = new Set(previous);
 			if (!next.delete(id)) next.add(id);
@@ -202,7 +210,10 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 							placeholder="Code, name, data column or answer option"
 							value={query}
 							maxLength={SEARCH_MAX}
-							onChange={event => setQuery(event.target.value)}
+							onChange={event => {
+								setTarget(null);
+								setQuery(event.target.value);
+							}}
 							data-shortcut-search=""
 							aria-keyshortcuts="/"
 							autoComplete="off"
@@ -255,8 +266,8 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 }
 
 /** Replaces the address without a navigation: the list is already here, so nothing is read again. */
-function writeAddress(view: LibraryView) {
-	const next = `${window.location.pathname}${libraryQuery(view)}${window.location.hash}`;
+function writeAddress(view: LibraryView, target: string | null = null) {
+	const next = `${window.location.pathname}${libraryQuery(view, target)}${window.location.hash}`;
 	if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`)
 		window.history.replaceState(null, "", next);
 }

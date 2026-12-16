@@ -160,8 +160,9 @@ function levelOrAll(level: string, { scope, sites }: ViewContext): LevelFilter {
 }
 
 /** The address of a view: "?level=project&q=age", or "" for everything. */
-export function libraryQuery(view: LibraryView): string {
+export function libraryQuery(view: LibraryView, target: string | null = null): string {
 	const params = new URLSearchParams();
+	if (target) params.set("variable", target);
 	if (view.level !== "all") params.set("level", view.level);
 	if (view.group) params.set("group", view.group);
 	if (view.format) params.set("format", view.format);

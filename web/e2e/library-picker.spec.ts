@@ -895,6 +895,48 @@ test.describe("a project manager", () => {
 		});
 	});
 
+	test("cancelling the library preserves the pending Question ID and collector review answers", async ({ page }) => {
+		await page.goto(editorPath(await newDraft("Library editor state acceptance")));
+		const preview = page.getByRole("region", { name: "Collector view", exact: true });
+		await preview.getByRole("textbox", { name: "Notes" }).fill("Still reviewing this answer");
+		await preview.getByRole("button", { name: "Review", exact: true }).click();
+		await expect(preview).toContainText("Review · before saving");
+		const id = page.getByLabel("Question ID", { exact: true });
+		await page.getByRole("button", { name: "Edit ID", exact: true }).click();
+		await id.fill("Pending_notes");
+		await opener(page).click();
+		await panelOf(page).getByRole("button", { name: "Cancel", exact: true }).click();
+		await expect(opener(page)).toBeFocused();
+		await expect.soft(id).toHaveValue("Pending_notes", { timeout: 2000 });
+		await expect(preview).toContainText("Review · before saving", { timeout: 2000 });
+		await expect(preview).toContainText("Still reviewing this answer");
+	});
+
+	test("the source address survives the search debounce and reload until the row closes or filters change", async ({
+		page
+	}) => {
+		const age1 = universalIdOf("Age1");
+		const path = projectPath(`library?variable=${age1}`);
+		await page.clock.install();
+		await page.goto(path);
+		const toggle = libraryToggle(page, age1);
+		await expect(toggle).toBeFocused();
+		await page.clock.runFor(500);
+		expect(new URL(page.url()).searchParams.get("variable")).toBe(age1);
+		await page.reload();
+		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await expect(page).toHaveURL(url => !url.searchParams.has("variable"));
+		await page.goto(path);
+		await expect(toggle).toBeFocused();
+		await page.getByRole("searchbox").fill("Clothing");
+		await page.clock.runFor(500);
+		await expect(page).toHaveURL(
+			url => url.searchParams.get("q") === "Clothing" && !url.searchParams.has("variable")
+		);
+	});
+
 	test("ticking two variables on one data column blocks the second; Cancel and Escape discard the ticks", async ({
 		page
 	}) => {

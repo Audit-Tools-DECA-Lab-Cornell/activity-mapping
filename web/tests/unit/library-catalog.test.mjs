@@ -214,6 +214,14 @@ test("a view goes to the address and back unchanged", () => {
 	assert.equal(libraryQuery(view({ level: "project", q: "age 1" })), "?level=project&q=age+1");
 });
 
+test("a source address keeps the variable alongside encoded filters until cleared", () => {
+	const id = "ce4e4a68-34eb-4091-a9f4-40834bad66b0";
+	const filtered = view({ level: "project", q: "grass & sand" });
+	assert.equal(libraryQuery(DEFAULT_VIEW, id), `?variable=${id}`);
+	assert.equal(libraryQuery(filtered, id), `?variable=${id}&level=project&q=grass+%26+sand`);
+	assert.equal(libraryQuery(filtered, null), "?level=project&q=grass+%26+sand");
+});
+
 test("hasFilters is false only for the whole list", () => {
 	assert.equal(hasFilters(DEFAULT_VIEW), false);
 	assert.equal(hasFilters(view({ q: "  " })), false);
