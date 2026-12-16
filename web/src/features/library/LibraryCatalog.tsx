@@ -12,6 +12,13 @@ import { readOrgLibrary, readProjectLibrary } from "./read";
 /** The filters a library address may carry; anything else is left out of the view (model.ts). */
 const VIEW_KEYS = ["level", "group", "format", "q"] as const;
 
+/** A variable to open in place, `?variable=<id>`: the link a copied question's source line gives (5.2). */
+function openedOf(query: Readonly<Record<string, string | string[] | undefined>>): string | null {
+	const value = query.variable;
+	const first = Array.isArray(value) ? value[0] : value;
+	return first ? first.toLowerCase() : null;
+}
+
 /** The address's filters, as the screen reads them on its first render. */
 function searchOf(query: Readonly<Record<string, string | string[] | undefined>>): string {
 	const params = new URLSearchParams();
@@ -61,6 +68,17 @@ export async function LibraryCatalog({
 			/>
 		);
 	const search = searchOf(query);
+	const wanted = openedOf(query);
+	// Only a variable this read lists opens; any other value is left out, as an unknown filter is.
+	const opened = read.data.variables.some(entry => entry.variable.id === wanted) ? wanted : null;
 	// A new address from a link starts a fresh view; the screen's own filter changes keep this one.
-	return <LibraryScreen key={search} scope={scope} library={read.data} search={search} />;
+	return (
+		<LibraryScreen
+			key={`${search}#${opened ?? ""}`}
+			scope={scope}
+			library={read.data}
+			search={search}
+			opened={opened}
+		/>
+	);
 }

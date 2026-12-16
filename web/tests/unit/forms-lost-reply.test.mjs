@@ -22,7 +22,16 @@ import { load } from "./support.mjs";
  * normal conflict choice. `e2e/action-failures.spec.ts` drives the same cases through a browser.
  */
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const lost = { toasts: [], left: 0, reads: 0, server: null, rejectNext: null, leavingTo: null, hold: null };
+const lost = {
+	toasts: [],
+	left: 0,
+	reads: 0,
+	server: null,
+	rejectNext: null,
+	refuseNext: null,
+	leavingTo: null,
+	hold: null
+};
 globalThis.__lostReply = lost;
 const src = new URL("../../src/", import.meta.url);
 
@@ -46,6 +55,8 @@ const mocks = new Map([
 		"features/forms/actions.ts",
 		`export const saveDraftAction = async input => {
 			if (globalThis.__lostReply.hold) await globalThis.__lostReply.hold;
+			const refusal = globalThis.__lostReply.refuseNext;
+			if (refusal) { globalThis.__lostReply.refuseNext = null; return refusal; }
 			const { server } = globalThis.__lostReply;
 			if (input.etag !== server.etag) return ${JSON.stringify(CONFLICT)};
 			server.definition = input.definition;
@@ -76,10 +87,16 @@ const visuals = {
 	"features/forms/CollectorPreview.tsx": ["CollectorPreview"],
 	"features/forms/QuestionList.tsx": ["QuestionList"],
 	"features/forms/QuestionSettings.tsx": ["QuestionSettings"],
-	"features/library/AddFromLibraryDialog.tsx": ["AddFromLibraryDialog"]
+	"features/library/LibraryPanel.tsx": ["LibraryPanel"],
+	"features/library/SourceDetails.tsx": ["SourceDetails"]
 };
 // The pure helpers DraftEditorScreen takes from QuestionSettings, beside its stubbed component.
 const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemovable=()=>false;";
+// The library panel keeps its own state hook beside the stubbed panel; the editor's one library read is
+// recorded, not sent, and the panel's width follows a desktop window.
+const PANEL_HELPERS = "export const usePickerState=()=>({state:{},update(){},reset(){}});";
+const LIBRARY_READ =
+	'export const useEditorLibrary=()=>{const calls=(globalThis.__libraryReads??={ensure:0,refresh:0,refreshIfRead:0});return {load:{status:"idle"},ensure(){calls.ensure++},refresh(){calls.refresh++},refreshIfRead(){calls.refreshIfRead++}}};';
 for (const [path, names] of Object.entries(visuals)) {
 	mocks.set(
 		path,
@@ -88,9 +105,13 @@ for (const [path, names] of Object.entries(visuals)) {
 				name =>
 					`export const ${name}=p=>${name === "Dialog" ? "p.open === false ? null :" : ""} React.createElement("${name}",p,...[p.children,p.actions,p.footer].filter(x=>x!==undefined));`
 			)
-			.join("\n")} ${path.includes("QuestionSettings") ? SETTINGS_HELPERS : ""}`
+			.join(
+				"\n"
+			)} ${path.includes("QuestionSettings") ? SETTINGS_HELPERS : ""} ${path.includes("LibraryPanel") ? PANEL_HELPERS : ""}`
 	);
 }
+mocks.set("features/library/useEditorLibrary.ts", LIBRARY_READ);
+mocks.set("lib/useMediaQuery.ts", "export const useMediaQuery=()=>true;");
 registerHooks({
 	resolve(specifier, context, next) {
 		if (mocks.has(specifier)) return { url: `lost-test:${specifier}`, shortCircuit: true };
@@ -134,13 +155,28 @@ const said = tree => textContent(tree.toJSON()).replace(/\s+/g, " ");
 const COULD_NOT_CONFIRM =
 	"Activity Maps could not confirm the save. Your wording is still here. Save again when you are connected.";
 
-async function openEditor() {
+/** Where a library copy came from: saving a draft that holds one can change the library's usage counts. */
+const SOURCE_TAG = {
+	variableId: "7e750000-0000-4000-8000-000000000001",
+	level: "universal",
+	code: "Age1",
+	copiedRevision: 1,
+	copiedAt: "2026-12-01T15:00:00.000Z",
+	edited: false
+};
+/** The editor's library read, as the stub above records it. */
+const libraryReads = () => globalThis.__libraryReads;
+
+async function openEditor({ copied = false } = {}) {
 	const definition = blankDefinition("check", "Check");
+	if (copied) definition.questions[0] = { ...definition.questions[0], librarySource: SOURCE_TAG };
+	globalThis.__libraryReads = { ensure: 0, refresh: 0, refreshIfRead: 0 };
 	lost.server = { etag: "e1", state: "draft", definition: JSON.parse(JSON.stringify(definition)) };
 	lost.toasts = [];
 	lost.left = 0;
 	lost.reads = 0;
 	lost.rejectNext = null;
+	lost.refuseNext = null;
 	lost.leavingTo = null;
 	lost.hold = null;
 	let editor;
@@ -372,4 +408,99 @@ test("an ordinary Save and leave cancelled with Keep editing stays on the page",
 	assert.equal(lost.left, 0);
 	assert.ok(!page.unsaved());
 	await act(async () => page.editor.unmount());
+});
+
+/* ── The library's usage counts after a save (LIBRARY-UI.md 5.2) ───────────── */
+
+test("saving a draft that holds a library copy reads the library again, once", async () => {
+	const { editor, edit, save } = await openEditor({ copied: true });
+	assert.ok(libraryReads().ensure > 0, "showing the copy reads the library");
+	await edit("My wording");
+	await save();
+	assert.equal(lost.toasts.at(-1).title, "Draft saved");
+	assert.equal(libraryReads().refreshIfRead, 1);
+	await act(async () => editor.unmount());
+});
+
+test("a lost save of a library copy reads nothing until the read-back confirms it, then reads the library once", async () => {
+	const { editor, edit, save } = await openEditor({ copied: true });
+	await edit("My wording");
+	lost.rejectNext = new TypeError("Failed to fetch");
+	await save();
+	assert.equal(libraryReads().refreshIfRead, 0, "the page cannot know the counts changed");
+	await save();
+	assert.equal(lost.reads, 1);
+	assert.equal(lost.toasts.at(-1).title, "Your earlier save went through.");
+	assert.equal(libraryReads().refreshIfRead, 1);
+	await act(async () => editor.unmount());
+});
+
+test("a plain conflict with no earlier save in doubt reads no library", async () => {
+	const { editor, edit, save } = await openEditor({ copied: true });
+	await edit("My wording");
+	lost.server.etag = "e9";
+	await save();
+	assert.equal(lost.reads, 0);
+	assert.match(said(editor), /This draft changed/);
+	assert.equal(libraryReads().refreshIfRead, 0);
+	await act(async () => editor.unmount());
+});
+
+test("a save refused for the draft's own problems reads no library", async () => {
+	const { editor, edit, save, unsaved } = await openEditor({ copied: true });
+	await edit("My wording");
+	lost.refuseNext = { status: "failed", message: "Nothing was saved. Fix the questions marked below." };
+	await save();
+	assert.match(said(editor), /Nothing was saved\. Fix the questions marked below\./);
+	assert.ok(unsaved());
+	assert.equal(libraryReads().refreshIfRead, 0, "nothing was stored, so no count changed");
+	await act(async () => editor.unmount());
+});
+
+test("a read-back that finds another manager's version reads no library", async () => {
+	const { editor, edit, save } = await openEditor({ copied: true });
+	await edit("My wording");
+	lost.rejectNext = new TypeError("Failed to fetch");
+	await save();
+	lost.server.definition = {
+		...lost.server.definition,
+		questions: [{ ...lost.server.definition.questions[0], label: "Theirs" }]
+	};
+	lost.server.etag = "e9";
+	await save();
+	assert.equal(lost.reads, 1);
+	assert.deepEqual(lost.toasts, [], "no earlier save is reported");
+	assert.match(said(editor), /This draft changed/);
+	assert.equal(libraryReads().refreshIfRead, 0, "this page cannot say what the stored draft changed");
+	await act(async () => editor.unmount());
+});
+
+test("a lost save that added a copy since removed reads the library once its read-back confirms it", async () => {
+	const { editor, save } = await openEditor();
+	// A question this page adds and tags as a copy, the way the panel's addition would arrive.
+	await act(async () => find(editor, "AddQuestionDialog").props.onAdd("Child's age", "text"));
+	await act(async () => find(editor, "QuestionSettings").props.onChange({ librarySource: SOURCE_TAG }));
+	lost.rejectNext = new TypeError("Failed to fetch");
+	await save();
+	assert.equal(lost.server.definition.questions.length, 2, "the lost save stored the copy");
+	assert.equal(libraryReads().refreshIfRead, 0);
+	// Removed before the next Save: neither that Save nor the last confirmed draft holds a copy now.
+	await act(async () => find(editor, "QuestionSettings").props.onRemove());
+	await save();
+	assert.equal(lost.reads, 1);
+	assert.deepEqual(
+		lost.toasts.map(toast => [toast.title, toast.description]),
+		[["Your earlier save went through.", "Your newer edits are not saved yet."]]
+	);
+	assert.equal(libraryReads().refreshIfRead, 1, "the stored draft holds the copy, so its count changed");
+	await act(async () => editor.unmount());
+});
+
+test("saving a draft with no library copy reads no library", async () => {
+	const { editor, edit, save } = await openEditor();
+	await edit("My wording");
+	await save();
+	assert.equal(lost.toasts.at(-1).title, "Draft saved");
+	assert.deepEqual(libraryReads(), { ensure: 0, refresh: 0, refreshIfRead: 0 });
+	await act(async () => editor.unmount());
 });

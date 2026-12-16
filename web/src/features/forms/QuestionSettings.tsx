@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Checkbox } from "@/components/contour/Checkbox";
@@ -114,6 +114,7 @@ export function QuestionSettings({
 	problems,
 	copiedFromLibrary = false,
 	removeRefusal = null,
+	source,
 	onChange,
 	onRename,
 	onRemove
@@ -129,6 +130,11 @@ export function QuestionSettings({
 	copiedFromLibrary?: boolean;
 	/** Why removing the question now would change the form's round, or null when it can be removed. */
 	removeRefusal?: string | null;
+	/**
+	 * Where a copied question came from, linked through the library read (`SourceDetails`). Without it the
+	 * saved source tag is shown as words only.
+	 */
+	source?: ReactNode;
 	onChange: (patch: QuestionPatch) => void;
 	onRename: (nextId: string) => string | null;
 	onRemove?: () => void;
@@ -152,13 +158,16 @@ export function QuestionSettings({
 	const otherProblems = Object.entries(problems).filter(([property]) => !SHOWN.has(property));
 	return (
 		<div className="flex min-w-0 flex-col gap-6">
-			{question.librarySource && (
-				<p className="type-small text-ink-2" aria-label="Library source">
-					From the{" "}
-					{question.librarySource.level.charAt(0).toUpperCase() + question.librarySource.level.slice(1)}{" "}
-					library · {question.librarySource.code}
-					{question.librarySource.edited ? " · edited in this form" : ""}
-				</p>
+			{question.librarySource && source}
+			{question.librarySource && !source && (
+				<div role="group" aria-label="Library source">
+					<p className="type-small text-ink-2">
+						From the{" "}
+						{question.librarySource.level.charAt(0).toUpperCase() + question.librarySource.level.slice(1)}{" "}
+						library · {question.librarySource.code}
+						{question.librarySource.edited ? " · edited in this form" : ""}
+					</p>
+				</div>
 			)}
 			<Field
 				label="Question Text"

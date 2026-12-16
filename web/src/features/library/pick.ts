@@ -1,7 +1,7 @@
 import { type Condition, questionSchema, validateFormDefinition } from "@/lib/forms";
 import { isCanonicalTemporalValue } from "@/lib/forms/temporal";
 
-import { isZoneForm, questionNumber, toForm, ZONE_ACTS } from "../forms/model";
+import { isZoneForm, questionNumber, SHARED_ACTS, toForm, ZONE_ACTS } from "../forms/model";
 import { ACT_ORDER, placeQuestion, type RawDefinition, type RawQuestion } from "../forms/raw";
 import type { LibraryVariable } from "./schema";
 
@@ -20,7 +20,24 @@ export type RefusalKind =
 	| "round"
 	| "checks";
 
-export type Refusal = { readonly kind: RefusalKind; readonly reason: string };
+export type Refusal = {
+	readonly kind: RefusalKind;
+	readonly reason: string;
+	/** The library variable that cannot be copied: the one picked, or a parent it brings. Its UUID. */
+	readonly subject?: string;
+	/** "data-column" and "observer": the draft question that already holds the column or the role. */
+	readonly owner?: string;
+	/**
+	 * The library variable that question was copied from, when it is a copy. The question may be one this same
+	 * selection adds, not yet in the draft, so this is how a sentence names it.
+	 */
+	readonly ownerVariable?: string;
+	/** "parent-changed": the draft question whose answers the display rule needs, and the answer code it needs. */
+	readonly parent?: string;
+	readonly answer?: string;
+	/** "parent-changed": the answer options follow the parent, rather than a display rule naming it. */
+	readonly options?: boolean;
+};
 
 export type Pick =
 	| {
@@ -138,6 +155,12 @@ function questionName(raw: RawDefinition, index: number): string {
 	return `Question ${questionNumber(index)}, “${question?.label.trim() || question?.id || ""}”,`;
 }
 
+/** The question that holds a column or role, and the variable it was copied from when it is a copy. */
+function holder(question: RawQuestion | undefined): { owner?: string; ownerVariable?: string } {
+	const variable = question?.librarySource?.variableId;
+	return { owner: question?.id, ...(variable ? { ownerVariable: variable } : {}) };
+}
+
 /** Check collisions before any draft column normalization. */
 function copyRefusal(draft: DraftContext, variable: LibraryVariable): Refusal | null {
 	const { settings } = variable;
@@ -148,12 +171,16 @@ function copyRefusal(draft: DraftContext, variable: LibraryVariable): Refusal | 
 	if (owner !== undefined)
 		return {
 			kind: "data-column",
-			reason: `${questionName(draft.raw, owner)} already uses the data column ${column}. Two questions in a form cannot share a data column.`
+			reason: `${questionName(draft.raw, owner)} already uses the data column ${column}. Two questions in a form cannot share a data column.`,
+			subject: variable.id,
+			...holder(draft.raw.questions[owner])
 		};
 	if (settings.role === "observer" && draft.observer >= 0)
 		return {
 			kind: "observer",
-			reason: `${questionName(draft.raw, draft.observer)} already records who observed. A form has one question for that.`
+			reason: `${questionName(draft.raw, draft.observer)} already records who observed. A form has one question for that.`,
+			subject: variable.id,
+			...holder(draft.raw.questions[draft.observer])
 		};
 
 	return null;
@@ -195,12 +222,14 @@ export function removalRefusal(
 
 const CHECKS = "Its settings do not pass the checks every form question must pass, so it cannot be added.";
 
-function conditionParents(condition: Condition): string[] {
+/** The questions a display rule names, in its order. */
+export function conditionParents(condition: Condition): string[] {
 	if (condition.kind === "all" || condition.kind === "any") return condition.of.flatMap(conditionParents);
 	return [condition.question];
 }
 
-function parentsOf(variable: LibraryVariable): string[] {
+/** The variables a variable's display rule and answer options name, by UUID, each once. */
+export function parentsOf(variable: LibraryVariable): string[] {
 	const { dependsOn, dynamicFrom } = variable.settings;
 	return [
 		...new Set([...(dependsOn ? conditionParents(dependsOn) : []), ...(dynamicFrom ? [dynamicFrom.question] : [])])
@@ -213,10 +242,24 @@ function rewriteCondition(condition: Condition, ids: ReadonlyMap<string, string>
 	return { ...condition, question: ids.get(condition.question) ?? condition.question };
 }
 
-/** Library admission rules also apply to the actual, possibly edited parent snapshot. */
-function unsupportedCondition(condition: Condition, questions: readonly RawQuestion[]): boolean {
-	if (condition.kind === "all" || condition.kind === "any")
-		return condition.of.some(part => unsupportedCondition(part, questions));
+type Leaf = Exclude<Condition, { kind: "all" | "any" }>;
+
+/**
+ * The first part of a display rule that the actual, possibly edited parent snapshot no longer supports, or
+ * null. Library admission rules apply to the parent as it is in this draft, not as the library holds it.
+ */
+function unsupportedLeaf(condition: Condition, questions: readonly RawQuestion[]): Leaf | null {
+	if (condition.kind === "all" || condition.kind === "any") {
+		for (const part of condition.of) {
+			const leaf = unsupportedLeaf(part, questions);
+			if (leaf) return leaf;
+		}
+		return null;
+	}
+	return unsupportedPart(condition, questions) ? condition : null;
+}
+
+function unsupportedPart(condition: Leaf, questions: readonly RawQuestion[]): boolean {
 	const parent = questions.find(question => question.id === condition.question);
 	if (!parent) return true;
 	if (condition.kind === "answered") return false;
@@ -298,21 +341,29 @@ export function pickVariables(
 			return {
 				ok: false,
 				kind: "in-form",
-				reason: `${variable.code} is already in this form. Its copy is identified by its library source, even after renaming.`
+				reason: `${variable.code} is already in this form. Its copy is identified by its library source, even after renaming.`,
+				subject: variable.id
 			};
 		const refusal = visit(variable.id);
 		if (refusal) return { ok: false, ...refusal };
 	}
 
 	const finalQuestions = [...draft.raw.questions, ...ordered.map(variable => libraryCopy(variable, copiedAt, ids))];
-	if (draft.raw.questions.length > 0 && draft.zone !== isZoneForm({ questions: finalQuestions }))
+	if (draft.raw.questions.length > 0 && draft.zone !== isZoneForm({ questions: finalQuestions })) {
+		// The first variable that turns the form: about play out of a zone form, about a zone into a form that
+		// asks about nothing else. Record questions belong to every form, so they turn nothing.
+		const turns = draft.zone
+			? ordered.find(variable => !ZONE_ACTS.has(variable.section) && !SHARED_ACTS.has(variable.section))
+			: ordered.find(variable => ZONE_ACTS.has(variable.section));
 		return {
 			ok: false,
 			kind: "round",
 			reason: draft.zone
-				? `This form asks only about a zone, so map packages use it for the Inventory round. A ${ordered.find(variable => !ZONE_ACTS.has(variable.section))?.section} question would make it a form about play events.`
-				: `A ${ordered[0]?.section} question would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Start an inventory form from the Zone inventory template.`
+				? `This form asks only about a zone, so map packages use it for the Inventory round. A ${turns?.section} question would make it a form about play events.`
+				: `A ${turns?.section} question would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Start an inventory form from the Zone inventory template.`,
+			...(turns ? { subject: turns.id } : {})
 		};
+	}
 	let raw = draft.raw;
 	const added: RawQuestion[] = [];
 	for (const variable of ordered) {
@@ -326,17 +377,43 @@ export function pickVariables(
 			return {
 				ok: false,
 				kind: "data-column",
-				reason: `${variable.code}'s option sets must use its data column ${variable.settings.exportColumn}. Correct the library variable before adding it.`
+				reason: `${variable.code}'s option sets must use its data column ${variable.settings.exportColumn}. Correct the library variable before adding it.`,
+				subject: variable.id
 			};
 		const question = libraryCopy(variable, copiedAt, ids);
 		if (!questionSchema.safeParse(question).success || problemOf(question) !== null)
-			return { ok: false, kind: "checks", reason: CHECKS };
-		if (question.dependsOn && unsupportedCondition(question.dependsOn, raw.questions))
+			return { ok: false, kind: "checks", reason: CHECKS, subject: variable.id };
+		const leaf = question.dependsOn ? unsupportedLeaf(question.dependsOn, raw.questions) : null;
+		if (leaf)
 			return {
 				ok: false,
 				kind: "parent-changed",
-				reason: `A parent question does not support ${variable.code}'s display rule. Restore the required answer or correct the rule before adding it.`
+				reason: `A parent question does not support ${variable.code}'s display rule. Restore the required answer or correct the rule before adding it.`,
+				subject: variable.id,
+				parent: leaf.question,
+				...(leaf.kind === "answered" ? {} : { answer: leaf.option })
 			};
+		// Answer options that follow a copy already in this form need it to stay a single choice with an
+		// answer for each of their option sets, as the form's checks require.
+		const from = variable.settings.dynamicFrom;
+		const source =
+			from && existing.has(from.question)
+				? raw.questions.find(entry => entry.id === ids.get(from.question))
+				: undefined;
+		if (from && source) {
+			const codes = new Set((source.options ?? []).map(option => option.code));
+			const missing = source.kind === "one" ? Object.keys(from.sets).find(key => !codes.has(key)) : undefined;
+			if (source.kind !== "one" || missing !== undefined)
+				return {
+					ok: false,
+					kind: "parent-changed",
+					reason: `A parent question in this form no longer has the answers ${variable.code}'s answer options follow.`,
+					subject: variable.id,
+					parent: source.id,
+					options: true,
+					...(missing === undefined ? {} : { answer: missing })
+				};
+		}
 		// Section placement takes precedence except where it would put a child before a parent.
 		const placed = placeQuestion(raw, question);
 		const at = placed.questions.findIndex(entry => entry.id === question.id);
@@ -355,7 +432,8 @@ export function pickVariables(
 				kind: changed ? "parent-changed" : "checks",
 				reason: changed
 					? `A parent question in this form no longer supports ${variable.code}'s rule. ${problems[0]}`
-					: CHECKS
+					: CHECKS,
+				subject: variable.id
 			};
 		}
 		added.push(question);
@@ -385,5 +463,8 @@ export function refusalOf(
 	byId: ReadonlyMap<string, LibraryVariable>
 ): Refusal | null {
 	const result = pickVariable(draft, variable, byId);
-	return result.ok ? null : { kind: result.kind, reason: result.reason };
+	if (result.ok) return null;
+	const { ok, ...refusal } = result;
+	void ok;
+	return refusal;
 }

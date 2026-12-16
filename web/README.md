@@ -44,7 +44,9 @@ Form editing carries the loaded draft ETag through save and discard. Each succes
 
 Project managers and viewers can browse their project's variable library; organization owners and admins can browse the organization's library. The page reads the full catalog once and filters it locally by level, exact group name, format and search. Filters survive a reload. Rows expand to show their settings and provenance.
 
-Managers can use **Add from library** in an editable form draft to copy one standalone variable. Save draft persists the copy through the existing revision check. Variables with dependencies, conflicting columns or incompatible round settings explain why they cannot be added. Removing a copy is refused if it would switch the form's round. Copies retain free-text provenance; the API and form engines support schema-3 source tags, but tagged picking, usage presentation, variable editing and reference templates remain separate work.
+Managers can use **Add from library** to copy several variables into an editable draft. The panel includes required parents once, reuses existing tagged questions and explains conflicts before adding. Save draft persists the copies through the existing revision check. Removing a copy is refused if it would switch the form's round.
+
+Question settings show the saved source and whether the copy was edited. A link opens the matching variable when available. Usage counts reflect saved forms and refresh after saving changes to copies. Variable editing, Save to library and reference templates remain separate work.
 
 ## Import a QGIS project for a site
 

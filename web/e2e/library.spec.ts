@@ -18,7 +18,8 @@ import { orgTabs, projectTabs } from "./support/ui";
 
 /**
  * Plans WEB-61 and WEB-62: the Library tab and its addresses (LIBRARY-UI.md section 3), and the variables
- * the project and organization Library pages list (4.2). Local stack only.
+ * the project and organization Library pages list (4.2), with how many saved forms use each and the
+ * `?variable=<id>` address a copied question's source line links to (5.2). Local stack only.
  *
  * The library has no write endpoint yet, so this file writes three synthetic variables straight into the
  * local database for its run, and removes them after: one Organization variable, a Project `Age1` beside
@@ -133,6 +134,21 @@ const entryOf = (page: Page, label: string): Locator =>
 /** The variables shown, by name, in order. */
 const shownLabels = (page: Page) => variables(page).locator("button[aria-expanded]:visible").allInnerTexts();
 
+/**
+ * How many saved forms use a variable: a column named for the scope on wide screens, the same fact on each
+ * card below 640 px, explained once under the list. The synthetic variables are in no form.
+ */
+async function expectUsage(page: Page, heading: "Used in this project" | "Used in this organization", label: string) {
+	const entry = entryOf(page, label);
+	if ((page.viewportSize()?.width ?? 0) >= 640)
+		await expect(variables(page).getByRole("columnheader", { name: heading, exact: true })).toBeVisible();
+	else await expect(entry).toContainText(heading);
+	await expect(entry).toContainText("0 forms");
+	await expect(page.getByRole("main")).toContainText(
+		`${heading} counts the forms whose saved versions hold a copy of the variable, among the forms you can open.`
+	);
+}
+
 test.describe("the owner", () => {
 	test.use({ storageState: authFile("owner") });
 
@@ -171,6 +187,7 @@ test.describe("the owner", () => {
 		await expect(row).toContainText(ORG_TEMP.code);
 		await expect(row).toContainText("Organization");
 		await expect(row).not.toContainText("read-only");
+		await expectUsage(page, "Used in this organization", ORG_TEMP.label);
 		await row.getByRole("button", { name: ORG_TEMP.label }).click();
 		await expect(row.getByRole("button", { name: ORG_TEMP.label })).toHaveAttribute("aria-expanded", "true");
 		const details = page.locator(
@@ -238,6 +255,8 @@ test.describe("a project manager who is not an owner or admin", () => {
 		// Universal rows carry the lock; the others do not.
 		await expect(entryOf(page, UNIVERSAL_AGE1)).toContainText("Universal, read-only");
 		await expect(entryOf(page, ORG_TEMP.label)).not.toContainText("read-only");
+		await expectUsage(page, "Used in this project", PROJECT_AGE.label);
+		await expectUsage(page, "Used in this project", SITE_SURFACE.label);
 
 		// Two variables share the code Age1: two rows, each its own level, opened and closed on its own.
 		const universalAge = entryOf(page, UNIVERSAL_AGE1);
@@ -280,6 +299,32 @@ test.describe("a project manager who is not an owner or admin", () => {
 
 		// Every filter ran in the browser: one library request for the whole visit.
 		await expectReads("listProjectLibraryVariables", before, 1);
+	});
+
+	test("opens the variable a copied question links to by its identity, expanded and focused", async ({ page }) => {
+		const before = readsNow("listProjectLibraryVariables");
+		await page.goto(projectPath(`library?variable=${PROJECT_AGE.id}`));
+		const projectAge = entryOf(page, PROJECT_AGE.label).getByRole("button", {
+			name: PROJECT_AGE.label,
+			exact: true
+		});
+		await expect(projectAge).toHaveAttribute("aria-expanded", "true");
+		await expect(projectAge).toBeFocused();
+		await expect(page.locator(`#${await projectAge.getAttribute("aria-controls")}`)).toContainText(
+			"Synthetic_Project_Age"
+		);
+		// The Universal Age1 shares the code, not the identity: it stays closed.
+		await expect(
+			entryOf(page, UNIVERSAL_AGE1).getByRole("button", { name: UNIVERSAL_AGE1, exact: true })
+		).toHaveAttribute("aria-expanded", "false");
+		await expectAxeClean(page, "a variable opened from its address");
+		await expectReads("listProjectLibraryVariables", before, 1);
+
+		// An identity this library does not list opens nothing, and the list is whole.
+		await page.goto(projectPath(`library?variable=${SOME_ID}`));
+		await expect(chip(page, /^All/)).toHaveAttribute("aria-pressed", "true");
+		expect((await shownLabels(page)).length).toBe(universalCount() + 3);
+		await expect(variables(page).locator('button[aria-expanded="true"]:visible')).toHaveCount(0);
 	});
 
 	test("keeps the level, group, format and search through a reload, and clears them", async ({ page }) => {

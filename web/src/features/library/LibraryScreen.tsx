@@ -12,6 +12,7 @@ import { Select } from "@/components/contour/Select";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/contour/Table";
 import { TextInput } from "@/components/contour/TextInput";
 import { cx } from "@/lib/cx";
+import { plural } from "@/lib/labels";
 
 import {
 	DEFAULT_VIEW,
@@ -40,6 +41,8 @@ export type LibraryScreenProps = {
 	library: Library;
 	/** The address's filters on the first render: "level=project&q=age". */
 	search: string;
+	/** A variable to open and show on the first render, from `?variable=<id>`; null for none. */
+	opened?: string | null;
 };
 
 /**
@@ -47,7 +50,7 @@ export type LibraryScreenProps = {
  * a search, and the table. Everything loaded once; every filter runs here and is written to the address,
  * so a filtered view survives a reload and can be shared. Read-only: a row opens its settings in place.
  */
-export function LibraryScreen({ scope, library, search }: LibraryScreenProps) {
+export function LibraryScreen({ scope, library, search, opened = null }: LibraryScreenProps) {
 	const sites = useMemo(() => sortedSites(library.sites), [library.sites]);
 	const entries = useMemo(() => sortedEntries(library.variables, sites), [library.variables, sites]);
 	const groups = useMemo(() => libraryGroups(entries), [entries]);
@@ -59,22 +62,37 @@ export function LibraryScreen({ scope, library, search }: LibraryScreenProps) {
 	);
 	const [query, setQuery] = useState(view.q);
 	const deferredQuery = useDeferredValue(query);
-	const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+	const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(opened ? [opened] : []));
+	// Only a source link owns an address target. Expanding unrelated rows leaves it intact.
+	const [target, setTarget] = useState(opened);
 	const chipsRef = useRef<HTMLDivElement>(null);
+
+	// A link to one variable opens its row and takes focus to it: the table's row, or below 640 px its card.
+	useEffect(() => {
+		if (!opened) return;
+		const toggles = document.querySelectorAll<HTMLElement>(
+			`[aria-controls="library-row-${opened}"], [aria-controls="library-card-${opened}"]`
+		);
+		const shown = [...toggles].find(toggle => toggle.offsetParent !== null);
+		shown?.focus({ preventScroll: true });
+		shown?.scrollIntoView({ block: "center" });
+	}, [opened]);
 
 	// The address follows the view: at once for a chip or a select, a moment after typing stops for the search.
 	useEffect(() => {
-		const timer = window.setTimeout(() => writeAddress({ ...view, q: query }), SEARCH_DEBOUNCE_MS);
+		const timer = window.setTimeout(() => writeAddress({ ...view, q: query }, target), SEARCH_DEBOUNCE_MS);
 		return () => window.clearTimeout(timer);
-	}, [view, query]);
+	}, [view, query, target]);
 
 	function change(patch: Partial<Omit<LibraryView, "q">>) {
 		const next = { ...view, ...patch };
+		setTarget(null);
 		setView(next);
 		writeAddress({ ...next, q: query });
 	}
 
 	function clearFilters() {
+		setTarget(null);
 		setView(DEFAULT_VIEW);
 		setQuery("");
 		writeAddress(DEFAULT_VIEW);
@@ -82,6 +100,10 @@ export function LibraryScreen({ scope, library, search }: LibraryScreenProps) {
 	}
 
 	function toggle(id: string) {
+		if (id === target) {
+			setTarget(null);
+			writeAddress({ ...view, q: query });
+		}
 		setOpen(previous => {
 			const next = new Set(previous);
 			if (!next.delete(id)) next.add(id);
@@ -131,12 +153,24 @@ export function LibraryScreen({ scope, library, search }: LibraryScreenProps) {
 		);
 	} else {
 		body = (
-			<VariableRows caption={caption} entries={shown} sites={sites} byId={byId} open={open} onToggle={toggle} />
+			<VariableRows
+				caption={caption}
+				usedIn={scope === "project" ? "Used in this project" : "Used in this organization"}
+				entries={shown}
+				sites={sites}
+				byId={byId}
+				open={open}
+				onToggle={toggle}
+			/>
 		);
 	}
 
 	return (
-		<Island flush divided={false} title="Variables">
+		<Island
+			flush
+			divided={false}
+			title="Variables"
+			footnote={`${scope === "project" ? "Used in this project" : "Used in this organization"} counts the forms whose saved versions hold a copy of the variable, among the forms you can open.`}>
 			<div className="flex flex-col gap-4 px-island-pad pb-5">
 				<div
 					ref={chipsRef}
@@ -176,7 +210,10 @@ export function LibraryScreen({ scope, library, search }: LibraryScreenProps) {
 							placeholder="Code, name, data column or answer option"
 							value={query}
 							maxLength={SEARCH_MAX}
-							onChange={event => setQuery(event.target.value)}
+							onChange={event => {
+								setTarget(null);
+								setQuery(event.target.value);
+							}}
 							data-shortcut-search=""
 							aria-keyshortcuts="/"
 							autoComplete="off"
@@ -229,14 +266,16 @@ export function LibraryScreen({ scope, library, search }: LibraryScreenProps) {
 }
 
 /** Replaces the address without a navigation: the list is already here, so nothing is read again. */
-function writeAddress(view: LibraryView) {
-	const next = `${window.location.pathname}${libraryQuery(view)}${window.location.hash}`;
+function writeAddress(view: LibraryView, target: string | null = null) {
+	const next = `${window.location.pathname}${libraryQuery(view, target)}${window.location.hash}`;
 	if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`)
 		window.history.replaceState(null, "", next);
 }
 
 type RowsProps = {
 	caption: string;
+	/** The usage column's heading, naming its scope (LIBRARY-UI.md 4.2). */
+	usedIn: string;
 	entries: readonly LibraryEntry[];
 	sites: readonly LibrarySite[];
 	byId: ReadonlyMap<string, LibraryVariable>;
@@ -245,7 +284,7 @@ type RowsProps = {
 };
 
 /** The table, and below 640 px one card per variable. A variable's settings open under its row. */
-function VariableRows({ caption, entries, sites, byId, open, onToggle }: RowsProps) {
+function VariableRows({ caption, usedIn, entries, sites, byId, open, onToggle }: RowsProps) {
 	return (
 		<>
 			<div className="hidden border-t border-rule sm:block">
@@ -257,10 +296,11 @@ function VariableRows({ caption, entries, sites, byId, open, onToggle }: RowsPro
 							<Th>Group</Th>
 							<Th>Format</Th>
 							<Th>Level</Th>
+							<Th>{usedIn}</Th>
 						</tr>
 					</THead>
 					<TBody>
-						{entries.map(({ variable }) => {
+						{entries.map(({ variable, used_in_forms }) => {
 							const expanded = open.has(variable.id);
 							const details = `library-row-${variable.id}`;
 							return (
@@ -282,9 +322,12 @@ function VariableRows({ caption, entries, sites, byId, open, onToggle }: RowsPro
 										<Td>
 											<LevelText variable={variable} sites={sites} />
 										</Td>
+										<Td mono nowrap>
+											{plural(used_in_forms, "form")}
+										</Td>
 									</Tr>
 									<tr id={details} hidden={!expanded}>
-										<td colSpan={5} className="border-t border-rule bg-ground px-island-pad py-5">
+										<td colSpan={6} className="border-t border-rule bg-ground px-island-pad py-5">
 											{expanded && <VariableDetails variable={variable} byId={byId} />}
 										</td>
 									</tr>
@@ -295,7 +338,7 @@ function VariableRows({ caption, entries, sites, byId, open, onToggle }: RowsPro
 				</Table>
 			</div>
 			<ul aria-label={caption} className="divide-y divide-rule border-t border-rule sm:hidden">
-				{entries.map(({ variable }) => {
+				{entries.map(({ variable, used_in_forms }) => {
 					const expanded = open.has(variable.id);
 					const details = `library-card-${variable.id}`;
 					return (
@@ -319,6 +362,9 @@ function VariableRows({ caption, entries, sites, byId, open, onToggle }: RowsPro
 								<CardFact label="Format">{formatLabel(variable.settings.kind)}</CardFact>
 								<CardFact label="Level">
 									<LevelText variable={variable} sites={sites} />
+								</CardFact>
+								<CardFact label={usedIn} mono>
+									{plural(used_in_forms, "form")}
 								</CardFact>
 							</dl>
 							<div id={details} hidden={!expanded}>
