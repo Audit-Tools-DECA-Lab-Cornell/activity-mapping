@@ -137,6 +137,8 @@ export function LibraryPanelSpecimen({ read }: { read: SpecimenRead }) {
 									state={sourceState(selected.librarySource, load, "specimen", "specimen")}
 									load={load}
 									timeZone="America/New_York"
+									editable
+									seesDrafts
 									onRetry={() => undefined}
 								/>
 							) : (
@@ -173,9 +175,11 @@ export function LibraryPanelSpecimen({ read }: { read: SpecimenRead }) {
 									library: SPECIMEN_LIBRARY,
 									refreshFailure: FAILED.status === "failed" ? FAILED.failure : undefined
 								}
-							]
+							],
+							["The library still being read", SPECIMEN_TAGS.found, { status: "loading" }],
+							["Read by a viewer on a published version", SPECIMEN_TAGS.found, load, "viewer"]
 						] as const
-					).map(([title, tag, state]) => (
+					).map(([title, tag, state, who]) => (
 						<div key={title} className="flex flex-col gap-2">
 							<h3 className="type-mono-label text-ink-2">{title}</h3>
 							<SourceDetails
@@ -183,6 +187,8 @@ export function LibraryPanelSpecimen({ read }: { read: SpecimenRead }) {
 								state={sourceState(tag, state as LibraryLoad, "specimen", "specimen")}
 								load={state as LibraryLoad}
 								timeZone="America/New_York"
+								editable={who !== "viewer"}
+								seesDrafts={who !== "viewer"}
 								onRetry={() => undefined}
 							/>
 						</div>

@@ -12,10 +12,12 @@ import type { Failure } from "@/lib/workspace/types";
 import {
 	type LibraryLoad,
 	retryHelps,
+	SOURCE_CHECKING,
 	sourceLevel,
 	type SourceState,
 	USAGE_CHECKING,
 	USAGE_UNCHECKED,
+	type UsageReach,
 	usageText
 } from "./source";
 
@@ -48,12 +50,15 @@ export function UsageLine({
 	count,
 	load,
 	note,
+	reach = "project",
 	onRetry
 }: {
 	count: number;
 	load: LibraryLoad;
 	/** Said after the count, only while the count is current. */
 	note?: string;
+	/** Whether the count is the project's or only the forms this person can open. */
+	reach?: UsageReach;
 	onRetry: () => void;
 }) {
 	return (
@@ -66,7 +71,7 @@ export function UsageLine({
 					<FailureEnd failure={load.refreshFailure} onRetry={onRetry} />
 				</>
 			) : (
-				[usageText(count), note].filter(Boolean).join(" ")
+				[usageText(count, reach), note].filter(Boolean).join(" ")
 			)}
 		</p>
 	);
@@ -78,13 +83,16 @@ export function UsageLine({
  * "edited in this form" once the copy has changed, and "no longer in the library" when the read no longer
  * lists it. A read that failed is never taken for a deleted variable: the saved words stay, without a link,
  * with why, and a way to try again when that can help. Under it, how many saved forms in this project use
- * the variable, and the copy's own record. Nothing here changes the stored source.
+ * the variable (for a viewer, how many of the forms they can open), and the copy's own record. Nothing here
+ * changes the stored source.
  */
 export function SourceDetails({
 	tag,
 	state,
 	load,
 	timeZone,
+	editable,
+	seesDrafts,
 	onRetry
 }: {
 	tag: LibrarySource;
@@ -92,6 +100,10 @@ export function SourceDetails({
 	load: LibraryLoad;
 	/** The project's timezone, for the copy date. */
 	timeZone: string;
+	/** This page can change the copy: a draft opened by a manager. */
+	editable: boolean;
+	/** The person reads every saved version, drafts included, so the count is the whole project's. */
+	seesDrafts: boolean;
 	onRetry: () => void;
 }) {
 	const id = useId();
@@ -131,6 +143,7 @@ export function SourceDetails({
 					{tag.edited && " · edited in this form"}
 					{state.kind === "gone" && " · no longer in the library"}
 				</p>
+				{state.kind === "checking" && <p className="type-small text-ink-2">{SOURCE_CHECKING}</p>}
 				{state.kind === "unchecked" && (
 					<p className="type-small text-ink-2">
 						{"Couldn't check the library, so this copy is not linked to its variable."}
@@ -141,7 +154,14 @@ export function SourceDetails({
 					<UsageLine
 						count={found.used_in_forms}
 						load={load}
-						note="Saved forms only; edits here count once saved."
+						reach={seesDrafts ? "project" : "open"}
+						note={
+							!seesDrafts
+								? undefined
+								: editable
+									? "Saved forms only; edits here count once saved."
+									: "Saved forms only."
+						}
 						onRetry={retry}
 					/>
 				)}
@@ -193,7 +213,7 @@ function libraryNow(tag: LibrarySource, state: SourceState): string {
 			const { revision } = state.entry.variable;
 			return revision === tag.copiedRevision
 				? `Revision ${revision}, as copied`
-				: `Revision ${revision}. This copy keeps the wording it was copied with.`;
+				: `Revision ${revision}. Changes in the library do not change this copy.`;
 		}
 	}
 }

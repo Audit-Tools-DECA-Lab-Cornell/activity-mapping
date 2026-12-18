@@ -311,6 +311,37 @@ test("a refused tick leaves the box unticked and says why under it", async () =>
 	await view.close();
 });
 
+test("only a refused tick is spoken, and pressing the refused box again says it again", async () => {
+	const said = tree =>
+		text(tree.root.find(node => node.props.className === "sr-only" && node.props.role === "status"));
+	const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 150)));
+	const view = await panel({});
+	// A tick that lands is told by the box and the count line; nothing more is said.
+	await tick(view.tree, RULE);
+	await settle();
+	assert.equal(said(view.tree), "");
+	const [child, play, notes] = PLAY_FORM.questions;
+	await view.rerender({
+		raw: draft([child, play, question("Play_Type_1", "Play", { code: "PlayTyped", label: "Play typed" }), notes])
+	});
+	await tick(view.tree, AGE1);
+	await settle();
+	assert.equal(
+		said(view.tree),
+		"Age1 was not ticked. PlayType1, which Climb1 adds, uses the same data column as PlayTyped in this form. Remove PlayTyped first."
+	);
+	// The second press empties the region first, so a screen reader hears the same sentence again.
+	await tick(view.tree, AGE1);
+	assert.equal(said(view.tree), "");
+	await settle();
+	assert.match(said(view.tree), /^Age1 was not ticked\./);
+	// Unticking says nothing either; the box says it.
+	await tick(view.tree, RULE, false);
+	await settle();
+	assert.equal(said(view.tree), "");
+	await view.close();
+});
+
 test("a refused tick's note follows the draft: once the row can join the ticked ones, it goes", async () => {
 	const view = await panel({});
 	await tick(view.tree, RULE);
@@ -490,13 +521,17 @@ test("the panel waits for the library, and a failed read offers to try again", a
 
 /* ── The source line in Question settings ─────────────────────────────────── */
 
-async function source(tag, load, onRetry = () => {}) {
+/** A manager editing a draft, unless `who` says otherwise. */
+const EDITING = { editable: true, seesDrafts: true };
+
+async function source(tag, load, onRetry = () => {}, who = EDITING) {
 	let tree;
 	const state = sourceState(tag, load, "org", "proj");
 	await act(async () => {
-		tree = create(React.createElement(SourceDetails, { tag, state, load, timeZone: "America/New_York", onRetry }), {
-			createNodeMock
-		});
+		tree = create(
+			React.createElement(SourceDetails, { tag, state, load, timeZone: "America/New_York", onRetry, ...who }),
+			{ createNodeMock }
+		);
 	});
 	return tree;
 }
@@ -543,7 +578,35 @@ test("an edited copy says so, and a newer library revision does not change it", 
 	assert.match(text(tree.toJSON()), /Used in 1 saved form in this project\./);
 	const record = await facts(tree);
 	assert.equal(record["Edited in this form"], "Yes");
-	assert.equal(record["In the library now"], "Revision 3. This copy keeps the wording it was copied with.");
+	// True of an edited copy too: what it says now is this form's, and later library revisions leave it be.
+	assert.equal(record["In the library now"], "Revision 3. Changes in the library do not change this copy.");
+});
+
+test("while the library is still being read, the source line says it is checking", async () => {
+	const tree = await source(sourceTag(AGE1), { status: "loading" });
+	const group = tree.root.find(node => node.props.role === "group");
+	assert.equal(group.props["aria-busy"], true);
+	assert.deepEqual(links(tree), []);
+	const words = text(tree.toJSON());
+	assert.match(words, /From the Universal library · Age1 Checking the library…/);
+	assert.doesNotMatch(words, /no longer in the library|Couldn't check|saved form/);
+	assert.equal((await facts(tree))["In the library now"], "Checking…");
+});
+
+test("the count says whose it is, and invites edits only where the copy can be edited", async () => {
+	const load = { status: "done", library: library([entry(AGE1, 2)]) };
+	// A manager on a published or retired version: the same count, with nothing to edit here.
+	const published = text(
+		(await source(sourceTag(AGE1), load, () => {}, { editable: false, seesDrafts: true })).toJSON()
+	);
+	assert.match(published, /Used in 2 saved forms in this project\. Saved forms only\./);
+	assert.doesNotMatch(published, /edits here/);
+	// A viewer reads published and retired versions only, so the count is of the forms they can open.
+	const viewer = text(
+		(await source(sourceTag(AGE1), load, () => {}, { editable: false, seesDrafts: false })).toJSON()
+	);
+	assert.match(viewer, /Used in 2 forms you can open in this project\./);
+	assert.doesNotMatch(viewer, /saved forms in this project|edits here/);
 });
 
 test("a deleted variable keeps the saved level and code, without a link", async () => {

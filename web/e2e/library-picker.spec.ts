@@ -210,6 +210,23 @@ function savedFormsUsing(variableId: string): number {
 	return Number(count);
 }
 
+/**
+ * How many of this project's forms have a published or retired version holding a copy of the variable: the
+ * forms a viewer can open, so the count the API serves them as `used_in_forms`.
+ */
+function openFormsUsing(variableId: string): number {
+	const project = checkedUuid(manifest().projectId);
+	const variable = checkedUuid(variableId);
+	const [[count = "0"] = []] = sql(
+		`SELECT count(DISTINCT v.form_id) FROM fieldmaps.form_versions v
+		CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(v.definition->'questions') = 'array'
+			THEN v.definition->'questions' ELSE '[]'::jsonb END) q(value)
+		WHERE v.schema_version = 3 AND v.project_id = '${project}' AND v.state IN ('published', 'retired')
+		AND q.value->'librarySource'->>'variableId' = '${variable}'`
+	);
+	return Number(count);
+}
+
 /** The usage sentence the panel's details and the source line show (source.ts `usageText`). */
 function usageSentence(count: number): string {
 	if (count === 0) return "No saved form in this project uses it yet.";
@@ -233,6 +250,11 @@ const opener = (page: Page) => page.getByRole("button", { name: "Add from librar
  * The opener as an element, for its state while the panel is open: the sheet hides the page behind it from
  * the accessibility tree, so a role query would not find it then.
  */
+/**
+ * The selected question's Question ID, read inside the main landmark: just after a load, Next.js can still hold a
+ * hidden, streamed copy of the page outside main, and a page-wide label lookup would match both.
+ */
+const questionIdField = (page: Page) => page.getByRole("main").getByLabel("Question ID", { exact: true });
 const openerElement = (page: Page) => page.locator("main button", { hasText: "Add from library" });
 const questionList = (page: Page) => page.getByRole("list", { name: "Questions in this version" });
 const questionRows = (page: Page) => questionList(page).locator(":scope > li");
@@ -435,7 +457,7 @@ test.describe("a project manager", () => {
 		// The copy is the first question (Child comes before Record), selected and unsaved.
 		await expect(questionRows(page).first()).toContainText(String(settings.label));
 		await expect(page.getByLabel("Question Text", { exact: true })).toHaveValue(String(settings.label));
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Child_AgeRange");
+		await expect(questionIdField(page)).toHaveValue("Child_AgeRange");
 		await expect(page.getByRole("button", { name: "Remove question", exact: true })).toBeVisible();
 
 		// The source line links to the variable through the same read. Its usage counts saved forms only, so
@@ -505,7 +527,7 @@ test.describe("a project manager", () => {
 			.locator("button[data-question-select]")
 			.filter({ hasText: String(settings.label) })
 			.click();
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Child_AgeRange");
+		await expect(questionIdField(page)).toHaveValue("Child_AgeRange");
 		await expect(source).toContainText(sourceLine("Universal", "Age1"));
 		await expect(source).toContainText(usageSentence(usedBefore + 1));
 		await expect(page.getByRole("button", { name: "Remove question", exact: true })).toHaveCount(0);
@@ -709,7 +731,7 @@ test.describe("a project manager", () => {
 			new RegExp(RULE.label),
 			/Notes/
 		]);
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue(PARENT.column);
+		await expect(questionIdField(page)).toHaveValue(PARENT.column);
 		await expect(sourceOf(page)).toContainText(sourceLine("Universal", PARENT.code));
 		await expectReads(READS, before, 1);
 
@@ -778,7 +800,7 @@ test.describe("a project manager", () => {
 			new RegExp(RULE.label),
 			/Notes/
 		]);
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue(String(ageCopy.exportColumn));
+		await expect(questionIdField(page)).toHaveValue(String(ageCopy.exportColumn));
 		await expect(sourceOf(page)).toContainText(sourceLine("Universal", "Age1"));
 
 		await saveDraft(page);
@@ -811,7 +833,7 @@ test.describe("a project manager", () => {
 		await boxOf(panelOf(page), playType).check();
 		await addButton(panelOf(page), "Add 1 question").click();
 		await expect(panelOf(page)).toHaveCount(0);
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue(PARENT.column);
+		await expect(questionIdField(page)).toHaveValue(PARENT.column);
 
 		// Take the Physical answer out of this form's copy.
 		const first = page.getByRole("textbox", { name: "Options: option 1", exact: true });
@@ -857,9 +879,9 @@ test.describe("a project manager", () => {
 		await expect(panelOf(page)).toHaveCount(0);
 
 		await page.getByRole("button", { name: "Edit ID", exact: true }).click();
-		await page.getByLabel("Question ID", { exact: true }).fill(RENAMED);
+		await questionIdField(page).fill(RENAMED);
 		await page.getByRole("button", { name: "Apply ID", exact: true }).click();
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue(RENAMED);
+		await expect(questionIdField(page)).toHaveValue(RENAMED);
 		await expect(sourceOf(page)).toContainText(sourceLine("Universal", PARENT.code, "edited in this form"));
 
 		await opener(page).click();
@@ -901,7 +923,7 @@ test.describe("a project manager", () => {
 		await preview.getByRole("textbox", { name: "Notes" }).fill("Still reviewing this answer");
 		await preview.getByRole("button", { name: "Review", exact: true }).click();
 		await expect(preview).toContainText("Review · before saving");
-		const id = page.getByLabel("Question ID", { exact: true });
+		const id = questionIdField(page);
 		await page.getByRole("button", { name: "Edit ID", exact: true }).click();
 		await id.fill("Pending_notes");
 		await opener(page).click();
@@ -1037,7 +1059,7 @@ test.describe("a project manager", () => {
 		await expect(questionRows(page)).toHaveCount(1);
 	});
 
-	test("the panel sits beside the questions from 1024 px and is a full-height sheet on a phone, axe-clean in Day and Dusk", async ({
+	test("the panel sits beside the questions from 1024 px and is a full-height sheet below that, axe-clean in Day and Dusk", async ({
 		page,
 		isMobile
 	}) => {
@@ -1045,7 +1067,10 @@ test.describe("a project manager", () => {
 		// No entrance animation, so axe reads settled colours.
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		const version = await newDraft("Library layout acceptance");
-		const sizes = isMobile ? [page.viewportSize()!] : [page.viewportSize()!, { width: 1024, height: 768 }];
+		// 1023 px is the widest window that gets the sheet: a breakpoint moved down would put the panel inline there.
+		const sizes = isMobile
+			? [page.viewportSize()!]
+			: [page.viewportSize()!, { width: 1024, height: 768 }, { width: 1023, height: 768 }];
 		await page.goto(editorPath(version));
 		// Each test has its own browser context, so the stored theme ends with this test.
 		for (const size of sizes) {
@@ -1072,8 +1097,17 @@ test.describe("a project manager", () => {
 					);
 				} else {
 					const frame = (await library.boundingBox())!;
-					expect(Math.round(frame.width), "the sheet is the full width").toBe(size.width);
-					expect(Math.round(frame.height), "the sheet is the full height").toBe(size.height);
+					expect(Math.round(frame.height), `the sheet is the full height at ${where}`).toBe(size.height);
+					// From 768 px the sheet keeps a readable width at the side; below that it is the whole screen.
+					if (size.width < 768)
+						expect(Math.round(frame.width), "the sheet is the full width").toBe(size.width);
+					// The editor stays behind the sheet, hidden from the page while it is open, not replaced by it.
+					await expect(
+						page.getByRole("region", { name: "Library", exact: true, includeHidden: true })
+					).toHaveCount(0);
+					await expect(
+						page.getByRole("region", { name: "Question settings", includeHidden: true })
+					).toHaveCount(1);
 				}
 				await boxOf(library, RULE.id).check();
 				await expect(library.getByRole("list", { name: "Also added" })).toContainText(
@@ -1112,7 +1146,7 @@ test.describe("a project manager", () => {
 		// Deleted from the library: the saved words stay, without a link or a usage count.
 		removeVariables([GONE.id]);
 		await page.reload();
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue(GONE.column);
+		await expect(questionIdField(page)).toHaveValue(GONE.column);
 		await expect(source).toContainText(sourceLine("Project", GONE.code, "no longer in the library"));
 		await expect(source.getByRole("link")).toHaveCount(0);
 		await expect(source).not.toContainText("Used in");
@@ -1212,7 +1246,7 @@ test.describe("a project manager", () => {
 		// The typed wording survived the failure, and the copy landed in its own section.
 		const list = questionList(page);
 		await expect(list).toContainText("Notes typed before the library failed");
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Topography");
+		await expect(questionIdField(page)).toHaveValue("Topography");
 
 		// A Climate copy can join a form about play events. The play question then cannot leave first: the form
 		// would ask only about a zone, which map packages use for the Inventory round. The other order is fine.
@@ -1222,12 +1256,12 @@ test.describe("a project manager", () => {
 		await boxOf(library, SHADE.id).check();
 		await addButton(library, "Add 1 question").click();
 		await expect(library).toHaveCount(0);
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue(SHADE.column);
+		await expect(questionIdField(page)).toHaveValue(SHADE.column);
 		const choose = (label: string) =>
 			list.locator("button[data-question-select]").filter({ hasText: label }).click();
 		const remove = page.getByRole("button", { name: "Remove question", exact: true });
 		await choose("Topography");
-		await expect(page.getByLabel("Question ID", { exact: true })).toHaveValue("Topography");
+		await expect(questionIdField(page)).toHaveValue("Topography");
 		await expect(page.getByRole("main").getByText(`Cannot be removed now. ${ROUND_REASON}`)).toBeVisible();
 		await expect(remove).toHaveCount(0);
 		await expectAxeClean(page, "a copy that cannot be removed yet");
@@ -1268,5 +1302,66 @@ test.describe("a project viewer", () => {
 		await actions.settled();
 		expect(actions.sent(), "Server Actions on a version without copies").toBe(0);
 		await expectReads(READS, before, 0);
+	});
+
+	test("sees a published copy linked to its variable, counted among the forms they can open, after one library read", async ({
+		page,
+		browser
+	}) => {
+		test.setTimeout(240_000);
+		const age1 = universalIdOf("Age1");
+		// A manager adds Age1 from the library and saves; the version is then published as reviewed.
+		const version = await newDraft("Library viewer source acceptance");
+		const manager = await browser.newContext({ storageState: authFile("manager") });
+		try {
+			const editor = await manager.newPage();
+			await editor.goto(editorPath(version));
+			await opener(editor).click();
+			await boxOf(panelOf(editor), age1).check();
+			await addButton(panelOf(editor), "Add 1 question").click();
+			await expect(panelOf(editor)).toHaveCount(0);
+			await saveDraft(editor);
+		} finally {
+			await manager.close();
+		}
+		const draft = await stored(version);
+		expect(draft.definition.questions[0]?.librarySource?.variableId).toBe(age1);
+		await api("manager", "POST", `${versions()}/${version}/publish`, undefined, draft.etag);
+		await expect.poll(async () => (await stored(version)).state).toBe("published");
+		try {
+			const actions = watchActions(page);
+			const before = readsNow(READS);
+			await page.goto(editorPath(version));
+			await expect(
+				page
+					.getByRole("main")
+					.getByText("A published version cannot change. Only project managers can start a new draft.")
+			).toBeVisible();
+			await expect(opener(page)).toHaveCount(0);
+			// The copy is the selected question: its source links to Age1 by identity, and the count is the
+			// viewer's, since drafts are not theirs to open.
+			const source = sourceOf(page);
+			await expect(source).toContainText(sourceLine("Universal", "Age1"));
+			await expect(source.getByRole("link", { name: /^Age1\b/ })).toHaveAttribute(
+				"href",
+				projectPath(`library?variable=${age1}`)
+			);
+			const open = openFormsUsing(age1);
+			expect(open, "this form's published version is among them").toBeGreaterThanOrEqual(1);
+			await expect(source).toContainText(
+				open === 1
+					? "Used in 1 form you can open in this project."
+					: `Used in ${open} forms you can open in this project.`
+			);
+			await expect(source).not.toContainText(/saved forms? in this project|edits here count/);
+			await expectAxeClean(page, "a viewer's source line");
+			await interactive(page);
+			await actions.settled();
+			expect(actions.sent(), "Server Actions for the source line").toBe(1);
+			await expectReads(READS, before, 1);
+		} finally {
+			// Leave the project's published forms as they were for the specs after this one.
+			await api("manager", "POST", `${versions()}/${version}/retire`);
+		}
 	});
 });

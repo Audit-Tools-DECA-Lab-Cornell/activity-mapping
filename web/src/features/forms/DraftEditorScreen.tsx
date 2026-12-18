@@ -589,6 +589,8 @@ export function DraftEditorScreen({
 										state={sourceState(selected.librarySource, library.load, org, project)}
 										load={library.load}
 										timeZone={collector.timeZone ?? "UTC"}
+										editable={editable}
+										seesDrafts={canManage}
 										onRetry={library.refresh}
 									/>
 								) : undefined

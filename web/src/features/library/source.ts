@@ -64,10 +64,26 @@ export function sourceLevel(tag: LibrarySource, state: SourceState, sites: reado
 }
 
 /** The tracked usage in this project, from the read: saved forms only, never this page's unsaved edits. */
-export function usageText(count: number): string {
+export function usageText(count: number, reach: UsageReach = "project"): string {
+	if (reach === "open") {
+		if (count === 0) return "No form you can open in this project uses it yet.";
+		return count === 1
+			? "Used in 1 form you can open in this project."
+			: `Used in ${count} forms you can open in this project.`;
+	}
 	if (count === 0) return "No saved form in this project uses it yet.";
 	return count === 1 ? "Used in 1 saved form in this project." : `Used in ${count} saved forms in this project.`;
 }
+
+/**
+ * Whose count it is. The library counts the forms the person can read: a manager reads every saved draft and
+ * version, so the count is the project's; a viewer reads only published and retired versions, so it is
+ * theirs, as the Library page's footnote says ("among the forms you can open").
+ */
+export type UsageReach = "project" | "open";
+
+/** What the source line says while the project's library is still being read for the first time. */
+export const SOURCE_CHECKING = "Checking the library…";
 
 /** In place of the usage while the library is read again after a save: the count shown may be out of date. */
 export const USAGE_CHECKING = "Checking how many saved forms use it…";
