@@ -1,4 +1,4 @@
-"""Scoped library reads; all queries run under the caller's existing RLS."""
+"""Scoped library operations; all queries run under the caller's existing RLS."""
 
 from pathlib import Path
 from typing import Final
@@ -50,4 +50,16 @@ SELECT jsonb_build_object('forms',COALESCE((SELECT jsonb_agg(row ORDER BY row->>
    OR v.settings->'dynamicFrom'->>'question'=CAST(CAST(:id AS uuid) AS text))),'[]'::jsonb),
  'can_edit',false,'templates','[]'::jsonb)::text
 """
+)
+
+DELETE_VARIABLE: Final = text(
+    "SELECT fieldmaps_private.delete_library_variable(:org,:project,:id,:expected_id,:revision)"
+)
+
+CREATE_VARIABLES: Final = text(
+    "SELECT fieldmaps_private.create_library_variables(:org,:project,CAST(:items AS jsonb))"
+)
+REPLACE_VARIABLE: Final = text(
+    "SELECT fieldmaps_private.replace_library_variable("
+    ":org,:project,:id,:expected_id,:revision,CAST(:body AS jsonb))"
 )

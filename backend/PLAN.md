@@ -470,11 +470,12 @@ Verify: shared form cases, `pnpm forms:parity`, focused API form lifecycle tests
 Verified: tagged drafts save, copy, publish and read through the existing ETag routes. Scoped usage counts only schema 3 copies, and exact observation replay and exports passed against a tagged published form. The disposable integration selection passed 187 tests, with focused readiness and scope checks also passing. Both OpenAPI generation runs matched.
 
 ### BE-29 — Variable create, replace and delete with typed refusals
-Status: todo · Post-pilot · Size L · Depends: BE-27, DB-23 · Blocks: BE-30, WEB-63, WEB-66
+Status: done (local verification 2026-12-17) · Post-pilot · Size L · Depends: BE-27, DB-23 · Blocks: BE-30, WEB-63, WEB-66
 Read first: `LIBRARY.md` mutation pipeline/refusal matrix; `../docs/plan/library/contract.md` endpoint bodies and errors; DB-23; existing error helpers and strong preconditions.
 Do: wire one/two-row create, whole-object replace and delete; bounded canonical settings validation, library ETags, locked proposed-state validation, SQLSTATE/constraint mapping and sanitized named blockers. Update both typed client error helpers/OpenAPI. Library creation never writes a form; the browser persists the returned source tag separately through BE-28.
 Done when: required role/scope, stale-save and reverse-reference rules hold, parent/child create rolls back together, lost POST responses lead to scoped read/inspection rather than blind retries or identity reuse, and error details never reveal another tenant. No field patches, generic bulk import or automatic conflict merge.
 Verify: focused API CRUD/atomicity/refusal/role/race tests on a disposable/local stack, `pnpm backend:check`, `pnpm contracts:generate`, both error-helper checks and `pnpm plan:check`.
+Verified 2026-12-17. Both organization and project APIs support creating one or two variables atomically, revision-checked replacement and guarded deletion. Returned client keys map to the new entities in request order. The explicit draft-save test checks unchanged form data before saving, usage after saving, and retained copies after editing and deleting the source. OpenAPI and client regeneration was repeatable. The two client typechecks and error tests passed. See the [write review](../docs/plan/library/write-review.md). No hosted changes.
 
 ### BE-30 — Scoped reference templates and atomic form creation
 Status: todo · Post-pilot · Size L · Depends: BE-29, BE-28, DB-24 · Blocks: WEB-68, WEB-69, WEB-70

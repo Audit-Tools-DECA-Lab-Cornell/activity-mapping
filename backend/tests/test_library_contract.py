@@ -51,7 +51,7 @@ def test_response_omits_only_what_the_api_description_calls_optional() -> None:
     """Responses leave unset settings out, so the generated client types must not promise them."""
     always = {"label", "exportColumn", "kind", "source"}
     api = ApiDescription.model_validate_json((ROOT / "contracts/openapi.json").read_text())
-    described = ObjectSchema.model_validate(api.components.schemas["LibrarySettings"])
+    described = ObjectSchema.model_validate(api.components.schemas["LibrarySettings-Output"])
     assert set(described.required) == always
     fields = LibrarySettings.model_fields
     assert set(described.properties) == {field.alias or name for name, field in fields.items()}

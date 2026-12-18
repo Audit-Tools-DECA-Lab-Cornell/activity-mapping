@@ -24,6 +24,10 @@ class BodyFrame(BaseModel):
 
 def body_limit(method: str, path: str) -> int:
     path = path.rstrip("/")
+    if method in {"POST", "PUT", "DELETE"} and re.fullmatch(
+        r"/v1/(projects|orgs)/[^/]+/library/variables(/[^/]+)?", path
+    ):
+        return 128 * KIB
     if method == "PUT" and re.fullmatch(r"/v1/projects/[^/]+/sites/[^/]+/zone-drafts/[^/]+", path):
         return 4 * MIB
     if method == "POST" and re.fullmatch(r"/v1/projects/[^/]+/packages(/import)?", path):
@@ -83,7 +87,9 @@ class BodySizeMiddleware:
             if len(buffer) + len(message.body) > limit:
                 envelope = ErrorEnvelope(
                     error=ErrorDetail(
-                        code="payload_too_large" if new_zone_request else "validation_failed",
+                        code="payload_too_large"
+                        if new_zone_request or limit == 128 * KIB
+                        else "validation_failed",
                         message="Request body exceeds the size limit",
                         details={
                             "fields": [

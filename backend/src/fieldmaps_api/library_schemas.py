@@ -1,10 +1,10 @@
-"""Library wire types. These do not add write routes."""
+"""Library wire types."""
 
 from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, computed_field, model_validator
+from pydantic import Field, JsonValue, computed_field, field_validator, model_validator
 
 from fieldmaps_api.domain.form_definition import (
     MAX_SAFE_INTEGER,
@@ -177,6 +177,19 @@ class VariableReplace(Input):
     section: Section
     settings: LibrarySettings
 
+    @field_validator("settings", mode="before")
+    @classmethod
+    def strict_settings(cls, value: JsonValue | LibrarySettings) -> LibrarySettings:
+        if isinstance(value, LibrarySettings):
+            return value
+        parsed = LibrarySettings.model_validate(value, strict=True)
+        # Canonical nested models ignore unknown keys on historical form reads.
+        # A library write must never silently discard them.
+        if parsed.model_dump(mode="json", by_alias=True, exclude_unset=True) != value:
+            message = "Unsupported library settings"
+            raise ValueError(message)
+        return parsed
+
 
 class VariableCreate(VariableReplace):
     client_key: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")]
@@ -226,3 +239,19 @@ class LibraryBlockers(Input):
     issues: list[LibraryIssue] = Field(default_factory=list)
     variables: list[VariableLink] = Field(default_factory=list)
     templates: list[TemplateLink] = Field(default_factory=list)
+
+
+class CreatedVariable(Input):
+    client_key: str
+    variable: Variable
+
+
+class VariablesCreated(Input):
+    variables: list[CreatedVariable]
+
+
+class LibraryCodeConflict(Input):
+    code: Code
+    level: Literal["organization", "project", "site"]
+    site_id: UUID | None = None
+    existing_variable_id: UUID
