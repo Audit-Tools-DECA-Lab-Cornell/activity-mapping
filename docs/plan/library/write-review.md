@@ -17,3 +17,7 @@ A form copy is an independent snapshot. Only incoming variable references block 
 The disposable API suite uses two connections and verifies a blocked advisory lock before committing the first writer. The waiting child create received 422 after a parent delete. In the opposite order DELETE received 409 with the new child. Removing an option first rejected the waiting comparison with 422 option_missing. Tightening a text bound rejected the waiting comparison with 422 reference_type. Simultaneous saves at one revision yielded one revision advance and one 412. Two edits forming a cycle left only the first link. Downgrading a manager before a waiting stale DELETE returned 403 and preserved the row.
 
 The atomic pair test submits the child first, checks resolved UUIDs and input order, and checks both rollback on a later code collision and the 409 refusal when a saved child still needs the removed option. This last refusal was checked sequentially. The temporary database and role fixtures are isolated from the shared development and hosted databases.
+
+## Dependency column follow-up, 2026-12-19
+
+Creation with a shared column and replacement that introduced the same column anywhere in a dependent chain both failed their new regression tests before the follow-up migration. With the migration, all 166 focused library and schema-3 tests passed. Required ancestors are counted by UUID, including those reached through multiple paths. Alternatives may share a column until one variable requires them together.

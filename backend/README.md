@@ -398,7 +398,8 @@ workbook rows remain excluded. Activate schema 3 only through the coordinated
 
 Both scopes support atomic variable creation, replacement and deletion. The migration
 order for a local test database is `20261216090000_library_guarded_delete.sql` followed
-by `20261217090000_library_variable_writes.sql`. Project managers write Project and
+by `20261217090000_library_variable_writes.sql` and
+`20261219090000_library_dependency_columns.sql`. Project managers write Project and
 Site entries. Organization owners and admins can also write Organization entries.
 Universal variables are read-only.
 
