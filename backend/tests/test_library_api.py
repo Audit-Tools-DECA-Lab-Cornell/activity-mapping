@@ -999,3 +999,103 @@ def test_form_copy_is_tagged_only_by_explicit_save(api_client: TestClient, scope
     assert FormVersionDetail.model_validate_json(api_client.get(url).content).definition[
         "questions"
     ] == [q]
+
+
+def test_required_columns_on_create(api_client: TestClient, scope: Scope) -> None:
+    parent = create_item("parent")
+    child = create_item(
+        "child", exportColumn="parent", dependsOn={"kind": "answered", "question": "new:parent"}
+    )
+    response = api_client.post(scope.url, json={"items": [child, parent]})
+    assert response.status_code == 422, response.text
+    assert "duplicate_column" in response.text
+    # Both rows rolled back. Alternatives that are never required together remain valid.
+    alternative = create_item("child", exportColumn="parent")
+    assert api_client.post(scope.url, json={"items": [parent, alternative]}).status_code == 201
+
+
+def test_required_columns_on_edit(api_client: TestClient, scope: Scope) -> None:
+    parent = create_item("parent")
+    child = create_item("child", dependsOn={"kind": "answered", "question": "new:parent"})
+    assert api_client.post(scope.url, json={"items": [child, parent]}).status_code == 201
+    variables = {e.variable.code: e.variable for e in read_library(api_client, scope.url).variables}
+    root, middle = variables["parent"], variables["child"]
+    same_parent: dict[str, JsonValue] = {"kind": "answered", "question": str(middle.id)}
+    leaf = create_item("leaf", dependsOn=same_parent)
+    peer = create_item("peer", exportColumn="leaf", dependsOn=same_parent)
+    assert api_client.post(scope.url, json={"items": [leaf, peer]}).status_code == 201
+
+    path = f"{scope.url}/{root.id}"
+    for column, expected in [("child", ["child", "leaf", "peer"]), ("leaf", ["leaf", "peer"])]:
+        refused = api_client.put(
+            path, json=replacement(exportColumn=column), headers={"If-Match": root.etag}
+        )
+        assert refused.status_code == 409, refused.text
+        error = ErrorEnvelope.model_validate_json(refused.content).error
+        assert error.code == "library_dependency_conflict"
+        blockers = LibraryBlockers.model_validate(error.details)
+        assert [v.code for v in blockers.variables] == expected
+        assert {issue.kind for issue in blockers.issues} == {"duplicate_column"}
+        assert {issue.data_column for issue in blockers.issues} == {column}
+        assert api_client.get(path).headers["etag"] == root.etag
+
+    # A shared ancestor reached twice in a diamond still contributes one question.
+    diamond = create_item(
+        "diamond",
+        dependsOn={
+            "kind": "all",
+            "of": [same_parent, {"kind": "answered", "question": str(root.id)}],
+        },
+    )
+    assert api_client.post(scope.url, json={"items": [diamond]}).status_code == 201
+
+
+def test_required_columns_across_display_and_dynamic_parents(
+    api_client: TestClient, scope: Scope
+) -> None:
+    """A child requiring two alternatives with the same column cannot be copied."""
+    display_parent = create_item("display", exportColumn="shared")
+    dynamic_parent = create_item(
+        "dynamic", exportColumn="shared", kind="one", options=[{"code": "x", "label": "X"}]
+    )
+    assert (
+        api_client.post(scope.url, json={"items": [display_parent, dynamic_parent]}).status_code
+        == 201
+    )
+    rows = {e.variable.code: e.variable for e in read_library(api_client, scope.url).variables}
+    child = create_item(
+        "child",
+        kind="one",
+        dependsOn={"kind": "answered", "question": str(rows["display"].id)},
+        dynamicFrom={
+            "question": str(rows["dynamic"].id),
+            "sets": {
+                "x": {
+                    "code": "Choice",
+                    "label": "Choice",
+                    "exportColumn": "child",
+                    "options": [{"code": "y", "label": "Y"}],
+                }
+            },
+        },
+    )
+    response = api_client.post(scope.url, json={"items": [child]})
+    assert response.status_code == 422, response.text
+    error = ErrorEnvelope.model_validate_json(response.content).error
+    assert error.code == "library_invalid"
+    issues = LibraryBlockers.model_validate(error.details).issues
+    assert [(issue.kind, issue.data_column) for issue in issues] == [("duplicate_column", "shared")]
+
+    # Separate alternatives remain usable; editing one to depend on the other is refused.
+    row = rows["display"]
+    response = api_client.put(
+        f"{scope.url}/{row.id}",
+        headers={"If-Match": row.etag},
+        json=replacement(
+            exportColumn="shared",
+            dependsOn={"kind": "answered", "question": str(rows["dynamic"].id)},
+        ),
+    )
+    assert response.status_code == 422, response.text
+    assert "duplicate_column" in response.text
+    assert api_client.get(f"{scope.url}/{row.id}").headers["etag"] == row.etag
