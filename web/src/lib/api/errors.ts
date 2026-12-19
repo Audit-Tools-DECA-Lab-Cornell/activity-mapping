@@ -28,6 +28,10 @@ export const errorCopy = {
 	publication_conflict:
 		"The current map package changed. Your draft is preserved. Reload the site before publishing.",
 	idempotency_conflict: "This request differs from an earlier change. Reload the page to check what was saved.",
+	library_invalid: "Check the variable settings and references.",
+	library_code_conflict: "This library already has a variable with that code.",
+	library_dependency_conflict: "This change would break another library entry.",
+	library_in_use: "Other library entries still use this variable. Remove those references first.",
 	revision_conflict: "Someone else changed this draft. Reload it before saving again.",
 	precondition_required: "Nothing was saved. Reload the site to get the current map package and draft.",
 	payload_too_large: "Nothing was saved. The file is too large. Reduce its size and try again.",
@@ -119,7 +123,62 @@ export type ConflictDetails = {
 	readonly currentPackageVersion?: number | null;
 };
 
+const libraryIssueSchema = z.object({
+	kind: z.enum([
+		"invalid_settings",
+		"reference_unavailable",
+		"reference_scope",
+		"reference_cycle",
+		"reference_type",
+		"option_missing",
+		"parent_missing",
+		"parent_order",
+		"duplicate_variable",
+		"duplicate_column",
+		"immutable_field"
+	]),
+	path: z.array(z.union([z.string(), z.number().int().nonnegative()])),
+	variable_ids: z.array(z.string().uuid()).optional(),
+	template_id: z.string().uuid().optional(),
+	option_code: z.string().optional(),
+	data_column: z.string().optional()
+});
+const libraryCodeConflictSchema = z.object({
+	code: z.string(),
+	level: z.enum(["organization", "project", "site"]),
+	site_id: z.string().uuid().optional(),
+	existing_variable_id: z.string().uuid()
+});
+export type LibraryIssue = z.infer<typeof libraryIssueSchema>;
+export type LibraryCodeConflict = z.infer<typeof libraryCodeConflictSchema>;
+
+const libraryBlockersSchema = z.object({
+	variables: z.array(
+		z.object({
+			id: z.string().uuid(),
+			code: z.string(),
+			label: z.string(),
+			level: z.enum(["universal", "organization", "project", "site"]),
+			organization_id: z.string().uuid().nullable(),
+			project_id: z.string().uuid().nullable(),
+			site_id: z.string().uuid().nullable()
+		})
+	),
+	templates: z.array(
+		z.object({
+			id: z.string().uuid(),
+			name: z.string(),
+			level: z.enum(["universal", "organization"]),
+			organization_id: z.string().uuid().nullable()
+		})
+	)
+});
+export type LibraryBlockers = z.infer<typeof libraryBlockersSchema>;
+
 export type ApiErrorOptions = {
+	readonly libraryIssues?: readonly LibraryIssue[];
+	readonly libraryCodeConflict?: LibraryCodeConflict | null;
+	readonly libraryBlockers?: LibraryBlockers | null;
 	readonly status?: number;
 	readonly retryAfter?: number;
 	readonly fields?: Readonly<Record<string, string>>;
@@ -206,6 +265,9 @@ export class ApiError extends Error {
 	readonly issues: readonly ZoneIssue[];
 	/** What a conflict says about the current state, when it says anything. */
 	readonly conflict: ConflictDetails | null;
+	readonly libraryIssues: readonly LibraryIssue[];
+	readonly libraryCodeConflict: LibraryCodeConflict | null;
+	readonly libraryBlockers: LibraryBlockers | null;
 	/** The online background maps an `online_basemap_unconfirmed` refusal names. Empty otherwise. */
 	readonly onlineMaps: readonly OnlineMap[];
 	/** Activity Maps's `X-Request-Id` for the answer, when it sent one. */
@@ -220,6 +282,9 @@ export class ApiError extends Error {
 		this.fields = options.fields ?? {};
 		this.detail = code === "validation_failed" ? options.detail : undefined;
 		this.issues = options.issues ?? [];
+		this.libraryIssues = options.libraryIssues ?? [];
+		this.libraryCodeConflict = options.libraryCodeConflict ?? null;
+		this.libraryBlockers = options.libraryBlockers ?? null;
 		this.conflict = options.conflict ?? null;
 		this.onlineMaps = options.onlineMaps ?? [];
 		this.requestId = options.requestId;
@@ -236,6 +301,22 @@ export function parseApiError(status: number, body: unknown, headers?: HeaderSou
 	const parsed = envelopeSchema.safeParse(body);
 	const retryAfter = status === 429 ? retryAfterSeconds(headers?.get("Retry-After")) : undefined;
 	const options: ApiErrorOptions = {
+		libraryIssues:
+			parsed.success &&
+			((status === 422 && parsed.data.error.code === "library_invalid") ||
+				(status === 409 && parsed.data.error.code === "library_dependency_conflict"))
+				? (z.array(libraryIssueSchema).safeParse(parsed.data.error.details?.issues).data ?? [])
+				: [],
+		libraryCodeConflict:
+			parsed.success && status === 409 && parsed.data.error.code === "library_code_conflict"
+				? (libraryCodeConflictSchema.safeParse(parsed.data.error.details).data ?? null)
+				: null,
+		libraryBlockers:
+			parsed.success &&
+			status === 409 &&
+			(parsed.data.error.code === "library_in_use" || parsed.data.error.code === "library_dependency_conflict")
+				? (libraryBlockersSchema.safeParse(parsed.data.error.details).data ?? null)
+				: null,
 		status,
 		retryAfter,
 		fields: parsed.success ? fieldProblems(parsed.data.error.details) : {},
@@ -278,6 +359,10 @@ export function parseApiError(status: number, body: unknown, headers?: HeaderSou
 		case "conflict":
 		case "publication_conflict":
 		case "idempotency_conflict":
+		case "library_invalid":
+		case "library_code_conflict":
+		case "library_dependency_conflict":
+		case "library_in_use":
 		case "revision_conflict":
 		case "precondition_required":
 		case "payload_too_large":

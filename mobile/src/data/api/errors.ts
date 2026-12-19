@@ -20,6 +20,10 @@ export const errorCopy = {
     "The current map package changed. Refresh the project. Your local record is preserved.",
   idempotency_conflict:
     "This request differs from an earlier change. Your local record is preserved.",
+  library_invalid: "Check the variable settings and references.",
+  library_code_conflict: "This library already has a variable with that code.",
+  library_dependency_conflict: "This change would break another library entry.",
+  library_in_use: "Other library entries still use this variable. Remove those references first.",
   revision_conflict: "This draft changed. Refresh the project. Your local record is preserved.",
   precondition_required:
     "Refresh the project before trying this action again. Your local record is preserved.",
@@ -111,6 +115,10 @@ export function parseApiError(status: number, body: unknown): ApiError {
     case "conflict":
     case "publication_conflict":
     case "idempotency_conflict":
+    case "library_invalid":
+    case "library_code_conflict":
+    case "library_dependency_conflict":
+    case "library_in_use":
     case "revision_conflict":
     case "precondition_required":
     case "payload_too_large":

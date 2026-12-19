@@ -1,20 +1,25 @@
-"""Read slice against real restricted-role transactions; tags are SQL fixtures only."""
+"""Library operations against real restricted-role transactions; including atomic authoring."""
 
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import JsonValue, TypeAdapter
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.sql.elements import TextClause
 
-from fieldmaps_api.errors import StorageUnavailableError
-from fieldmaps_api.library_schemas import Library, VariableUsage
-from tests.local_database import admin_sql
+from fieldmaps_api.errors import ErrorEnvelope, StorageUnavailableError
+from fieldmaps_api.form_schemas import FormVersionDetail
+from fieldmaps_api.library_schemas import Library, LibraryBlockers, VariablesCreated, VariableUsage
+from fieldmaps_api.queries import library as library_sql
+from tests.local_database import admin_sql, connection_url
 from tests.signing import Signer
 from tests.tenant_fixtures import Tenant, cleanup_tenant, create_tenant, sign_in
 
@@ -279,6 +284,13 @@ def test_scope_denial_revocation_and_read_failures(
             f"id={foreign}",
             f"org={other.org}",
         )
+        child = create_item("foreign", dependsOn={"kind": "answered", "question": str(foreign)})
+        refused = api_client.post(scope.url, json={"items": [child]})
+        assert refused.status_code == 422
+        assert "reference_unavailable" in refused.text
+        assert "Secret" not in refused.text
+        assert str(foreign) not in refused.text
+        assert api_client.put(f"{scope.url}/{foreign}", json=replacement()).status_code == 404
         for suffix in ["", "/usage"]:
             response = api_client.get(f"{scope.url}/{foreign}{suffix}")
             assert response.status_code == 404
@@ -291,7 +303,7 @@ def test_scope_denial_revocation_and_read_failures(
         )
         cleanup_tenant(other)
     assert api_client.get(scope.url + "?q=age").status_code == 422
-    assert api_client.post(scope.url, json={}).status_code == 405
+    assert api_client.post(scope.url, json={}).status_code == 422
 
     async def failed(*_args: object, **_kwargs: object) -> Library:
         raise StorageUnavailableError
@@ -417,3 +429,673 @@ def test_owner_scope_and_deleted_caller(
     response = api_client.get(scope.url)
     assert response.status_code == 403
     assert "account_deleted" in response.text
+
+
+def test_guarded_delete(api_client: TestClient, scope: Scope, signer: Signer) -> None:
+    path = f"{scope.url}/{scope.project_var}"
+    tag = api_client.get(path).headers["etag"]
+    headers = {"If-Match": tag}
+    for invalid in ["*", f"W/{tag}", f"{tag},{tag}", "bad"]:
+        assert api_client.delete(path, headers={"If-Match": invalid}).status_code == 428
+    assert api_client.delete(path).status_code == 428
+    for stale in [
+        tag.replace(':1"', ':2"'),
+        tag.replace(str(scope.project_var), str(scope.site_var)),
+    ]:
+        assert api_client.delete(path, headers={"If-Match": stale}).status_code == 412
+    assert api_client.request("DELETE", path, headers=headers, json={}).status_code == 422
+    assert api_client.delete(f"{scope.url}/{scope.org_var}", headers=headers).status_code == 403
+    universal = next(
+        e.variable
+        for e in read_library(api_client, scope.url).variables
+        if e.variable.level == "universal"
+    )
+    assert api_client.delete(f"{scope.url}/{universal.id}", headers=headers).status_code == 403
+    sign_in(api_client, signer, scope.tenant.users["viewer"])
+    assert api_client.delete(path, headers=headers).status_code == 403
+    sign_in(api_client, signer, scope.tenant.users["manager"])
+    deleted = api_client.delete(path, headers=headers)
+    assert deleted.status_code == 204, deleted.text
+    assert deleted.content == b""
+    assert api_client.get(path).status_code == 404
+    assert api_client.delete(path, headers=headers).status_code == 404
+
+
+def test_delete_dependency_blockers(api_client: TestClient, scope: Scope, signer: Signer) -> None:
+    sign_in(api_client, signer, scope.tenant.users["owner"])
+    org = f"/v1/orgs/{scope.tenant.org}/library/variables"
+    path = f"{org}/{scope.org_var}"
+    headers = {"If-Match": api_client.get(path).headers["etag"]}
+    assert api_client.delete(f"{org}/{scope.site_var}", headers=headers).status_code == 404
+    for route in [path, f"{scope.url}/{scope.org_var}"]:
+        result = api_client.delete(route, headers=headers)
+        assert result.status_code == 409, result.text
+        error = ErrorEnvelope.model_validate_json(result.content).error
+        assert error.code == "library_in_use"
+        blockers = LibraryBlockers.model_validate(error.details)
+        assert blockers.templates == []
+        assert [v.id for v in blockers.variables] == [scope.dependent]
+    child = f"{scope.url}/{scope.dependent}"
+    assert (
+        api_client.delete(
+            child, headers={"If-Match": api_client.get(child).headers["etag"]}
+        ).status_code
+        == 204
+    )
+    assert api_client.delete(path, headers=headers).status_code == 204
+
+
+def test_delete_rechecks_access_after_wait(api_client: TestClient, scope: Scope) -> None:
+    tenant = scope.tenant
+    path = f"{scope.url}/{scope.project_var}"
+    stale = f'"library-variable:{scope.project_var}:2"'
+
+    def delete() -> None:
+        response = api_client.delete(path, headers={"If-Match": stale})
+        assert response.status_code == 403, response.text
+
+    async def race() -> None:
+        engine = create_async_engine(connection_url())
+        try:
+            async with engine.begin() as owner:
+                await owner.execute(
+                    text("SELECT set_config('fieldmaps.user_id', :id, true)"),
+                    {"id": str(tenant.users["owner"])},
+                )
+                # Keep a second explicit manager as required by the membership invariant.
+                await owner.execute(
+                    text("SELECT fieldmaps_private.set_project_role(:project,:viewer,'manager')"),
+                    {"project": tenant.project, "viewer": tenant.users["viewer"]},
+                )
+                await owner.execute(
+                    text("SELECT fieldmaps_private.set_project_role(:project,:manager,'viewer')"),
+                    {"project": tenant.project, "manager": tenant.users["manager"]},
+                )
+                # The API still sees a manager until this transaction commits.
+                async with anyio.create_task_group() as tasks:
+                    tasks.start_soon(anyio.to_thread.run_sync, delete)
+                    try:
+                        with anyio.fail_after(5):
+                            while not await owner.scalar(
+                                text("""
+                                SELECT EXISTS(SELECT FROM pg_locks l
+                                  WHERE l.locktype='advisory' AND NOT l.granted
+                                  AND pg_backend_pid()=ANY(pg_blocking_pids(l.pid)))
+                            """)
+                            ):
+                                await anyio.lowlevel.checkpoint()
+                    finally:
+                        await owner.commit()
+        finally:
+            await engine.dispose()
+
+    anyio.run(race)
+    assert api_client.get(path).status_code == 200
+
+
+def test_delete_grants_and_dynamic_reference(api_client: TestClient, scope: Scope) -> None:
+    assert (
+        admin_sql("""
+        SELECT NOT has_function_privilege('fieldmaps_api',
+          'fieldmaps_private.lock_library_write(uuid)', 'EXECUTE')
+        AND NOT has_table_privilege('fieldmaps_api','fieldmaps.library_variables','DELETE')
+        AND NOT EXISTS (SELECT FROM unnest(ARRAY['anon','authenticated','service_role']) r
+          WHERE has_function_privilege(r,
+            'fieldmaps_private.delete_library_variable(uuid,uuid,uuid,uuid,bigint)','EXECUTE'));
+    """)
+        == "t"
+    )
+    admin_sql(
+        """
+        UPDATE fieldmaps.library_variables SET settings=(settings-'maxLength') ||
+          '{"kind":"one","options":[{"code":"x","label":"X"}]}'::jsonb
+        WHERE id=:'parent';
+        UPDATE fieldmaps.library_variables SET settings=(settings-'maxLength') ||
+          jsonb_build_object('kind','one','exportColumn','child','dynamicFrom',
+            jsonb_build_object('question',:'parent','sets',
+              '{"x":{"code":"X","label":"Child","exportColumn":"child",
+              "options":[{"code":"a","label":"A"}]}}'::jsonb))
+        WHERE id=:'child';
+    """,
+        f"parent={scope.project_var}",
+        f"child={scope.dependent}",
+    )
+    path = f"{scope.url}/{scope.project_var}"
+    header = {"If-Match": api_client.get(path).headers["etag"]}
+    result = api_client.delete(path, headers=header)
+    assert result.status_code == 409
+    assert str(scope.dependent) in result.text
+
+
+def create_item(key: str, **settings: JsonValue) -> dict[str, JsonValue]:
+    return {
+        "client_key": key,
+        "code": key,
+        "group": "Local",
+        "section": "Play",
+        "level": "project",
+        "settings": {
+            "kind": "text",
+            "label": key,
+            "exportColumn": key,
+            "source": "Local",
+            **settings,
+        },
+    }
+
+
+def replacement(**settings: JsonValue) -> dict[str, JsonValue]:
+    item = create_item("parent", **settings)
+    return {k: item[k] for k in ("group", "section", "settings")}
+
+
+def test_atomic_save_to_library(api_client: TestClient, scope: Scope) -> None:
+    parent = create_item("parent", kind="one", options=[{"code": "yes", "label": "Yes"}])
+    child = create_item(
+        "child",
+        dependsOn={
+            "kind": "any",
+            "of": [{"kind": "equals", "question": "new:parent", "option": "yes"}],
+        },
+    )
+    response = api_client.post(scope.url, json={"items": [child, parent]})
+    assert response.status_code == 201, response.text
+    assert "new:parent" not in response.text
+    # Only the response carries the computed ETag.
+    doc = DOC.validate_json(response.content)
+    rows = doc["variables"]
+    assert isinstance(rows, list)
+    for row in rows:
+        assert isinstance(row, dict)
+        v = row["variable"]
+        assert isinstance(v, dict)
+        assert v.pop("etag") == f'"library-variable:{v["id"]}:1"'
+    created = VariablesCreated.model_validate(doc).variables
+    assert [v.client_key for v in created] == ["child", "parent"]
+    c, p = [entry.variable for entry in created]
+    assert str(p.id) in c.settings.model_dump_json()
+    path = f"{scope.url}/{p.id}"
+    headers = {"If-Match": p.etag}
+    edited = replacement(kind="one", options=[{"code": "no", "label": "No"}])
+    blocked = api_client.put(path, json=edited, headers=headers)
+    assert blocked.status_code == 409, blocked.text
+    assert "library_dependency_conflict" in blocked.text
+    assert str(c.id) in blocked.text
+    assert api_client.get(path).headers["etag"] == p.etag
+    assert api_client.put(path, json=edited).status_code == 428
+    valid = replacement(kind="one", options=[{"code": "yes", "label": "Yes"}])
+    updated = api_client.put(path, json=valid, headers=headers)
+    assert updated.status_code == 200, updated.text
+    assert updated.headers["etag"] == f'"library-variable:{p.id}:2"'
+    assert api_client.put(path, json=valid, headers=headers).status_code == 412
+    assert api_client.delete(path, headers={"If-Match": updated.headers["etag"]}).status_code == 409
+    conflict = api_client.post(scope.url, json={"items": [create_item("rollback"), parent]})
+    assert conflict.status_code == 409, conflict.text
+    assert "library_code_conflict" in conflict.text
+    assert str(p.id) in conflict.text
+    assert all(e.variable.code != "rollback" for e in read_library(api_client, scope.url).variables)
+
+
+def test_invalid_proposals_rollback(api_client: TestClient, scope: Scope) -> None:
+    def rule(key: str) -> dict[str, JsonValue]:
+        return {"kind": "answered", "question": "new:" + key}
+
+    for items, reason in [
+        ([create_item("child", dependsOn=rule("missing"))], "reference_unavailable"),
+        (
+            [create_item("a", dependsOn=rule("b")), create_item("b", dependsOn=rule("a"))],
+            "reference_cycle",
+        ),
+        (
+            [
+                create_item("a"),
+                create_item(
+                    "b", dependsOn={"kind": "includes", "question": "new:a", "option": "x"}
+                ),
+            ],
+            "reference_type",
+        ),
+        ([create_item("a", kind="number", min=4, max=1)], "invalid_settings"),
+        (
+            [
+                create_item(
+                    "a",
+                    kind="one",
+                    options=[{"code": "x", "label": "X"}, {"code": "x", "label": "Y"}],
+                )
+            ],
+            "invalid_settings",
+        ),
+        (
+            [create_item("a", dependsOn={"kind": "answered", "question": str(scope.site_var)})],
+            "reference_scope",
+        ),
+        ([create_item("a"), create_item("a")], "invalid_settings"),
+    ]:
+        response = api_client.post(scope.url, json={"items": items})
+        assert response.status_code == 422, response.text
+        assert "library_invalid" in response.text
+        assert reason in response.text
+    assert len(read_library(api_client, scope.url).variables) == 14
+
+
+def test_write_roles_and_limits(api_client: TestClient, scope: Scope, signer: Signer) -> None:
+    item = create_item("local")
+    org_item = {**item, "level": "organization"}
+    site_item = {**item, "level": "site", "site_id": str(scope.tenant.site)}
+    assert api_client.post(scope.url, json={"items": [org_item]}).status_code == 403
+    assert api_client.post(scope.url, json={"items": [site_item]}).status_code == 201
+    assert api_client.post(scope.url, json={"items": [item, site_item]}).status_code == 422
+    assert (
+        api_client.post(
+            scope.url, json={"items": [{**site_item, "site_id": str(uuid4())}]}
+        ).status_code
+        == 404
+    )
+    assert (
+        api_client.post(scope.url, json={"items": [{**item, "id": str(uuid4())}]}).status_code
+        == 422
+    )
+    path = f"{scope.url}/{scope.project_var}"
+    tag = api_client.get(path).headers["etag"]
+    assert (
+        api_client.put(
+            path, headers=[("If-Match", tag), ("If-Match", tag)], json=replacement()
+        ).status_code
+        == 428
+    )
+    assert (
+        api_client.put(
+            path, headers={"If-Match": tag}, json={**replacement(), "code": "new"}
+        ).status_code
+        == 422
+    )
+    for size in [33000, 132000]:
+        large = api_client.post(
+            scope.url, json={"items": [create_item("large", placeholder="x" * size)]}
+        )
+        assert large.status_code == 413
+        assert "payload_too_large" in large.text
+    sign_in(api_client, signer, scope.tenant.users["viewer"])
+    assert api_client.post(scope.url, json={"items": [item]}).status_code == 403
+    assert api_client.put(path, json=replacement(), headers={"If-Match": tag}).status_code == 403
+    sign_in(api_client, signer, scope.tenant.users["admin"])
+    org_url = f"/v1/orgs/{scope.tenant.org}/library/variables"
+    assert api_client.post(org_url, json={"items": [item]}).status_code == 403
+    assert api_client.post(org_url, json={"items": [org_item]}).status_code == 201
+    org_path = f"{org_url}/{scope.org_var}"
+    headers = {"If-Match": api_client.get(org_path).headers["etag"]}
+    assert api_client.put(org_path, json=replacement(), headers=headers).status_code == 200
+
+
+def test_dynamic_and_temporal_references(api_client: TestClient, scope: Scope) -> None:
+    parent = create_item("parent", kind="one", options=[{"code": "x", "label": "X"}])
+    group: dict[str, JsonValue] = {
+        "code": "Choice",
+        "label": "Choice",
+        "exportColumn": "child",
+        "options": [{"code": "y", "label": "Y"}],
+    }
+
+    def child(key: str) -> dict[str, JsonValue]:
+        return create_item(
+            "child", kind="one", dynamicFrom={"question": "new:parent", "sets": {key: group}}
+        )
+
+    bad = api_client.post(scope.url, json={"items": [parent, child("absent")]})
+    assert bad.status_code == 422
+    assert "option_missing" in bad.text
+    assert api_client.post(scope.url, json={"items": [parent, child("x")]}).status_code == 201
+    data = read_library(api_client, scope.url)
+    identity = next(e.variable.id for e in data.variables if e.variable.code == "child")
+    grandchild = create_item(
+        "grandchild", dependsOn={"kind": "equals", "question": str(identity), "option": "y"}
+    )
+    assert api_client.post(scope.url, json={"items": [grandchild]}).status_code == 201
+    date = create_item("date", kind="dateTime", dateTime={"mode": "date", "timeZone": "UTC"})
+    for day, status in [("2025-02-29", 422), ("2024-02-29", 201)]:
+        condition = create_item(
+            "event", dependsOn={"kind": "equals", "question": "new:date", "option": day}
+        )
+        result = api_client.post(scope.url, json={"items": [date, condition]})
+        assert result.status_code == status, result.text
+
+
+def competing_write(
+    scope: Scope, first: TextClause, parameters: dict[str, object], second: Callable[[], None]
+) -> None:
+    async def race() -> None:
+        engine = create_async_engine(connection_url())
+        try:
+            async with engine.begin() as tx:
+                await tx.execute(
+                    text("SELECT set_config('fieldmaps.user_id', :id, true)"),
+                    {"id": str(scope.tenant.users["manager"])},
+                )
+                await tx.execute(first, parameters)
+                async with anyio.create_task_group() as tasks:
+                    tasks.start_soon(anyio.to_thread.run_sync, second)
+                    try:
+                        with anyio.fail_after(5):
+                            while not await tx.scalar(
+                                text("""
+                                SELECT EXISTS(SELECT FROM pg_locks l
+                                WHERE l.locktype='advisory' AND NOT l.granted
+                                AND pg_backend_pid()=ANY(pg_blocking_pids(l.pid)))
+                            """)
+                            ):
+                                await anyio.lowlevel.checkpoint()
+                    finally:
+                        await tx.commit()
+        finally:
+            await engine.dispose()
+
+    anyio.run(race)
+
+
+def test_write_races(api_client: TestClient, scope: Scope) -> None:
+    """Hold a real restricted-role write uncommitted until the competing API call is blocked."""
+    org, project = scope.tenant.org, scope.tenant.project
+    parent = scope.project_var
+    site = scope.site_var
+
+    def params(identity: UUID, revision: int = 1) -> dict[str, object]:
+        return {
+            "org": org,
+            "project": project,
+            "id": identity,
+            "expected_id": identity,
+            "revision": revision,
+        }
+
+    def respond(identity: UUID, body: dict[str, JsonValue], status: int, code: str) -> None:
+        result = api_client.put(
+            f"{scope.url}/{identity}",
+            json=body,
+            headers={"If-Match": f'"library-variable:{identity}:1"'},
+        )
+        assert result.status_code == status, result.text
+        assert code in result.text
+
+    def after_delete() -> None:
+        child = create_item(
+            "orphan", dependsOn={"kind": "answered", "question": str(scope.dependent)}
+        )
+        child.update(level="site", site_id=str(scope.tenant.site))
+        refusal = api_client.post(scope.url, json={"items": [child]})
+        assert refusal.status_code == 422, refusal.text
+        assert "reference_unavailable" in refusal.text
+
+    competing_write(scope, library_sql.DELETE_VARIABLE, params(scope.dependent), after_delete)
+    assert all(e.variable.code != "orphan" for e in read_library(api_client, scope.url).variables)
+    # The old parent is text. A new bound invalidates the comparison submitted by the waiter.
+    edit = replacement(maxLength=2)
+    condition = replacement(dependsOn={"kind": "equals", "question": str(parent), "option": "long"})
+    competing_write(
+        scope,
+        library_sql.REPLACE_VARIABLE,
+        {**params(parent), "body": json.dumps(edit)},
+        lambda: respond(site, condition, 422, "reference_type"),
+    )
+    competing_write(
+        scope,
+        library_sql.REPLACE_VARIABLE,
+        {**params(site), "body": json.dumps(replacement())},
+        lambda: respond(site, replacement(), 412, "revision_conflict"),
+    )
+    # Two same-level edits would introduce a cycle if either saw the other's old settings.
+    assert api_client.post(scope.url, json={"items": [create_item("second")]}).status_code == 201
+    other = next(
+        e.variable.id
+        for e in read_library(api_client, scope.url).variables
+        if e.variable.code == "second"
+    )
+    link = replacement(dependsOn={"kind": "answered", "question": str(other)})
+    reverse = replacement(dependsOn={"kind": "answered", "question": str(parent)})
+    competing_write(
+        scope,
+        library_sql.REPLACE_VARIABLE,
+        {**params(parent, 2), "body": json.dumps(link)},
+        lambda: respond(other, reverse, 422, "reference_cycle"),
+    )
+
+    # A child committed first must be visible to a waiting DELETE, including its safe label.
+    def blocked_delete() -> None:
+        result = api_client.delete(
+            f"{scope.url}/{parent}", headers={"If-Match": f'"library-variable:{parent}:3"'}
+        )
+        assert result.status_code == 409, result.text
+        assert "library_in_use" in result.text
+        assert "newchild" in result.text
+
+    child = create_item("newchild", dependsOn={"kind": "answered", "question": str(parent)})
+    competing_write(
+        scope,
+        library_sql.CREATE_VARIABLES,
+        {"org": org, "project": project, "items": json.dumps([child])},
+        blocked_delete,
+    )
+
+    # A concurrent parent replacement removes the exact option needed by a new rule.
+    choice = create_item(
+        "choice", kind="one", options=[{"code": "x", "label": "X"}, {"code": "y", "label": "Y"}]
+    )
+    assert api_client.post(scope.url, json={"items": [choice]}).status_code == 201
+    choice_id = next(
+        e.variable.id
+        for e in read_library(api_client, scope.url).variables
+        if e.variable.code == "choice"
+    )
+    remove_x = replacement(kind="one", options=[{"code": "y", "label": "Y"}])
+    needs_x = replacement(dependsOn={"kind": "equals", "question": str(choice_id), "option": "x"})
+    competing_write(
+        scope,
+        library_sql.REPLACE_VARIABLE,
+        {**params(choice_id), "body": json.dumps(remove_x)},
+        lambda: respond(other, needs_x, 422, "option_missing"),
+    )
+
+
+def test_rule_bounds_and_private_grants(api_client: TestClient, scope: Scope) -> None:
+    leaf: dict[str, JsonValue] = {"kind": "answered", "question": str(scope.org_var)}
+    nested: JsonValue = leaf
+    for _ in range(8):
+        nested = {"kind": "any", "of": [nested]}
+    too_many: list[JsonValue] = [leaf for _ in range(65)]
+    conditions: list[JsonValue] = [nested, {"kind": "all", "of": too_many}, {**leaf, "extra": True}]
+    for condition in conditions:
+        result = api_client.post(
+            scope.url, json={"items": [create_item("deep", dependsOn=condition)]}
+        )
+        assert result.status_code == 422, result.text
+        assert "library_invalid" in result.text
+    assert (
+        admin_sql("""
+        SELECT NOT EXISTS (
+          SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE n.nspname='fieldmaps_private' AND p.proname LIKE '%library%'
+            AND (has_function_privilege('anon',p.oid,'execute')
+              OR has_function_privilege('authenticated',p.oid,'execute')
+              OR has_function_privilege('service_role',p.oid,'execute')
+              OR (p.proname NOT IN ('create_library_variables','replace_library_variable',
+                    'delete_library_variable') AND
+                        has_function_privilege('fieldmaps_api',p.oid,'execute')))
+        );
+    """)
+        == "t"
+    )
+
+
+def test_form_copy_is_tagged_only_by_explicit_save(api_client: TestClient, scope: Scope) -> None:
+    base = f"/v1/projects/{scope.tenant.project}"
+    q: dict[str, JsonValue] = {
+        "id": "notes",
+        "code": "Notes",
+        "act": "Record",
+        "label": "Notes",
+        "kind": "text",
+        "source": "Local",
+        "exportColumn": "notes",
+    }
+    definition: dict[str, JsonValue] = {
+        "version": "test-v1",
+        "title": "Library copy",
+        "status": "draft",
+        "summary": "Test",
+        "inclusion": "Test",
+        "source": "Local",
+        "questions": [q],
+    }
+    made = api_client.post(
+        f"{base}/forms", json={"code": "tag-copy", "name": "Library copy", "definition": definition}
+    )
+    assert made.status_code == 201, made.text
+    draft = FormVersionDetail.model_validate_json(made.content)
+    url = f"{base}/form-versions/{draft.code}"
+    item = create_item("notes", label="Notes")
+    item.update(section="Record", code="Notes")
+    added = api_client.post(scope.url, json={"items": [item]})
+    assert added.status_code == 201, added.text
+    rows = DOC.validate_json(added.content)["variables"]
+    assert isinstance(rows, list)
+    first = rows[0]
+    assert isinstance(first, dict)
+    v = first["variable"]
+    assert isinstance(v, dict)
+    variable_url = f"{scope.url}/{v['id']}"
+    assert FormVersionDetail.model_validate_json(api_client.get(url).content) == draft
+    assert (
+        VariableUsage.model_validate_json(
+            api_client.get(variable_url + "/usage").content
+        ).used_in_forms
+        == 0
+    )
+    q["librarySource"] = {
+        "variableId": v["id"],
+        "code": v["code"],
+        "level": v["level"],
+        "copiedRevision": v["revision"],
+        "copiedAt": "2026-12-17T00:00:00Z",
+        "edited": False,
+    }
+    saved = api_client.put(url, headers={"If-Match": draft.etag}, json={"definition": definition})
+    assert saved.status_code == 200, saved.text
+    assert (
+        VariableUsage.model_validate_json(
+            api_client.get(variable_url + "/usage").content
+        ).used_in_forms
+        == 1
+    )
+    etag = v["etag"]
+    assert isinstance(etag, str)
+    changed = api_client.put(
+        variable_url, json=replacement(label="New wording"), headers={"If-Match": etag}
+    )
+    assert changed.status_code == 200, changed.text
+    assert (
+        api_client.delete(variable_url, headers={"If-Match": changed.headers["etag"]}).status_code
+        == 204
+    )
+    assert FormVersionDetail.model_validate_json(api_client.get(url).content).definition[
+        "questions"
+    ] == [q]
+
+
+def test_required_columns_on_create(api_client: TestClient, scope: Scope) -> None:
+    parent = create_item("parent")
+    child = create_item(
+        "child", exportColumn="parent", dependsOn={"kind": "answered", "question": "new:parent"}
+    )
+    response = api_client.post(scope.url, json={"items": [child, parent]})
+    assert response.status_code == 422, response.text
+    assert "duplicate_column" in response.text
+    # Both rows rolled back. Alternatives that are never required together remain valid.
+    alternative = create_item("child", exportColumn="parent")
+    assert api_client.post(scope.url, json={"items": [parent, alternative]}).status_code == 201
+
+
+def test_required_columns_on_edit(api_client: TestClient, scope: Scope) -> None:
+    parent = create_item("parent")
+    child = create_item("child", dependsOn={"kind": "answered", "question": "new:parent"})
+    assert api_client.post(scope.url, json={"items": [child, parent]}).status_code == 201
+    variables = {e.variable.code: e.variable for e in read_library(api_client, scope.url).variables}
+    root, middle = variables["parent"], variables["child"]
+    same_parent: dict[str, JsonValue] = {"kind": "answered", "question": str(middle.id)}
+    leaf = create_item("leaf", dependsOn=same_parent)
+    peer = create_item("peer", exportColumn="leaf", dependsOn=same_parent)
+    assert api_client.post(scope.url, json={"items": [leaf, peer]}).status_code == 201
+
+    path = f"{scope.url}/{root.id}"
+    for column, expected in [("child", ["child", "leaf", "peer"]), ("leaf", ["leaf", "peer"])]:
+        refused = api_client.put(
+            path, json=replacement(exportColumn=column), headers={"If-Match": root.etag}
+        )
+        assert refused.status_code == 409, refused.text
+        error = ErrorEnvelope.model_validate_json(refused.content).error
+        assert error.code == "library_dependency_conflict"
+        blockers = LibraryBlockers.model_validate(error.details)
+        assert [v.code for v in blockers.variables] == expected
+        assert {issue.kind for issue in blockers.issues} == {"duplicate_column"}
+        assert {issue.data_column for issue in blockers.issues} == {column}
+        assert api_client.get(path).headers["etag"] == root.etag
+
+    # A shared ancestor reached twice in a diamond still contributes one question.
+    diamond = create_item(
+        "diamond",
+        dependsOn={
+            "kind": "all",
+            "of": [same_parent, {"kind": "answered", "question": str(root.id)}],
+        },
+    )
+    assert api_client.post(scope.url, json={"items": [diamond]}).status_code == 201
+
+
+def test_required_columns_across_display_and_dynamic_parents(
+    api_client: TestClient, scope: Scope
+) -> None:
+    """A child requiring two alternatives with the same column cannot be copied."""
+    display_parent = create_item("display", exportColumn="shared")
+    dynamic_parent = create_item(
+        "dynamic", exportColumn="shared", kind="one", options=[{"code": "x", "label": "X"}]
+    )
+    assert (
+        api_client.post(scope.url, json={"items": [display_parent, dynamic_parent]}).status_code
+        == 201
+    )
+    rows = {e.variable.code: e.variable for e in read_library(api_client, scope.url).variables}
+    child = create_item(
+        "child",
+        kind="one",
+        dependsOn={"kind": "answered", "question": str(rows["display"].id)},
+        dynamicFrom={
+            "question": str(rows["dynamic"].id),
+            "sets": {
+                "x": {
+                    "code": "Choice",
+                    "label": "Choice",
+                    "exportColumn": "child",
+                    "options": [{"code": "y", "label": "Y"}],
+                }
+            },
+        },
+    )
+    response = api_client.post(scope.url, json={"items": [child]})
+    assert response.status_code == 422, response.text
+    error = ErrorEnvelope.model_validate_json(response.content).error
+    assert error.code == "library_invalid"
+    issues = LibraryBlockers.model_validate(error.details).issues
+    assert [(issue.kind, issue.data_column) for issue in issues] == [("duplicate_column", "shared")]
+
+    # Separate alternatives remain usable; editing one to depend on the other is refused.
+    row = rows["display"]
+    response = api_client.put(
+        f"{scope.url}/{row.id}",
+        headers={"If-Match": row.etag},
+        json=replacement(
+            exportColumn="shared",
+            dependsOn={"kind": "answered", "question": str(rows["dynamic"].id)},
+        ),
+    )
+    assert response.status_code == 422, response.text
+    assert "duplicate_column" in response.text
+    assert api_client.get(f"{scope.url}/{row.id}").headers["etag"] == row.etag

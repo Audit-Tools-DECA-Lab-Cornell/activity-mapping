@@ -40,6 +40,10 @@ type ErrorCode = Literal[
     "storage_unavailable",
     "publication_conflict",
     "idempotency_conflict",
+    "library_invalid",
+    "library_code_conflict",
+    "library_dependency_conflict",
+    "library_in_use",
     "revision_conflict",
     "precondition_required",
     "payload_too_large",
@@ -153,6 +157,19 @@ def zone_request(path: str) -> bool:
     )
 
 
+def library_validation_failure(error: RequestValidationError) -> DomainError:
+    for issue in VALIDATION_ISSUES.validate_python(error.errors()):
+        if "settings" in issue.loc and issue.loc[0] == "body":
+            path = issue.loc[1 : issue.loc.index("settings") + 1]
+            return DomainError(
+                "library_invalid",
+                "Invalid variable settings",
+                422,
+                {"issues": [{"kind": "invalid_settings", "path": list(path)}]},
+            )
+    return ordinary_validation_failure(error)
+
+
 def zone_validation_failure(error: RequestValidationError, path: str) -> DomainError:
     issues = VALIDATION_ISSUES.validate_python(error.errors())
     normalized_path = path.rstrip("/")
@@ -218,6 +235,8 @@ async def error_response(request: Request, error: Exception) -> JSONResponse:
                     422,
                     query_details(VALIDATION_ISSUES.validate_python(error.errors())),
                 )
+            elif "/library/variables" in request.url.path and request.method in {"POST", "PUT"}:
+                failure = library_validation_failure(error)
             elif zone_request(request.url.path):
                 failure = zone_validation_failure(error, request.url.path)
             else:

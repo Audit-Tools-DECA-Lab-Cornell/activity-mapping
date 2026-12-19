@@ -376,7 +376,7 @@ Map setup accepts at most 20,000 imported features in total across all layers, m
 
 Disposable SQL/API acceptance uses `pnpm db:test ZONE_REHEARSAL=1` and `sh database/zone-api-rehearsal.sh tests/test_map_setup_api.py tests/test_map_setup_publication_api.py`. These commands use synthetic local data and clean their own resources; they do not prove deployed or physical-device acceptance.
 
-## Variable library reads (BE-27)
+## Variable library (BE-27 and BE-29)
 
 `GET /v1/projects/{project_id}/library/variables` returns all permitted Universal,
 Organization, Project and Site variables with full settings, sites, form usage counts
@@ -388,11 +388,30 @@ There are no paging, search or filter parameters. These responses are private/no
 Each context also serves `/variables/{variable_id}` with a strong entity ETag and
 `/variables/{variable_id}/usage` with readable version links, dependent variables and
 an empty reference-template list until DB-24. Usage counts distinct forms in the route's
-context and never reveal unreadable drafts. No application write routes exist, and this
-read slice originally shipped on schema 2. BE-28 now preserves optional typed source
-metadata through schema-3 create/save/copy/publish and counts tagged usage. The
-standalone web picker still supplies free-text provenance only. The ten manifest
+context and never reveal unreadable drafts. The read slice originally shipped on schema 2. BE-28 now preserves optional typed source
+metadata through schema-3 create/save/copy/publish and counts tagged usage. The web picker preserves tagged copies. The ten manifest
 variables were approved separately for hosted seeding on December 3; the 97 held
 workbook rows remain excluded. Activate schema 3 only through the coordinated
 [cutover](../database/hosted/form-schema3-rollout.md). See [contract](../docs/plan/library/contract.md) and
 [verification/scaling evidence](../docs/reviews/library-seed-and-read/README.md).
+
+
+Both scopes support atomic variable creation, replacement and deletion. The migration
+order for a local test database is `20261216090000_library_guarded_delete.sql` followed
+by `20261217090000_library_variable_writes.sql` and
+`20261219090000_library_dependency_columns.sql`. Project managers write Project and
+Site entries. Organization owners and admins can also write Organization entries.
+Universal variables are read-only.
+
+- POST the collection with one or two items in one destination. For a new parent,
+  use its request-local key in the child's rule, for example `new:parent`.
+  The response maps client keys to variables in request order. Inspect a scoped
+  read after a lost response before attempting another create.
+- PUT the complete group, section and settings on the detail route. PUT and DELETE
+  require the strong variable If-Match. A successful PUT advances the revision once.
+  DELETE returns 204. An invalidated dependent or a blocked deletion returns 409
+  with named blockers. Form copies stay independent.
+- To save a question to the library, use POST then apply the returned source metadata
+  to the local draft. The existing revision-checked draft save persists the tags.
+  See the [web handoff](../docs/plan/library/variable-authoring-handoff.md) and
+  [write review](../docs/plan/library/write-review.md). Reference templates remain separate.

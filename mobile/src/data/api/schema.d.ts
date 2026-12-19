@@ -139,7 +139,11 @@ export interface paths {
         /** Variables */
         get: operations["listOrgLibraryVariables"];
         put?: never;
-        post?: never;
+        /**
+         * Create
+         * @description Create one variable or a same-library pair atomically, returning request order.
+         */
+        post: operations["createOrgLibraryVariables"];
         delete?: never;
         options?: never;
         head?: never;
@@ -155,9 +159,17 @@ export interface paths {
         };
         /** Detail */
         get: operations["getOrgLibraryVariable"];
-        put?: never;
+        /**
+         * Replace
+         * @description Replace the entire variable settings, section and group at the loaded revision.
+         */
+        put: operations["replaceOrgLibraryVariable"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete Variable
+         * @description Remove an unused local variable. Saved form copies remain intact.
+         */
+        delete: operations["deleteOrgLibraryVariable"];
         options?: never;
         head?: never;
         patch?: never;
@@ -471,7 +483,11 @@ export interface paths {
         /** Variables */
         get: operations["listProjectLibraryVariables"];
         put?: never;
-        post?: never;
+        /**
+         * Create
+         * @description Create one variable or a same-library pair atomically, returning request order.
+         */
+        post: operations["createProjectLibraryVariables"];
         delete?: never;
         options?: never;
         head?: never;
@@ -487,9 +503,17 @@ export interface paths {
         };
         /** Detail */
         get: operations["getProjectLibraryVariable"];
-        put?: never;
+        /**
+         * Replace
+         * @description Replace the entire variable settings, section and group at the loaded revision.
+         */
+        put: operations["replaceProjectLibraryVariable"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete Variable
+         * @description Remove an unused local variable. Saved form copies remain intact.
+         */
+        delete: operations["deleteProjectLibraryVariable"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1248,7 +1272,14 @@ export interface components {
             /** Question */
             question: string;
         };
-        Condition: components["schemas"]["Answered"] | components["schemas"]["Comparison"] | components["schemas"]["Junction"];
+        "Condition-Input": components["schemas"]["Answered"] | components["schemas"]["Comparison"] | components["schemas"]["Junction-Input"];
+        "Condition-Output": components["schemas"]["Answered"] | components["schemas"]["Comparison"] | components["schemas"]["Junction-Output"];
+        /** CreatedVariable */
+        CreatedVariable: {
+            /** Client Key */
+            client_key: string;
+            variable: components["schemas"]["Variable"];
+        };
         /** DateTimeConfig */
         DateTimeConfig: {
             /**
@@ -1485,7 +1516,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ErrorCode: "bad_request" | "unauthenticated" | "token_invalid" | "account_deleted" | "membership_required" | "role_required" | "limit_reached" | "not_found" | "method_not_allowed" | "invitation_invalid" | "conflict" | "sole_owner" | "invitation_expired" | "archive_unavailable" | "validation_failed" | "unsupported_operation" | "unknown_schema_version" | "rate_limited" | "internal" | "storage_unavailable" | "publication_conflict" | "idempotency_conflict" | "revision_conflict" | "precondition_required" | "payload_too_large" | "online_basemap_unconfirmed";
+        ErrorCode: "bad_request" | "unauthenticated" | "token_invalid" | "account_deleted" | "membership_required" | "role_required" | "limit_reached" | "not_found" | "method_not_allowed" | "invitation_invalid" | "conflict" | "sole_owner" | "invitation_expired" | "archive_unavailable" | "validation_failed" | "unsupported_operation" | "unknown_schema_version" | "rate_limited" | "internal" | "storage_unavailable" | "publication_conflict" | "idempotency_conflict" | "library_invalid" | "library_code_conflict" | "library_dependency_conflict" | "library_in_use" | "revision_conflict" | "precondition_required" | "payload_too_large" | "online_basemap_unconfirmed";
         /** ErrorDetail */
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
@@ -2092,14 +2123,24 @@ export interface components {
         };
         JsonValue: unknown;
         /** Junction */
-        Junction: {
+        "Junction-Input": {
             /**
              * Kind
              * @enum {string}
              */
             kind: "all" | "any";
             /** Of */
-            of: components["schemas"]["Condition"][];
+            of: components["schemas"]["Condition-Input"][];
+        };
+        /** Junction */
+        "Junction-Output": {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "all" | "any";
+            /** Of */
+            of: components["schemas"]["Condition-Output"][];
         };
         Label: string;
         Latitude: number;
@@ -2141,11 +2182,66 @@ export interface components {
          *     The form engine applies its own defaults (required false, one column) when a variable is
          *     copied into a form.
          */
-        LibrarySettings: {
+        "LibrarySettings-Input": {
             /** Columns */
             columns?: number | null;
             dateTime?: components["schemas"]["DateTimeConfig"] | null;
-            dependsOn?: components["schemas"]["Condition"] | null;
+            dependsOn?: components["schemas"]["Condition-Input"] | null;
+            dynamicFrom?: components["schemas"]["DynamicFrom"] | null;
+            /** Exportcolumn */
+            exportColumn: string;
+            /** Hint */
+            hint?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "one" | "many" | "text" | "number" | "dateTime";
+            label: components["schemas"]["Label"];
+            /** Max */
+            max?: number | null;
+            /** Maxlength */
+            maxLength?: number | null;
+            /** Min */
+            min?: number | null;
+            /** Numbermode */
+            numberMode?: ("integer" | "decimal") | null;
+            /** Openedby */
+            openedBy?: string | null;
+            /** Options */
+            options?: components["schemas"]["Option"][] | null;
+            /** Optionspending */
+            optionsPending?: string | null;
+            /** Placeholder */
+            placeholder?: string | null;
+            /** Protocolflag */
+            protocolFlag?: string | null;
+            /** Required */
+            required?: boolean | null;
+            /** Role */
+            role?: "observer" | null;
+            /** Rows */
+            rows?: number | null;
+            /** Source */
+            source: string;
+            /** Valuesource */
+            valueSource?: ("manual" | "accountId" | "observerCode" | "captureTime") | null;
+        };
+        /**
+         * LibrarySettings
+         * @description Canonical settings; dependency question strings identify variable UUIDs in storage.
+         *
+         *     Only label, exportColumn, kind and source are always present. Every other field is omitted
+         *     from a response when the stored settings omit it, so none of them carries a default here:
+         *     a default would make the generated client types promise a value the response does not send.
+         *     The form engine applies its own defaults (required false, one column) when a variable is
+         *     copied into a form.
+         */
+        "LibrarySettings-Output": {
+            /** Columns */
+            columns?: number | null;
+            dateTime?: components["schemas"]["DateTimeConfig"] | null;
+            dependsOn?: components["schemas"]["Condition-Output"] | null;
             dynamicFrom?: components["schemas"]["DynamicFrom"] | null;
             /** Exportcolumn */
             exportColumn: string;
@@ -3351,7 +3447,7 @@ export interface components {
             project_id: string | null;
             revision: components["schemas"]["Revision"];
             section: components["schemas"]["Section"];
-            settings: components["schemas"]["LibrarySettings"];
+            settings: components["schemas"]["LibrarySettings-Output"];
             /** Site Id */
             site_id: string | null;
             /**
@@ -3359,6 +3455,22 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** VariableCreate */
+        VariableCreate: {
+            /** Client Key */
+            client_key: string;
+            code: components["schemas"]["Code"];
+            group: components["schemas"]["Group"];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "organization" | "project" | "site";
+            section: components["schemas"]["Section"];
+            settings: components["schemas"]["LibrarySettings-Input"];
+            /** Site Id */
+            site_id?: string | null;
         };
         /** VariableLink */
         VariableLink: {
@@ -3379,6 +3491,12 @@ export interface components {
             /** Site Id */
             site_id: string | null;
         };
+        /** VariableReplace */
+        VariableReplace: {
+            group: components["schemas"]["Group"];
+            section: components["schemas"]["Section"];
+            settings: components["schemas"]["LibrarySettings-Input"];
+        };
         /** VariableUsage */
         VariableUsage: {
             /** Can Edit */
@@ -3391,6 +3509,16 @@ export interface components {
             templates: components["schemas"]["TemplateLink"][];
             /** Used In Forms */
             used_in_forms: number;
+        };
+        /** VariablesCreate */
+        VariablesCreate: {
+            /** Items */
+            items: components["schemas"]["VariableCreate"][];
+        };
+        /** VariablesCreated */
+        VariablesCreated: {
+            /** Variables */
+            variables: components["schemas"]["CreatedVariable"][];
         };
         /** @enum {string} */
         VersionState: "draft" | "published" | "retired";
@@ -5128,6 +5256,158 @@ export interface operations {
             };
         };
     };
+    createOrgLibraryVariables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariablesCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariablesCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     getOrgLibraryVariable: {
         parameters: {
             query?: never;
@@ -5148,6 +5428,312 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Variable"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    replaceOrgLibraryVariable: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required strong variable ETag */
+                "if-match"?: string | null;
+            };
+            path: {
+                org_id: string;
+                variable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariableReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variable"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    deleteOrgLibraryVariable: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required strong variable ETag */
+                "if-match"?: string | null;
+            };
+            path: {
+                org_id: string;
+                variable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -9023,6 +9609,158 @@ export interface operations {
             };
         };
     };
+    createProjectLibraryVariables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariablesCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariablesCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     getProjectLibraryVariable: {
         parameters: {
             query?: never;
@@ -9043,6 +9781,312 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Variable"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    replaceProjectLibraryVariable: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required strong variable ETag */
+                "if-match"?: string | null;
+            };
+            path: {
+                project_id: string;
+                variable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariableReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variable"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Method Not Allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    deleteProjectLibraryVariable: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required strong variable ETag */
+                "if-match"?: string | null;
+            };
+            path: {
+                project_id: string;
+                variable_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

@@ -11,6 +11,7 @@ from sqlalchemy.exc import (
     TimeoutError as PoolTimeoutError,
 )
 
+from fieldmaps_api.library_schemas import LibraryBlockers, LibraryCodeConflict
 from fieldmaps_api.zone_error_details import safe_zone_details
 
 
@@ -38,6 +39,11 @@ DOMAIN_STATES: Final[dict[str, tuple[str, int, str]]] = {
     "FM008": ("conflict", 409, "The request conflicts with existing data"),
     "FM009": ("revision_conflict", 412, "The form draft revision has changed"),
     "FM010": ("precondition_required", 428, "A form draft revision is required"),
+    "FM011": ("library_in_use", 409, "Other library entries depend on this variable"),
+    "FM012": ("library_invalid", 422, "Invalid variable settings or references"),
+    "FM013": ("library_dependency_conflict", 409, "The change would break dependent variables"),
+    "FM014": ("library_code_conflict", 409, "The variable code is already in use"),
+    "FM015": ("payload_too_large", 413, "Variable settings exceed the size limit"),
     "23505": ("conflict", 409, "The request conflicts with existing data"),
     "42501": ("role_required", 403, "You do not have permission for this action"),
     "ZB001": ("validation_failed", 422, "Zone validation failed"),
@@ -72,6 +78,11 @@ def database_error(error: SQLAlchemyError) -> DatabaseFailure:
         details = (
             safe_zone_details(detail, conflict=state != "ZB001") if state.startswith("ZB") else {}
         )
+        if state in {"FM011", "FM012", "FM013", "FM014"}:
+            try:
+                details = library_details(state, detail or "")
+            except ValidationError:
+                return DatabaseFailure("internal", "Invalid library refusal", 500)
         return DatabaseFailure(code, message, status, details)
     if state in {"23514", "23502", "23503"} or state.startswith("22"):
         return DatabaseFailure("validation_failed", "Request violates data constraints", 422)
@@ -83,3 +94,17 @@ def database_error(error: SQLAlchemyError) -> DatabaseFailure:
     ):
         return DatabaseFailure("storage_unavailable", "Storage unavailable; retry later", 503)
     return DatabaseFailure("internal", "Internal server error", 500)
+
+
+def library_details(state: str, detail: str) -> dict[str, JsonValue]:
+    if state == "FM014":
+        return LibraryCodeConflict.model_validate_json(detail).model_dump(
+            mode="json", exclude_none=True
+        )
+    blockers = LibraryBlockers.model_validate_json(detail)
+    fields = {
+        "FM011": {"variables", "templates"},
+        "FM012": {"issues"},
+        "FM013": {"variables", "templates", "issues"},
+    }
+    return blockers.model_dump(mode="json", include=fields[state], exclude_unset=True)

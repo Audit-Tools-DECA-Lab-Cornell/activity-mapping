@@ -1,11 +1,18 @@
-"""SQL adapters for library reads."""
+"""SQL adapters for library operations."""
 
+import json
 from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fieldmaps_api.library_schemas import Library, Variable, VariableUsage
+from fieldmaps_api.library_schemas import (
+    Library,
+    Variable,
+    VariableReplace,
+    VariablesCreate,
+    VariableUsage,
+)
 from fieldmaps_api.queries import library as q
 
 if TYPE_CHECKING:
@@ -46,4 +53,59 @@ async def usage(
     # Capability is independent of the entity ETag. No reference templates exist until DB-24.
     return VariableUsage.model_validate_json(result.scalar_one()).model_copy(
         update={"can_edit": can_edit},
+    )
+
+
+async def delete_variable(
+    session: AsyncSession,
+    org: UUID,
+    project: UUID | None,
+    variable_id: UUID,
+    expected: tuple[UUID, int],
+) -> None:
+    await session.execute(
+        q.DELETE_VARIABLE,
+        {
+            "org": org,
+            "project": project,
+            "id": variable_id,
+            "expected_id": expected[0],
+            "revision": expected[1],
+        },
+    )
+
+
+async def create_variables(
+    session: AsyncSession, org: UUID, project: UUID | None, payload: VariablesCreate
+) -> list[UUID]:
+    result: Result[tuple[list[UUID]]] = await session.execute(
+        q.CREATE_VARIABLES,
+        {
+            "org": org,
+            "project": project,
+            "items": json.dumps(
+                payload.model_dump(by_alias=True, exclude_unset=True, mode="json")["items"]
+            ),
+        },
+    )
+    return result.scalar_one()
+
+
+async def replace_variable(
+    session: AsyncSession,
+    scope: tuple[UUID, UUID | None],
+    variable_id: UUID,
+    expected: tuple[UUID, int],
+    payload: VariableReplace,
+) -> None:
+    await session.execute(
+        q.REPLACE_VARIABLE,
+        {
+            "org": scope[0],
+            "project": scope[1],
+            "id": variable_id,
+            "expected_id": expected[0],
+            "revision": expected[1],
+            "body": payload.model_dump_json(by_alias=True, exclude_unset=True),
+        },
     )

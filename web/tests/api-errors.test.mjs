@@ -149,3 +149,38 @@ test("an unconfirmed online background map names its layers, and nothing else do
 		[]
 	);
 });
+
+test("only well-formed library refusals expose named blockers", () => {
+	const id = "11111111-1111-4111-8111-111111111111";
+	const variable = {
+		id,
+		code: "Age1",
+		label: "Age",
+		level: "organization",
+		organization_id: id,
+		project_id: null,
+		site_id: null
+	};
+	const details = { variables: [variable], templates: [] };
+	const read = (code, payload) => parseApiError(409, { error: { code, message: "ignored", details: payload } });
+	assert.deepEqual(read("library_in_use", details).libraryBlockers, details);
+	assert.equal(read("library_in_use", { variables: [{}] }).libraryBlockers, null);
+	assert.equal(read("conflict", details).libraryBlockers, null);
+});
+
+test("library conflicts retain only validated issues and destination identities", () => {
+	const id = "11111111-1111-4111-8111-111111111111";
+	const conflict = { code: "Local1", level: "project", existing_variable_id: id };
+	const issue = { kind: "option_missing", path: ["items", 0, "settings"], variable_ids: [id] };
+	const refusal = (status, code, details) => parseApiError(status, { error: { code, message: "ignored", details } });
+	assert.deepEqual(refusal(409, "library_code_conflict", conflict).libraryCodeConflict, conflict);
+	assert.equal(
+		refusal(409, "library_code_conflict", { ...conflict, existing_variable_id: "x" }).libraryCodeConflict,
+		null
+	);
+	assert.deepEqual(refusal(422, "library_invalid", { issues: [issue] }).libraryIssues, [issue]);
+	const blocked = refusal(409, "library_dependency_conflict", { issues: [issue], variables: [], templates: [] });
+	assert.deepEqual(blocked.libraryIssues, [issue]);
+	assert.deepEqual(blocked.libraryBlockers, { variables: [], templates: [] });
+	assert.deepEqual(refusal(422, "library_invalid", { issues: [{ kind: "arbitrary", path: [] }] }).libraryIssues, []);
+});

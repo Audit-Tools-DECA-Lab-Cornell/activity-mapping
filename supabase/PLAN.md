@@ -700,12 +700,13 @@ Needs user: any hosted application or reset names and authorizes its target sepa
 Verified: migration `20261204015429` advances stored form and template metadata to 3 after exact-inventory validation. Disposable rehearsal preserved definitions, revisions, observations and bindings, refused stale proofs and reserved keys, and verified restored publication guards.
 
 ### DB-23 — Atomic variable writes and dependency protection
-Status: todo · Post-pilot · Size L · Depends: DB-21 · Blocks: BE-29, DB-24
+Status: done (local verification 2026-12-17) · Post-pilot · Size L · Depends: DB-21 · Blocks: BE-29, DB-24
 Read first: `LIBRARY.md` private functions, validation matrix and lock order; `../docs/plan/library/contract.md` mutations/errors; existing organization membership locks and SQLSTATE mappings.
 Do: add create-one-or-two, whole replacement and guarded delete private functions; structural settings/reference validation, same-library/ancestor rules, cycles/options/type checks, immutable code/scope and revision guards. Use global shared then existing organization write locks and post-wait permission checks; keep direct DML revoked. Provide the internal validator used by reviewed Universal operator updates. Template checks are extended by DB-24 when item storage exists.
 Done when: wrong-level/sibling references and broken children cannot commit; two-row creation is atomic; stale writes refuse; dependency-blocked deletion names safe blockers; two-connection delete/create, option/edit, cycle and revocation races leave a valid graph.
 Verify: `pnpm db:test` on disposable/local databases, privilege coverage and two-connection race assertions; `pnpm plan:check`.
 Needs user: hosted application is separately authorized.
+Verified 2026-12-17. The guarded delete and variable write migrations passed disposable PostgreSQL 17/PostGIS acceptance. Restricted role tests cover grants, scope, option and dynamic dependencies, cycles, rollback, stale edits, concurrent deletion/creation and membership revocation. Template protections belong to DB-24. See the [write review](../docs/plan/library/write-review.md). No hosted changes.
 
 ### DB-24 — Reference templates and the seven approved Universal recipes
 Status: todo · Post-pilot · Size L · Depends: DB-23, DB-20, DB-22, MOB-53 · Blocks: BE-30
