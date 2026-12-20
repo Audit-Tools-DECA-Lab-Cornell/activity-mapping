@@ -180,19 +180,16 @@ def test_submitted_dynamic_column_collision_keeps_existing_draft(
     assert FormVersionDetail.model_validate_json(api_client.get(url).content) == detail
 
 
-@pytest.mark.parametrize("table", ["form_versions", "form_templates"])
-def test_form_writes_require_both_schema_three_defaults(
-    api_client: TestClient, tenant: Tenant, table: str
-) -> None:
+def test_form_writes_require_schema_three_default(api_client: TestClient, tenant: Tenant) -> None:
     assert disposable_database_selected(), "Changing defaults requires a disposable database"
     url = f"/v1/projects/{tenant.project}/forms"
     body = {"code": "schema-check", "name": "Schema check", "definition": historical_definition()}
-    admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 2;")
+    admin_sql("ALTER TABLE fieldmaps.form_versions ALTER COLUMN schema_version SET DEFAULT 2;")
     try:
         refused = api_client.post(url, json=body)
         assert refused.status_code == 503, refused.text
         assert refused.json()["error"]["code"] == "storage_unavailable"
     finally:
-        admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 3;")
+        admin_sql("ALTER TABLE fieldmaps.form_versions ALTER COLUMN schema_version SET DEFAULT 3;")
     succeeded = api_client.post(url, json=body)
     assert succeeded.status_code == 201, succeeded.text

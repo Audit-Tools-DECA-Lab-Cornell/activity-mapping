@@ -12,6 +12,7 @@ from fieldmaps_api.form_schemas import (
     FormCreate,
     FormSummary,
     FormVersionDetail,
+    TemplateFormCreate,
 )
 from fieldmaps_api.services import forms
 
@@ -43,7 +44,7 @@ def create_router(
     @router.post("/v1/projects/{project_id}/forms", status_code=201, operation_id="createForm")
     async def form_create(
         project_id: UUID,
-        payload: FormCreate,
+        payload: FormCreate | TemplateFormCreate,
         user_id: Annotated[UUID, Depends(authenticate)],
     ) -> FormVersionDetail:
         """Start a form with its first draft, checked as the collector will read it."""

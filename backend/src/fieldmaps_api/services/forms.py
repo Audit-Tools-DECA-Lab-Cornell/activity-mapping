@@ -13,11 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from fieldmaps_api.domain.form_authoring import normalize_draft_columns, submitted_column_collision
 from fieldmaps_api.domain.forms import FormDefinition
+from fieldmaps_api.domain.library import expand_template
 from fieldmaps_api.domain.stored_form_versions import historical_definition
 from fieldmaps_api.errors import (
     ConflictError,
     NotFoundError,
-    RoleRequiredError,
     ValidationFailedError,
 )
 from fieldmaps_api.form_preconditions import require_form_etag, revision_conflict
@@ -27,13 +27,15 @@ from fieldmaps_api.form_schemas import (
     DraftUpdate,
     FormCreate,
     FormSummary,
-    FormTemplate,
     FormVersionDetail,
+    TemplateFormCreate,
 )
 from fieldmaps_api.queries import tenancy as tenancy_queries
 from fieldmaps_api.repositories import forms
+from fieldmaps_api.repositories import library as library_db
 from fieldmaps_api.repositories import sites as site_db
 from fieldmaps_api.repositories import tenancy as tenancy_db
+from fieldmaps_api.services.library import require_template
 from fieldmaps_api.services.tenancy import project
 
 
@@ -67,19 +69,6 @@ async def list_forms(session: AsyncSession, project_id: UUID) -> list[FormSummar
     return await forms.list_forms(session, project_id)
 
 
-async def list_templates(session: AsyncSession) -> list[FormTemplate]:
-    """Return the ready-made forms to a manager of any organization or project (others: 403)."""
-    if not await forms.manages_anything(session):
-        message = "Manager access required"
-        raise RoleRequiredError(message)
-    templates = await forms.list_templates(session)
-    for template in templates:
-        # Served only if the row is current and reads in the canonical format.
-        require_current_schema(template.schema_version)
-        historical_definition(template.definition, template.schema_version)
-    return templates
-
-
 async def get_version(session: AsyncSession, project_id: UUID, code: str) -> FormVersionDetail:
     version = await forms.get_version(session, project_id, code)
     if version is None:
@@ -92,7 +81,7 @@ async def get_version(session: AsyncSession, project_id: UUID, code: str) -> For
 
 
 async def create_form(
-    session: AsyncSession, project_id: UUID, payload: FormCreate
+    session: AsyncSession, project_id: UUID, payload: FormCreate | TemplateFormCreate
 ) -> FormVersionDetail:
     require_current_schema(payload.schema_version)
     await tenancy_db.require_manager(session, tenancy_queries.PROJECT_MANAGER, project_id)
@@ -101,7 +90,14 @@ async def create_form(
         message = "Project not found"
         raise NotFoundError(message)
     code = version_code(payload.code, 1)
-    definition = checked_definition(payload.definition, code, "draft")
+    if isinstance(payload, TemplateFormCreate):
+        await library_db.lock_template_start(session, organization_id, project_id)
+        template = await require_template(session, organization_id, payload.template_id)
+        variables = await library_db.template_variables(session, organization_id, template.id)
+        source = expand_template(template, variables, payload.name, code)
+    else:
+        source = payload.definition
+    definition = checked_definition(source, code, "draft")
     try:
         async with session.begin_nested():
             form_id = await forms.insert_form(

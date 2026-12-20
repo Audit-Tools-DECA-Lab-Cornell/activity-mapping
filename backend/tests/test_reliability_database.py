@@ -173,9 +173,8 @@ def test_readiness_rejects_invalid_signing_keys(
     assert fault_client.get("/ready").status_code == 503
 
 
-@pytest.mark.parametrize("table", ["form_versions", "form_templates"])
-def test_readiness_rejects_either_stale_form_schema_default(
-    fault_client: TestClient, table: str, monkeypatch: pytest.MonkeyPatch
+def test_readiness_rejects_stale_form_schema_default(
+    fault_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def cached_keys(_client: PyJWKClient) -> None:
         return
@@ -183,9 +182,29 @@ def test_readiness_rejects_either_stale_form_schema_default(
     monkeypatch.setattr(PyJWKClient, "get_jwk_set", cached_keys)
     assert disposable_database_selected(), "Changing defaults requires a disposable database"
     assert fault_client.get("/ready").status_code == 200
-    admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 2;")
+    admin_sql("ALTER TABLE fieldmaps.form_versions ALTER COLUMN schema_version SET DEFAULT 2;")
     try:
         response = fault_client.get("/ready")
         assert response.status_code == 503, response.text
     finally:
-        admin_sql(f"ALTER TABLE fieldmaps.{table} ALTER COLUMN schema_version SET DEFAULT 3;")
+        admin_sql("ALTER TABLE fieldmaps.form_versions ALTER COLUMN schema_version SET DEFAULT 3;")
+
+
+def test_readiness_requires_reference_template_storage(
+    fault_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cached_keys(_client: PyJWKClient) -> None:
+        return
+
+    monkeypatch.setattr(PyJWKClient, "get_jwk_set", cached_keys)
+    assert disposable_database_selected()
+    assert fault_client.get("/ready").status_code == 200
+    admin_sql(
+        "ALTER TABLE fieldmaps.form_template_variables RENAME TO test_missing_template_items;"
+    )
+    try:
+        assert fault_client.get("/ready").status_code == 503
+    finally:
+        admin_sql(
+            "ALTER TABLE fieldmaps.test_missing_template_items RENAME TO form_template_variables;"
+        )
