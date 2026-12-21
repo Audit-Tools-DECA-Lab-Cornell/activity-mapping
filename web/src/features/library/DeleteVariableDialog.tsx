@@ -88,7 +88,11 @@ export function DeleteVariableDialog({
 				setShown({ kind: "gone", message: result.message });
 				return;
 			case "failed":
-				setShown({ kind: "failed", failure: { status: "failed", message: result.message } });
+				// A refusal that needs a reload (blockers it did not name) offers Reload, never Delete again.
+				setShown({
+					kind: "failed",
+					failure: { status: "failed", message: result.message, conflict: result.reload === true }
+				});
 		}
 	}
 

@@ -99,9 +99,12 @@ export function parentPlan(
 			const level = variable.level === "universal" ? "organization" : variable.level;
 			return { kind: "lower-level", parent: variable, level, siteId: variable.site_id ?? null };
 		}
-		const answers = answersOf(variable);
-		const missing = answersAsked(question.dependsOn, name).find(answer => !answers.has(answer));
-		if (missing) return { kind: "parent-differs", parent: variable, answer: missing };
+		// A choice parent's answers are its option codes; a text or date parent's are literals the library checks.
+		if (variable.settings.kind === "one" || variable.settings.kind === "many") {
+			const answers = answersOf(variable);
+			const missing = answersAsked(question.dependsOn, name).find(answer => !answers.has(answer));
+			if (missing) return { kind: "parent-differs", parent: variable, answer: missing };
+		}
 		ids.set(name, variable.id);
 	}
 	if (unsaved.length === 0) return { kind: "ready", ids };

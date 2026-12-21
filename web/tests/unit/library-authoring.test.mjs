@@ -173,6 +173,33 @@ test("replace sends the whole variable without code, level or site; settings dro
 	assert.equal(settingsOf({ ...editing.question, label: "  Climbing  " }).label, "Climbing");
 });
 
+test("options that follow an earlier answer write to the variable's own data column, as typed now", () => {
+	const editing = draftOf(FOLLOWS);
+	const question = {
+		...editing.question,
+		exportColumn: " Play_Subtype_2 ",
+		dynamicFrom: {
+			question: PLAY_TYPE.id,
+			sets: {
+				physical: { code: "physical_kinds", exportColumn: "", label: "Physical", options: [] },
+				imaginative: {
+					code: "imaginative_kinds",
+					exportColumn: "Old_Column",
+					label: "Imaginative",
+					options: []
+				}
+			}
+		}
+	};
+	const settings = settingsOf(question);
+	assert.equal(settings.exportColumn, "Play_Subtype_2");
+	assert.deepEqual(
+		Object.values(settings.dynamicFrom.sets).map(set => set.exportColumn),
+		["Play_Subtype_2", "Play_Subtype_2"]
+	);
+	assert.equal(settings.dynamicFrom.question, PLAY_TYPE.id);
+});
+
 test("create sends one item per variable, with the site only for a Site variable, and rules may name new:<key>", () => {
 	const fresh = { ...blankDraft({ level: "site", siteId: SITE.id }), code: " Bench2 ", group: "Setting" };
 	const item = createItem(
@@ -418,6 +445,28 @@ test("a library parent that lost an answer the rule needs is caught before sendi
 	const plan = parentPlan(child, draft([playCopy(), child]), BY_ID, PROJECT_LEVEL);
 	assert.equal(plan.kind, "parent-differs");
 	assert.equal(plan.answer, "running");
+});
+
+test("a rule on a text or date parent is not checked against options it does not have", () => {
+	const notes = variable(
+		uuid(460),
+		"Notes9",
+		{ label: "Notes", exportColumn: "Notes_9", kind: "text" },
+		{ level: "project" }
+	);
+	const notesCopy = { ...question("Notes_9", "Record", { label: "Notes" }), librarySource: sourceTag(notes) };
+	const child = ruled("Notes_9", "yes");
+	const plan = parentPlan(child, draft([notesCopy, child]), byIdOf([notes]), PROJECT_LEVEL);
+	assert.equal(plan.kind, "ready");
+	assert.deepEqual(
+		saveItems(child, plan, { target: PROJECT_LEVEL, group: "Record", code: "Climb9", withParent: true })[0].settings
+			.dependsOn,
+		{
+			kind: "equals",
+			question: notes.id,
+			option: "yes"
+		}
+	);
 });
 
 test("a saved question's new tag names the new variable, unedited; a lost reply offers only matching codes to inspect", () => {

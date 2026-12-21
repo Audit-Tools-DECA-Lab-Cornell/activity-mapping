@@ -107,6 +107,18 @@ test("a display rule names variables by code and wording, on this level or highe
 	await expect(editor).not.toContainText("earlier in this form");
 });
 
+test("wording typed while a save is on its way stays, and shows as unsaved", async ({ page }) => {
+	await open(page);
+	const editor = savedEditor(page);
+	const wording = editor.getByLabel("Question Text", { exact: true });
+	await wording.fill("Main gate open at noon");
+	await editor.getByRole("button", { name: "Save changes" }).click();
+	await wording.fill("Main gate open at noon, east side");
+	await expect(page.getByText("Gate1 is saved").filter({ visible: true }).first()).toBeVisible();
+	await expect(wording).toHaveValue("Main gate open at noon, east side");
+	await expect(editor.getByRole("status").filter({ hasText: "Unsaved changes" })).toBeVisible();
+});
+
 test("a stale save keeps the edits and offers a reload; Discard puts the saved settings back", async ({ page }) => {
 	await open(page, "stale");
 	const editor = savedEditor(page);
@@ -194,6 +206,18 @@ test("a create whose reply was lost shows what the library has now, and nothing 
 	await expect(row).toContainText("Not in a library");
 	await dialog(page).getByRole("button", { name: "Use running_detail for this question" }).click();
 	await expect(row).toContainText("From the Project library · running_detail");
+});
+
+test("a create call that never came back reads the library too, and adopts nothing unless chosen", async ({ page }) => {
+	await open(page, "lost");
+	await draftList(page).getByRole("button", { name: "Save “Running detail” to library" }).click();
+	await dialog(page)
+		.getByLabel(/^Group/)
+		.fill("Play details");
+	await dialog(page).getByRole("button", { name: "Save to library" }).click();
+	await expect(dialog(page)).toContainText("did not confirm the save. Check the library below before you try again.");
+	await expect(dialog(page).getByRole("button", { name: "Use running_detail for this question" })).toBeVisible();
+	await expect(dialog(page)).not.toContainText("Save again when you are connected");
 });
 
 test("the editor and the dialog fit and pass axe at each width in Day and Dusk", async ({ page }) => {

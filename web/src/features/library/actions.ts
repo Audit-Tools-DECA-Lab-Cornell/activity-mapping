@@ -157,7 +157,8 @@ export type DeleteVariableResult =
 	| { readonly status: "stale"; readonly message: string }
 	/** It is no longer in the library: deleted elsewhere, by this delete whose reply was lost, or hidden now. */
 	| { readonly status: "gone"; readonly message: string }
-	| { readonly status: "failed"; readonly message: string };
+	/** `reload`: the library refused for a reason the page must read again to see; Delete is not offered again. */
+	| { readonly status: "failed"; readonly message: string; readonly reload?: boolean };
 
 const NOTHING = "Nothing was deleted.";
 const GONE_COPY = "This variable is no longer in the library, or you can no longer open it.";
@@ -194,7 +195,7 @@ export async function deleteVariableAction(request: z.input<typeof deleteInput>)
 			const blockers = namedBlockers(failure.libraryBlockers);
 			if (blockers)
 				return { status: "in-use", block: { templates: blockers.templates, variables: blockers.variables } };
-			return { status: "failed", message: `${NOTHING} ${IN_USE_UNNAMED}` };
+			return { status: "failed", message: `${NOTHING} ${IN_USE_UNNAMED}`, reload: true };
 		}
 		if (failure.status === 412 || failure.status === 428)
 			return { status: "stale", message: `${NOTHING} ${STALE_COPY}` };

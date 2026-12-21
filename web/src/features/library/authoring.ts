@@ -274,6 +274,18 @@ export function settingsOf(question: RawQuestion): Record<string, unknown> {
 		if (Array.isArray(value) && value.length === 0 && key === "options") continue;
 		body[key] = value;
 	}
+	// Options that follow an earlier answer write to the variable's one data column (contract "Shapes").
+	const dynamic = body.dynamicFrom as RawQuestion["dynamicFrom"] | undefined;
+	if (dynamic && typeof body.exportColumn === "string")
+		body.dynamicFrom = {
+			...dynamic,
+			sets: Object.fromEntries(
+				Object.entries(dynamic.sets).map(([key, set]) => [
+					key,
+					{ ...set, exportColumn: body.exportColumn as string }
+				])
+			)
+		};
 	return body;
 }
 

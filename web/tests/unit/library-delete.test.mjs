@@ -162,6 +162,7 @@ test("a refusal whose blockers cannot be read, or name none, still deletes nothi
 		};
 		const result = await deleteVariableAction(request());
 		assert.equal(result.status, "failed", JSON.stringify(details));
+		assert.equal(result.reload, true, "the dialog offers Reload, not Delete");
 		assert.match(
 			result.message,
 			/^Nothing was deleted\. Other variables or templates still need this variable, but Activity Maps did not say which\./

@@ -10,7 +10,7 @@ import { Mono } from "@/components/contour/Mono";
 import { Note } from "@/components/contour/Note";
 import { Select } from "@/components/contour/Select";
 import { TextInput } from "@/components/contour/TextInput";
-import { rejectedWith } from "@/lib/action-rejection";
+import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import { PRODUCT_NAME } from "@/lib/brand";
 import type { LibrarySource } from "@/lib/forms";
 
@@ -120,7 +120,10 @@ export function SaveToLibraryDialog({
 			try {
 				outcome = await create(items);
 			} catch (error) {
-				return setFailure({ message: rejectedWith(error, "kept", NOTHING) });
+				// Known not to have run: say so. Otherwise it may have been created: read before saying more.
+				const cause = causeOf(error);
+				if (cause !== "unknown") return setFailure({ message: rejectionCopy(cause, "kept", NOTHING) });
+				outcome = { status: "unconfirmed" };
 			}
 			if (outcome.status === "created") {
 				onTagged(tagsFor(outcome.variables, new Date().toISOString()));
