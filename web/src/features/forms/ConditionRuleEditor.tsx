@@ -11,6 +11,28 @@ import { availableOptions } from "./available-options";
 import type { RawQuestion } from "./raw";
 
 type Rule = Exclude<Condition, { kind: "all" | "any" }>;
+
+/**
+ * How a rule names what it depends on. A form's rule names an earlier question by its wording and ID; a library
+ * variable's rule names another variable by its code and wording, never by its identity.
+ */
+export type RuleNaming = {
+	/** The field's label. */
+	readonly target: string;
+	/** A choice as the list shows it. */
+	readonly describe: (question: RawQuestion) => string;
+	/** The choice shown when the rule names something that is not among the choices. */
+	readonly missing: (id: string) => string;
+	/** Said under "Show this question" when there is nothing to choose from. */
+	readonly none: string;
+};
+
+export const FORM_NAMING: RuleNaming = {
+	target: "Earlier question",
+	describe: question => `${question.label} (${question.id})`,
+	missing: id => `${id} — choose an earlier question`,
+	none: "Conditions can refer to questions earlier in this form."
+};
 const OPERATORS = [
 	{ kind: "answered", label: "Has an answer" },
 	{ kind: "equals", label: "Equals" },
@@ -22,12 +44,14 @@ export function ConditionRuleEditor({
 	value,
 	earlier,
 	readOnly,
-	onChange
+	onChange,
+	naming = FORM_NAMING
 }: {
 	value: Rule;
 	earlier: readonly RawQuestion[];
 	readOnly: boolean;
 	onChange: (condition: Condition) => void;
+	naming?: RuleNaming;
 }) {
 	const id = useId();
 	const target = earlier.find(question => question.id === value.question);
@@ -50,19 +74,17 @@ export function ConditionRuleEditor({
 	}
 	return (
 		<div className="flex min-w-0 flex-col gap-3">
-			<Field label="Earlier question" htmlFor={`${id}-question`}>
+			<Field label={naming.target} htmlFor={`${id}-question`}>
 				{readOnly ? (
-					<TextInput value={target ? `${target.label} (${target.id})` : value.question} readOnly />
+					<TextInput value={target ? naming.describe(target) : naming.missing(value.question)} readOnly />
 				) : (
 					<Select
 						value={value.question}
 						onChange={event => onChange({ kind: "answered", question: event.target.value })}>
-						{!target && (
-							<option value={value.question}>{value.question} — choose an earlier question</option>
-						)}
+						{!target && <option value={value.question}>{naming.missing(value.question)}</option>}
 						{earlier.map(question => (
 							<option key={question.id} value={question.id}>
-								{question.label} ({question.id})
+								{naming.describe(question)}
 							</option>
 						))}
 					</Select>

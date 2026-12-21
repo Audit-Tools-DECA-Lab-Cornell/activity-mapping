@@ -1,22 +1,35 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { ProjectLibraryGate } from "@/features/library/gates";
-import { LibraryNotYet } from "@/features/library/LibraryNotYet";
-import { projectHref } from "@/features/shell/navigation";
+import { VariableLoading, VariablePage } from "@/features/library/VariablePage";
 
 export const metadata: Metadata = { title: "Variable" };
 
-/** One variable this project can use, read-only for anyone who may not change its level. */
-export default async function ProjectVariablePage({ params }: { params: Promise<{ org: string; project: string }> }) {
-	const { org, project } = await params;
+/**
+ * One variable this project can use, of any level: settings, preview and usage (4.3). Read-only for anyone who
+ * may not change its level; project managers and viewers may open it.
+ */
+export default async function ProjectVariablePage({
+	params
+}: {
+	params: Promise<{ org: string; project: string; variable: string }>;
+}) {
+	const { org, project, variable } = await params;
+	const place = { scope: "project", org, project } as const;
 	return (
 		<ProjectLibraryGate org={org} project={project} title="Variable">
-			<LibraryNotYet
-				title="Variable"
-				breadcrumbs={[{ label: "Library", href: projectHref(org, project, "library") }, { label: "Variable" }]}
-				place="project"
-				feature="variable"
-			/>
+			{ref => (
+				<Suspense fallback={<VariableLoading place={place} />}>
+					<VariablePage
+						place={place}
+						scopeId={ref.id}
+						projectId={ref.id}
+						placeName={ref.name}
+						variableId={variable}
+					/>
+				</Suspense>
+			)}
 		</ProjectLibraryGate>
 	);
 }

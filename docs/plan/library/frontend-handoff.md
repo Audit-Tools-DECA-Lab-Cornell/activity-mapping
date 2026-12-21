@@ -37,3 +37,11 @@ Local verification on 2026-12-15 covered 788 unit tests, 11 applicable specimen 
 - Hosted acceptance.
 - Save to library and variable CRUD (BE-29, WEB-63).
 - Reference templates.
+
+## Variable page, delete and prepared authoring (2026-12-21, branch, not merged)
+
+Status and evidence are in `web/PLAN.md` under WEB-63, WEB-66 and WEB-67. This follows `variable-authoring-handoff.md`.
+
+- **Variable page (WEB-63).** `VariablePage` reads the scoped variable detail (with its ETag), its usage and the scope's library, after the page's gate. Library rows and source lines open it; `?variable=` redirects to it, so earlier links still land on the variable.
+- **Delete.** `features/library/write.ts` calls `deleteProjectLibraryVariable` / `deleteOrgLibraryVariable` with the loaded ETag as `If-Match`; `deleteVariableAction` checks the role first and maps each answer. `refusals.ts` turns `ApiError`'s library fields into one refusal type and never treats a missing or empty blocker list as permission. Verified against PR #75's API with its migrations on the local stack.
+- **Prepared, not on a route.** `authoring.ts`, `VariableEditor`, `save-to-library.ts` and `SaveToLibraryDialog` build the contract's create and replace bodies and word the refusals. They appear only on the dev-only `/dev/variable-editor` with made-up answers. To wire them: add create and replace Server Actions beside `deleteVariableAction` (same role checks; replace sends `If-Match`; no automatic retry; after an ambiguous create, reread and let the manager inspect before adopting), render `VariableEditor` on New variable and on the variable page for `can_edit`, and add Save to library to Question settings for managers with `levelChoices`.

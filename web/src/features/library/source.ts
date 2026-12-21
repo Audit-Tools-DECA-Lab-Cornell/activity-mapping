@@ -37,12 +37,9 @@ export type SourceState =
 	| { readonly kind: "gone" }
 	| { readonly kind: "unchecked"; readonly failure: Failure };
 
-/**
- * The project library row that opens a variable. The variable page is not built yet (WEB-63), so the link
- * opens the variable's row in place on the Library page.
- */
+/** The variable's page in the project's library (LIBRARY-UI.md 4.3), which a copied question's source links to. */
 export function variableHref(org: string, project: string, variableId: string): string {
-	return projectHref(org, project, `library?variable=${encodeURIComponent(variableId)}`);
+	return projectHref(org, project, `library/variables/${encodeURIComponent(variableId)}`);
 }
 
 export function sourceState(tag: LibrarySource, load: LibraryLoad, org: string, project: string): SourceState {

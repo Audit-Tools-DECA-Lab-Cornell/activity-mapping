@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { buttonClasses } from "@/components/contour/buttonClasses";
@@ -31,84 +32,75 @@ import {
 	sortedEntries,
 	sortedSites
 } from "./model";
-import { FORMATS, type Library, type LibraryEntry, type LibrarySite, type LibraryVariable } from "./schema";
-import { LevelText, VariableDetails } from "./VariableDetails";
+import { FORMATS, type Library, type LibraryEntry, type LibrarySite } from "./schema";
+import { type LibraryPlace, variablePageHref } from "./variable";
+import { LevelText } from "./VariableDetails";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 export type LibraryScreenProps = {
-	scope: LibraryScope;
+	/** Where the page is, for each variable's address; its scope decides the levels shown. */
+	place: LibraryPlace;
 	library: Library;
 	/** The address's filters on the first render: "level=project&q=age". */
 	search: string;
-	/** A variable to open and show on the first render, from `?variable=<id>`; null for none. */
-	opened?: string | null;
 };
 
 /**
  * The Library page's variables (LIBRARY-UI.md 4.2): level chips with counts, group and format filters,
  * a search, and the table. Everything loaded once; every filter runs here and is written to the address,
- * so a filtered view survives a reload and can be shared. Read-only: a row opens its settings in place.
+ * so a filtered view survives a reload and can be shared. A row opens the variable's page (4.3).
  */
-export function LibraryScreen({ scope, library, search, opened = null }: LibraryScreenProps) {
+export function LibraryScreen({ place, library, search }: LibraryScreenProps) {
+	const scope: LibraryScope = place.scope;
 	const sites = useMemo(() => sortedSites(library.sites), [library.sites]);
 	const entries = useMemo(() => sortedEntries(library.variables, sites), [library.variables, sites]);
 	const groups = useMemo(() => libraryGroups(entries), [entries]);
 	const chips = useMemo(() => levelChips(entries, sites, scope), [entries, sites, scope]);
-	const byId = useMemo(() => new Map(entries.map(({ variable }) => [variable.id, variable])), [entries]);
 
 	const [view, setView] = useState<LibraryView>(() =>
 		parseLibraryView(new URLSearchParams(search), { scope, sites, groups })
 	);
 	const [query, setQuery] = useState(view.q);
 	const deferredQuery = useDeferredValue(query);
-	const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(opened ? [opened] : []));
-	// Only a source link owns an address target. Expanding unrelated rows leaves it intact.
-	const [target, setTarget] = useState(opened);
 	const chipsRef = useRef<HTMLDivElement>(null);
 
-	// A link to one variable opens its row and takes focus to it: the table's row, or below 640 px its card.
-	useEffect(() => {
-		if (!opened) return;
-		const toggles = document.querySelectorAll<HTMLElement>(
-			`[aria-controls="library-row-${opened}"], [aria-controls="library-card-${opened}"]`
-		);
-		const shown = [...toggles].find(toggle => toggle.offsetParent !== null);
-		shown?.focus({ preventScroll: true });
-		shown?.scrollIntoView({ block: "center" });
-	}, [opened]);
-
 	// The address follows the view: at once for a chip or a select, a moment after typing stops for the search.
+	const pendingAddress = useRef<number | null>(null);
 	useEffect(() => {
-		const timer = window.setTimeout(() => writeAddress({ ...view, q: query }, target), SEARCH_DEBOUNCE_MS);
-		return () => window.clearTimeout(timer);
-	}, [view, query, target]);
+		const timer = window.setTimeout(() => {
+			pendingAddress.current = null;
+			writeAddress({ ...view, q: query });
+		}, SEARCH_DEBOUNCE_MS);
+		pendingAddress.current = timer;
+		return () => {
+			window.clearTimeout(timer);
+			pendingAddress.current = null;
+		};
+	}, [view, query]);
+
+	/**
+	 * Before a row's link leaves the page: the search still waiting to reach the address is written now, so Back
+	 * returns to this view, and not later, when it would replace the address under the navigation and stop it.
+	 */
+	function settleAddress() {
+		if (pendingAddress.current === null) return;
+		window.clearTimeout(pendingAddress.current);
+		pendingAddress.current = null;
+		writeAddress({ ...view, q: query });
+	}
 
 	function change(patch: Partial<Omit<LibraryView, "q">>) {
 		const next = { ...view, ...patch };
-		setTarget(null);
 		setView(next);
 		writeAddress({ ...next, q: query });
 	}
 
 	function clearFilters() {
-		setTarget(null);
 		setView(DEFAULT_VIEW);
 		setQuery("");
 		writeAddress(DEFAULT_VIEW);
 		chipsRef.current?.querySelector("button")?.focus();
-	}
-
-	function toggle(id: string) {
-		if (id === target) {
-			setTarget(null);
-			writeAddress({ ...view, q: query });
-		}
-		setOpen(previous => {
-			const next = new Set(previous);
-			if (!next.delete(id)) next.add(id);
-			return next;
-		});
 	}
 
 	const shown = filterEntries(entries, { ...view, q: deferredQuery }, groups);
@@ -158,9 +150,8 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 				usedIn={scope === "project" ? "Used in this project" : "Used in this organization"}
 				entries={shown}
 				sites={sites}
-				byId={byId}
-				open={open}
-				onToggle={toggle}
+				place={place}
+				onOpen={settleAddress}
 			/>
 		);
 	}
@@ -210,10 +201,7 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 							placeholder="Code, name, data column or answer option"
 							value={query}
 							maxLength={SEARCH_MAX}
-							onChange={event => {
-								setTarget(null);
-								setQuery(event.target.value);
-							}}
+							onChange={event => setQuery(event.target.value)}
 							data-shortcut-search=""
 							aria-keyshortcuts="/"
 							autoComplete="off"
@@ -266,8 +254,8 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 }
 
 /** Replaces the address without a navigation: the list is already here, so nothing is read again. */
-function writeAddress(view: LibraryView, target: string | null = null) {
-	const next = `${window.location.pathname}${libraryQuery(view, target)}${window.location.hash}`;
+function writeAddress(view: LibraryView) {
+	const next = `${window.location.pathname}${libraryQuery(view)}${window.location.hash}`;
 	if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`)
 		window.history.replaceState(null, "", next);
 }
@@ -278,13 +266,13 @@ type RowsProps = {
 	usedIn: string;
 	entries: readonly LibraryEntry[];
 	sites: readonly LibrarySite[];
-	byId: ReadonlyMap<string, LibraryVariable>;
-	open: ReadonlySet<string>;
-	onToggle: (id: string) => void;
+	place: LibraryPlace;
+	/** Called as a row's link is followed, before the page leaves. */
+	onOpen: () => void;
 };
 
-/** The table, and below 640 px one card per variable. A variable's settings open under its row. */
-function VariableRows({ caption, usedIn, entries, sites, byId, open, onToggle }: RowsProps) {
+/** The table, and below 640 px one card per variable. A variable's name opens its page. */
+function VariableRows({ caption, usedIn, entries, sites, place, onOpen }: RowsProps) {
 	return (
 		<>
 			<div className="hidden border-t border-rule sm:block">
@@ -300,105 +288,70 @@ function VariableRows({ caption, usedIn, entries, sites, byId, open, onToggle }:
 						</tr>
 					</THead>
 					<TBody>
-						{entries.map(({ variable, used_in_forms }) => {
-							const expanded = open.has(variable.id);
-							const details = `library-row-${variable.id}`;
-							return (
-								<Fragment key={variable.id}>
-									<Tr selected={expanded}>
-										<Td mono nowrap>
-											{variable.code}
-										</Td>
-										<Td>
-											<Disclosure
-												label={variable.settings.label}
-												expanded={expanded}
-												controls={details}
-												onToggle={() => onToggle(variable.id)}
-											/>
-										</Td>
-										<Td>{variable.group}</Td>
-										<Td>{formatLabel(variable.settings.kind)}</Td>
-										<Td>
-											<LevelText variable={variable} sites={sites} />
-										</Td>
-										<Td mono nowrap>
-											{plural(used_in_forms, "form")}
-										</Td>
-									</Tr>
-									<tr id={details} hidden={!expanded}>
-										<td colSpan={6} className="border-t border-rule bg-ground px-island-pad py-5">
-											{expanded && <VariableDetails variable={variable} byId={byId} />}
-										</td>
-									</tr>
-								</Fragment>
-							);
-						})}
+						{entries.map(({ variable, used_in_forms }) => (
+							<Tr key={variable.id}>
+								<Td mono nowrap>
+									{variable.code}
+								</Td>
+								<Td>
+									<VariableLink
+										label={variable.settings.label}
+										href={variablePageHref(place, variable.id)}
+										onOpen={onOpen}
+									/>
+								</Td>
+								<Td>{variable.group}</Td>
+								<Td>{formatLabel(variable.settings.kind)}</Td>
+								<Td>
+									<LevelText variable={variable} sites={sites} />
+								</Td>
+								<Td mono nowrap>
+									{plural(used_in_forms, "form")}
+								</Td>
+							</Tr>
+						))}
 					</TBody>
 				</Table>
 			</div>
 			<ul aria-label={caption} className="divide-y divide-rule border-t border-rule sm:hidden">
-				{entries.map(({ variable, used_in_forms }) => {
-					const expanded = open.has(variable.id);
-					const details = `library-card-${variable.id}`;
-					return (
-						<li
-							key={variable.id}
-							className={cx(
-								"flex flex-col gap-3 px-island-pad py-4",
-								expanded && "bg-well selected-bar"
-							)}>
-							<Disclosure
-								label={variable.settings.label}
-								expanded={expanded}
-								controls={details}
-								onToggle={() => onToggle(variable.id)}
-							/>
-							<dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1">
-								<CardFact label="Code" mono>
-									{variable.code}
-								</CardFact>
-								<CardFact label="Group">{variable.group}</CardFact>
-								<CardFact label="Format">{formatLabel(variable.settings.kind)}</CardFact>
-								<CardFact label="Level">
-									<LevelText variable={variable} sites={sites} />
-								</CardFact>
-								<CardFact label={usedIn} mono>
-									{plural(used_in_forms, "form")}
-								</CardFact>
-							</dl>
-							<div id={details} hidden={!expanded}>
-								{expanded && <VariableDetails variable={variable} byId={byId} />}
-							</div>
-						</li>
-					);
-				})}
+				{entries.map(({ variable, used_in_forms }) => (
+					<li key={variable.id} className="flex flex-col gap-3 px-island-pad py-4">
+						<VariableLink
+							label={variable.settings.label}
+							href={variablePageHref(place, variable.id)}
+							onOpen={onOpen}
+						/>
+						<dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1">
+							<CardFact label="Code" mono>
+								{variable.code}
+							</CardFact>
+							<CardFact label="Group">{variable.group}</CardFact>
+							<CardFact label="Format">{formatLabel(variable.settings.kind)}</CardFact>
+							<CardFact label="Level">
+								<LevelText variable={variable} sites={sites} />
+							</CardFact>
+							<CardFact label={usedIn} mono>
+								{plural(used_in_forms, "form")}
+							</CardFact>
+						</dl>
+					</li>
+				))}
 			</ul>
 		</>
 	);
 }
 
-function Disclosure({
-	label,
-	expanded,
-	controls,
-	onToggle
-}: {
-	label: string;
-	expanded: boolean;
-	controls: string;
-	onToggle: () => void;
-}) {
+/** A variable's name, opening its page: a 44 px target, in ink, as the rest of the row. */
+function VariableLink({ label, href, onOpen }: { label: string; href: string; onOpen: () => void }) {
 	return (
-		<button
-			type="button"
-			aria-expanded={expanded}
-			aria-controls={controls}
-			onClick={onToggle}
-			className="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-ink hover:underline">
-			<Icon name={expanded ? "chevron-down" : "chevron-right"} size={18} className="shrink-0" />
+		<Link
+			href={href}
+			prefetch={false}
+			onClick={onOpen}
+			className="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-ink underline-offset-4 hover:underline">
 			<span>{label}</span>
-		</button>
+			<Icon name="chevron-right" size={18} className="shrink-0" />
+		</Link>
 	);
 }
 

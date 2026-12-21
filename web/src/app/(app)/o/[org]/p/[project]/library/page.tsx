@@ -28,7 +28,7 @@ export default async function ProjectLibraryPage({
 						lead="Variables this project's forms can use: Universal, this organization's, this project's and its sites'."
 					/>
 					<Suspense fallback={<LibraryLoading />}>
-						<LibraryCatalog scope="project" scopeId={ref.id} query={query} />
+						<LibraryCatalog place={{ scope: "project", org, project }} scopeId={ref.id} query={query} />
 					</Suspense>
 				</div>
 			)}

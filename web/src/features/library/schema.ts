@@ -113,3 +113,73 @@ export type LibraryEntry = Library["variables"][number];
 export type LibraryVariable = LibraryEntry["variable"];
 export type LibrarySettings = LibraryVariable["settings"];
 export type LibrarySite = Library["sites"][number];
+
+/**
+ * One variable as `GET …/variables/{id}` sends it (contract "Shapes"): the entity with its strong ETag and
+ * times, and nothing about where it is used, so the ETag changes only when the variable does.
+ */
+export const variableDetailSchema = variableSchema.extend({
+	etag: z.string().min(1),
+	created_at: z.string().min(1),
+	updated_at: z.string().min(1)
+});
+
+export type VariableDetail = z.infer<typeof variableDetailSchema>;
+
+/** Another variable named by a usage answer or a refusal (`VariableLink`). */
+export const variableLinkSchema = z.object({
+	id: z.string().regex(UUID),
+	code: z.string().min(1),
+	label: z.string(),
+	level: z.enum(LEVELS),
+	organization_id: z.string().nullish(),
+	project_id: z.string().nullish(),
+	site_id: z.string().nullish()
+});
+
+/** A form template named by a usage answer or a refusal (`TemplateLink`). */
+export const templateLinkSchema = z.object({
+	id: z.string().regex(UUID),
+	name: z.string(),
+	level: z.enum(["universal", "organization"]),
+	organization_id: z.string().nullish()
+});
+
+const usageVersionSchema = z.object({
+	version_id: z.string().min(1),
+	version_code: z.string().min(1),
+	version: z.number().int(),
+	state: z.enum(["draft", "published", "retired"]),
+	title: z.string().nullish()
+});
+
+const usageFormSchema = z.object({
+	form_id: z.string().min(1),
+	form_code: z.string().min(1),
+	name: z.string(),
+	project_id: z.string().min(1),
+	project_code: z.string().min(1),
+	organization_id: z.string().min(1),
+	organization_slug: z.string().min(1),
+	/** Newest first, retired versions included. */
+	versions: z.array(usageVersionSchema)
+});
+
+/**
+ * `GET …/variables/{id}/usage`: where the variable is used in this project (or organization), counting only
+ * forms the caller may open, the templates that list it, the variables whose rules need it, and whether the
+ * caller may change it.
+ */
+export const variableUsageSchema = z.object({
+	can_edit: z.boolean(),
+	used_in_forms: z.number().int().min(0),
+	forms: z.array(usageFormSchema),
+	templates: z.array(templateLinkSchema),
+	dependent_variables: z.array(variableLinkSchema)
+});
+
+export type VariableLink = z.infer<typeof variableLinkSchema>;
+export type TemplateLink = z.infer<typeof templateLinkSchema>;
+export type VariableUsage = z.infer<typeof variableUsageSchema>;
+export type UsageForm = VariableUsage["forms"][number];
+export type UsageVersion = UsageForm["versions"][number];
