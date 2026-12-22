@@ -78,11 +78,15 @@ test("a new variable is checked before sending, then saved", async ({ page }) =>
 	await fillNew(editor, "Bench2");
 	await expect(editor.getByRole("status").filter({ hasText: "Unsaved changes" })).toBeVisible();
 	await editor.getByRole("button", { name: "Save variable" }).click();
+	// A code typed while the save is on its way is not the one saved, and is not shown as if it were.
+	await editor.getByLabel("Code", { exact: true }).fill("Bench9");
 	// The toast, and the copy Radix reads out for it.
 	await expect.poll(() => page.getByText("Bench2 is saved").filter({ visible: true }).count()).toBeGreaterThan(0);
 	await expect(editor.getByRole("status").filter({ hasText: "All changes saved" })).toBeVisible();
 	// Saved once, it is the variable it now is: its code is fixed and the next save replaces it.
 	await expect(editor.getByLabel("Code", { exact: true })).toHaveCount(0);
+	await expect(editor.getByText("Bench2", { exact: true })).toBeVisible();
+	await expect(editor).not.toContainText("Bench9");
 	await expect(editor.getByRole("button", { name: "Save changes" })).toBeVisible();
 });
 

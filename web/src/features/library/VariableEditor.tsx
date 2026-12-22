@@ -160,9 +160,10 @@ export function VariableEditor({
 			switch (outcome.status) {
 				case "saved": {
 					// What was sent is what the library holds; anything typed since stays, and shows as unsaved.
-					const id = outcome.variable.id;
-					setBaseline({ ...draft, question: { ...draft.question, id } });
-					setDraft(current => ({ ...current, question: { ...current.question, id } }));
+					// The code is fixed once saved, so it is the library's, whatever was typed into it meanwhile.
+					const { id, code } = outcome.variable;
+					setBaseline({ ...draft, code, question: { ...draft.question, id } });
+					setDraft(current => ({ ...current, code, question: { ...current.question, id } }));
 					setCreated(true);
 					toast({ title: `${outcome.variable.code} is saved`, description: FORMS_KEEP_COPY, tone: "saved" });
 					onSaved?.(outcome.variable);
