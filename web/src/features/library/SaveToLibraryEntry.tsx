@@ -1,18 +1,17 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { type RefObject, useMemo, useRef } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Note } from "@/components/contour/Note";
 import { useToast } from "@/components/contour/Toast";
-import type { LibrarySource } from "@/lib/forms";
 
 import type { RawDefinition, RawQuestion } from "../forms/raw";
-import { createVariablesAction, readEditorLibraryAction } from "./actions";
+import { createVariablesAction } from "./actions";
 import { levelChoices, saveRefusal } from "./authoring";
 import { LEVEL_LABEL, sortedSites } from "./model";
+import type { LinkedVariable, LostSave } from "./save-to-library";
 import { type CreateOutcome, SaveToLibraryDialog } from "./SaveToLibraryDialog";
-import type { LibraryVariable } from "./schema";
 import { type LibraryLoad, retryHelps } from "./source";
 
 /**
@@ -27,30 +26,41 @@ export function SaveToLibraryEntry({
 	question,
 	raw,
 	load,
+	lost,
 	orgManager,
 	open,
+	sourceLine,
 	onOpen,
 	onClose,
 	onRetry,
-	onTagged
+	onLinked,
+	onLost
 }: {
 	org: string;
 	project: string;
 	question: RawQuestion;
 	raw: RawDefinition;
 	load: LibraryLoad;
+	/** This question's earlier save whose answer never came back. */
+	lost: LostSave | null;
 	orgManager: boolean;
 	open: boolean;
+	/** The source line that takes this button's place once the question is saved, for focus to go to. */
+	sourceLine: RefObject<HTMLElement | null>;
 	onOpen: () => void;
 	onClose: () => void;
 	onRetry: () => void;
-	onTagged: (tags: ReadonlyMap<string, LibrarySource>) => void;
+	/** Puts the sources on the form's questions. False when the form was left before the library answered. */
+	onLinked: (linked: readonly LinkedVariable[]) => boolean;
+	onLost: (lost: LostSave) => void;
 }) {
 	const toast = useToast();
 	const opener = useRef<HTMLButtonElement>(null);
 	const library = load.status === "done" ? load.library : null;
-	const variables = useMemo(() => library?.variables.map(entry => entry.variable) ?? [], [library]);
-	const byId = useMemo(() => new Map(variables.map(variable => [variable.id, variable])), [variables]);
+	const byId = useMemo(
+		() => new Map(library?.variables.map(entry => [entry.variable.id, entry.variable] as const)),
+		[library]
+	);
 	const choices = useMemo(
 		() =>
 			library ? levelChoices("project", { projectManager: true, orgManager }, sortedSites(library.sites)) : [],
@@ -74,15 +84,12 @@ export function SaveToLibraryEntry({
 		}
 	}
 
-	async function reread(): Promise<readonly LibraryVariable[] | null> {
-		const read = await readEditorLibraryAction({ org, project });
-		return read.status === "done" ? read.library.variables.map(entry => entry.variable) : null;
-	}
-
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<p className="type-small text-ink-2">This question is not in a library.</p>
+				<p className="type-small text-ink-2">
+					{lost ? "Its last save to the library was not confirmed." : "This question is not in a library."}
+				</p>
 				<Button
 					ref={opener}
 					variant="outline"
@@ -108,27 +115,31 @@ export function SaveToLibraryEntry({
 					</span>
 				</Note>
 			)}
-			{open && library && choices.length > 0 && (
+			{open && load.status === "done" && choices.length > 0 && (
 				<SaveToLibraryDialog
 					key={question.id}
 					question={question}
 					raw={raw}
-					variables={variables}
+					load={load}
 					choices={choices}
 					create={create}
-					reread={reread}
-					onTagged={tags => {
-						onTagged(tags);
-						const saved = tags.get(question.id);
+					onLinked={linked => {
+						const kept = onLinked(linked);
+						const saved = linked.find(each => each.questionId === question.id)?.variable;
 						if (saved)
 							toast({
 								title: `${saved.code} is in the ${LEVEL_LABEL[saved.level]} library`,
-								description: "Save the draft to keep its source on this question.",
+								description: kept
+									? "Save the draft to keep its source on this question."
+									: "You left the form before the library answered, so the question there is not linked to it.",
 								tone: "saved"
 							});
 					}}
+					lost={lost}
+					onLost={onLost}
+					onCheck={onRetry}
 					open
-					returnFocus={opener}
+					returnFocus={() => opener.current ?? sourceLine.current}
 					onOpenChange={next => {
 						if (!next) onClose();
 					}}

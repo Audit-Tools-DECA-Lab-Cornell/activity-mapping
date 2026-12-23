@@ -124,7 +124,7 @@ function ToastCard({ entry, onOpenChange }: { entry: ToastEntry; onOpenChange: (
 					<Icon name={NOTE_ICON[tone]} size={16} />
 				</span>
 			)}
-			<div className="min-w-0 flex-1">
+			<div className="min-w-0 flex-1 wrap-anywhere">
 				<ToastPrimitive.Title className="type-body">{entry.title}</ToastPrimitive.Title>
 				{entry.description != null && (
 					<ToastPrimitive.Description className="type-small">{entry.description}</ToastPrimitive.Description>

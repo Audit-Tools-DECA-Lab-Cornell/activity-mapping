@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Checkbox } from "@/components/contour/Checkbox";
@@ -11,22 +11,22 @@ import { Note } from "@/components/contour/Note";
 import { Select } from "@/components/contour/Select";
 import { TextInput } from "@/components/contour/TextInput";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
-import { PRODUCT_NAME } from "@/lib/brand";
-import type { LibrarySource } from "@/lib/forms";
 
 import type { RawDefinition, RawQuestion } from "../forms/raw";
 import { CODE_PATTERN, type CreateItem, type LevelChoice, LIMITS, type SaveRefusal, takenCodes } from "./authoring";
 import { LEVEL_LABEL } from "./model";
 import {
-	adoptionCandidates,
-	CHILD_KEY,
-	PARENT_KEY,
+	checkLostSave,
+	type LinkedVariable,
+	type LostSave,
+	lostSaveNote,
 	parentPlan,
 	planSentence,
-	savedTag,
-	saveItems
+	saveItems,
+	sentVariables
 } from "./save-to-library";
 import type { LibraryVariable } from "./schema";
+import type { LibraryOnScreen } from "./source";
 
 const NOTHING = "Nothing was saved.";
 
@@ -41,20 +41,24 @@ export type CreateOutcome =
 export type SaveToLibraryDialogProps = {
 	question: RawQuestion;
 	raw: RawDefinition;
-	/** The project's library as the editor read it. */
-	variables: readonly LibraryVariable[];
+	/** The project's library as the editor read it, and whether it is being read again. */
+	load: LibraryOnScreen;
 	/** The levels this person may save to here (`levelChoices`). */
 	choices: readonly LevelChoice[];
 	/** Sends the one or two create items. */
 	create: (items: CreateItem[]) => Promise<CreateOutcome>;
-	/** Reads the library again after an unconfirmed create, to show what is there now. */
-	reread: () => Promise<readonly LibraryVariable[] | null>;
-	/** The source tags the saved questions carry now, by question ID. The draft stores them at its next save. */
-	onTagged: (tags: ReadonlyMap<string, LibrarySource>) => void;
+	/** The questions now in the library, each with its variable. The draft stores their sources at its next save. */
+	onLinked: (linked: readonly LinkedVariable[]) => void;
+	/** This question's earlier save whose answer never came back. The form editor keeps it while this is closed. */
+	lost: LostSave | null;
+	/** Keeps a save whose answer never came back, and reads the library again. */
+	onLost: (lost: LostSave) => void;
+	/** Reads the library again, for what became of `lost`. */
+	onCheck: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** Where focus goes when the dialog closes: the button that opened it, when it is still there. */
-	returnFocus?: RefObject<HTMLElement | null>;
+	/** Where focus goes when the dialog closes, once the page has changed. */
+	returnFocus?: () => HTMLElement | null;
 };
 
 /**
@@ -62,45 +66,55 @@ export type SaveToLibraryDialogProps = {
  * the one parent its display rule may bring. A parent on a lower level is refused with the level to use; two
  * unsaved parents ask for one to be saved first. After saving, the question gains its source tag; the draft
  * shows unsaved until its next ordinary save. After an unconfirmed create, the library is read again and any
- * variable with the code is offered to inspect and use, never adopted on its own.
+ * variable with the code is offered to inspect and use, never adopted on its own, also after this is closed and
+ * opened again.
  */
 export function SaveToLibraryDialog({
 	question,
 	raw,
-	variables,
+	load,
 	choices,
 	create,
-	reread,
-	onTagged,
+	onLinked,
+	lost,
+	onLost,
+	onCheck,
 	open,
 	onOpenChange,
 	returnFocus
 }: SaveToLibraryDialogProps) {
 	const id = useId();
-	const [choiceIndex, setChoiceIndex] = useState(0);
-	const [group, setGroup] = useState("");
-	const [code, setCode] = useState(question.code);
-	const [withParent, setWithParent] = useState(true);
+	// Opened again after a save that was not answered, it holds what that save sent.
+	const [filter, setFilter] = useState(lost?.target.filter ?? null);
+	const [group, setGroup] = useState(lost?.group ?? "");
+	const [code, setCode] = useState(
+		() => lost?.variables.find(each => each.questionId === question.id)?.code ?? question.code
+	);
+	const [withParent, setWithParent] = useState(lost?.withParent ?? true);
 	const [problems, setProblems] = useState<{ code?: string; group?: string }>({});
 	const [failure, setFailure] = useState<SaveRefusal | { message: string } | null>(null);
-	const [candidates, setCandidates] = useState<readonly LibraryVariable[]>([]);
-	const [pending, start] = useTransition();
+	// Its own state and no transition: React holds every navigation until a transition's request is answered.
+	const [sending, setSending] = useState(false);
+	const saveButton = useRef<HTMLButtonElement>(null);
 
-	const target = choices[choiceIndex] ?? choices[0];
+	// By its own name, since the list may be a newer one after the library was read again.
+	const target = choices.find(choice => choice.filter === filter) ?? choices[0];
+	const variables = useMemo(() => load.library.variables.map(entry => entry.variable), [load.library]);
 	const byId = useMemo(() => new Map(variables.map(variable => [variable.id, variable])), [variables]);
 	const groups = useMemo(() => [...new Set(variables.map(variable => variable.group))].sort(), [variables]);
 	const plan = target ? parentPlan(question, raw, byId, target) : null;
 	const sentence = plan ? planSentence(plan, question) : null;
 
+	const check = lost && checkLostSave(lost, load);
+	const checking = check?.kind === "checking";
+	// Another save is on its way: what became of the one before it is said again once this one is answered.
+	const note = lost && check && !sending ? lostSaveNote(lost, check) : null;
+
 	if (!target || !plan) return null;
 
-	function tagsFor(created: ReadonlyMap<string, LibraryVariable>, at: string): Map<string, LibrarySource> {
-		const tags = new Map<string, LibrarySource>();
-		const child = created.get(CHILD_KEY);
-		if (child) tags.set(question.id, savedTag(child, at));
-		const parent = created.get(PARENT_KEY);
-		if (parent && plan?.kind === "with-parent") tags.set(plan.parent.id, savedTag(parent, at));
-		return tags;
+	function link(linked: readonly LinkedVariable[]) {
+		onLinked(linked);
+		onOpenChange(false);
 	}
 
 	function submit() {
@@ -114,11 +128,15 @@ export function SaveToLibraryDialog({
 		if (group.trim() === "") found.group = "Choose a group or type a new one.";
 		setProblems(found);
 		setFailure(null);
-		setCandidates([]);
 		if (Object.keys(found).length > 0) return;
 		const items = saveItems(question, plan, { target, group, code, withParent });
 		if (!items) return;
-		start(async () => {
+		void send(items, sentVariables(items, question, plan), target);
+	}
+
+	async function send(items: CreateItem[], sent: LostSave["variables"], to: LevelChoice) {
+		setSending(true);
+		try {
 			let outcome: CreateOutcome;
 			try {
 				outcome = await create(items);
@@ -128,52 +146,70 @@ export function SaveToLibraryDialog({
 				if (cause !== "unknown") return setFailure({ message: rejectionCopy(cause, "kept", NOTHING) });
 				outcome = { status: "unconfirmed" };
 			}
-			if (outcome.status === "created") {
-				onTagged(tagsFor(outcome.variables, new Date().toISOString()));
-				onOpenChange(false);
-				return;
+			switch (outcome.status) {
+				case "created": {
+					const { variables: made } = outcome;
+					return link(
+						sent.flatMap(each => {
+							const variable = made.get(each.clientKey);
+							return variable ? [{ ...each, variable }] : [];
+						})
+					);
+				}
+				case "refused":
+					if (outcome.refusal.fields.code) {
+						setProblems({ code: outcome.refusal.fields.code });
+						// The save before it may be what holds the code now.
+						if (lost) onCheck();
+					}
+					return setFailure(outcome.refusal);
+				case "failed":
+					return setFailure({ message: outcome.message });
+				case "unconfirmed":
+					// The library is read again, and shown for the manager to judge.
+					return onLost({ target: to, group, withParent, variables: sent });
 			}
-			if (outcome.status === "refused") {
-				if (outcome.refusal.fields.code) setProblems({ code: outcome.refusal.fields.code });
-				return setFailure(outcome.refusal);
-			}
-			if (outcome.status === "failed") return setFailure({ message: outcome.message });
-			// Not confirmed: read the library again and show what has the codes now, for the manager to judge.
-			const now = await reread().catch(() => null);
-			const codes = items.map(item => String(item.code));
-			setCandidates(now ? adoptionCandidates(now, target, codes) : []);
-			setFailure({
-				message: now
-					? `${PRODUCT_NAME} did not confirm the save. Check the library below before you try again.`
-					: `${PRODUCT_NAME} did not confirm the save, and the library could not be read. Reload the page before you try again.`
-			});
-		});
+		} finally {
+			setSending(false);
+		}
 	}
 
 	const blocked =
 		plan.kind === "lower-level" || ((plan.kind === "parent-first" || plan.kind === "parent-differs") && withParent);
+	const lower =
+		plan.kind === "lower-level"
+			? choices.find(choice => choice.level === plan.level && choice.siteId === plan.siteId)
+			: undefined;
 	return (
 		<Dialog
 			open={open}
 			onOpenChange={next => {
-				if (!pending) onOpenChange(next);
+				if (!sending) onOpenChange(next);
 			}}
 			onCloseAutoFocus={event => {
-				if (!returnFocus?.current?.isConnected) return;
+				const place = returnFocus?.();
+				if (!place) return;
 				event.preventDefault();
-				returnFocus.current.focus();
+				place.focus();
 			}}
+			className="wrap-anywhere"
 			title="Save to library"
 			description="The question becomes a variable other forms can add. This form keeps its question as it is."
 			footer={
 				<>
 					<DialogClose asChild>
-						<Button variant="outline" disabled={pending}>
+						<Button variant="outline" disabled={sending}>
 							Cancel
 						</Button>
 					</DialogClose>
 					{!blocked && (
-						<Button variant="primary" icon="book-open" busy={pending} busyLabel="Saving…" onClick={submit}>
+						<Button
+							ref={saveButton}
+							variant="primary"
+							icon="book-open"
+							busy={sending || checking}
+							busyLabel={sending ? "Saving…" : "Checking…"}
+							onClick={submit}>
 							Save to library
 						</Button>
 					)}
@@ -181,9 +217,9 @@ export function SaveToLibraryDialog({
 			}>
 			<div className="flex flex-col gap-5">
 				<Field label="Level" htmlFor={`${id}-level`}>
-					<Select value={String(choiceIndex)} onChange={event => setChoiceIndex(Number(event.target.value))}>
-						{choices.map((choice, index) => (
-							<option key={choice.filter} value={index}>
+					<Select value={target.filter} onChange={event => setFilter(event.target.value)}>
+						{choices.map(choice => (
+							<option key={choice.filter} value={choice.filter}>
 								{choice.label}
 							</option>
 						))}
@@ -239,17 +275,9 @@ export function SaveToLibraryDialog({
 				{plan.kind === "lower-level" && sentence && (
 					<div className="flex flex-col gap-3">
 						<p className="type-body text-ink">{sentence}</p>
-						{choices.some(choice => choice.level === plan.level && choice.siteId === plan.siteId) && (
+						{lower && (
 							<div>
-								<Button
-									variant="outline"
-									onClick={() =>
-										setChoiceIndex(
-											choices.findIndex(
-												choice => choice.level === plan.level && choice.siteId === plan.siteId
-											)
-										)
-									}>
+								<Button variant="outline" onClick={() => setFilter(lower.filter)}>
 									Use the {LEVEL_LABEL[plan.level]} library
 								</Button>
 							</div>
@@ -271,33 +299,42 @@ export function SaveToLibraryDialog({
 						)}
 					</Note>
 				)}
-				{candidates.length > 0 && (
+				{note && (
+					<Note tone="attention" live="assertive">
+						<p>{note.message}</p>
+						{note.again && (
+							<Button
+								variant="outline"
+								size="sm"
+								icon="rotate-cw"
+								className="mt-3"
+								onClick={() => {
+									// The button goes while the library is read, so focus waits on the one that stays.
+									saveButton.current?.focus();
+									onCheck();
+								}}>
+								Check again
+							</Button>
+						)}
+					</Note>
+				)}
+				{note?.now && (
 					<div className="flex flex-col gap-3">
-						<p className="type-body text-ink">
-							The {target.label} library now has{" "}
-							{candidates.map(candidate => candidate.code).join(" and ")}. If it is the one you saved, use
-							it for this question.
-						</p>
-						{candidates
-							.filter(candidate => candidate.code === code.trim())
-							.map(candidate => (
-								<div key={candidate.id} className="flex flex-wrap items-center gap-3">
-									<span className="type-body text-ink">
-										<Mono>{candidate.code}</Mono> {candidate.settings.label}
-									</span>
-									<Button
-										variant="outline"
-										size="sm"
-										onClick={() => {
-											onTagged(
-												new Map([[question.id, savedTag(candidate, new Date().toISOString())]])
-											);
-											onOpenChange(false);
-										}}>
-										Use {candidate.code} for this question
-									</Button>
-								</div>
-							))}
+						<p className="type-body text-ink">{note.now}</p>
+						{note.use.length > 0 && (
+							<div className="flex flex-wrap items-center gap-3">
+								<ul className="flex flex-col gap-1">
+									{note.use.map(({ variable }) => (
+										<li key={variable.id} className="type-body text-ink">
+											<Mono>{variable.code}</Mono> {variable.settings.label}
+										</li>
+									))}
+								</ul>
+								<Button variant="outline" size="sm" onClick={() => link(note.use)}>
+									{note.useLabel}
+								</Button>
+							</div>
+						)}
 					</div>
 				)}
 			</div>

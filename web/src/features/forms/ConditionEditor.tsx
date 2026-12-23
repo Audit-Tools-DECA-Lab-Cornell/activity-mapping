@@ -159,7 +159,9 @@ export function ConditionEditor({
 			{!readOnly && earlier.length === 0 && <p className="type-small text-ink-2">{naming.none}</p>}
 			{question.dependsOn && (
 				<>
-					<p className="type-small text-ink-2">Show when {conditionSummary(question.dependsOn, earlier)}.</p>
+					<p className="type-small text-ink-2 [overflow-wrap:anywhere]">
+						Show when {conditionSummary(question.dependsOn, earlier)}.
+					</p>
 					<ConditionNode
 						value={question.dependsOn}
 						earlier={earlier}

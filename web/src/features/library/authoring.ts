@@ -1,4 +1,5 @@
 import type { LibraryIssue } from "@/lib/api/errors";
+import { PRODUCT_NAME } from "@/lib/brand";
 import type { Condition } from "@/lib/forms";
 
 import { ADDED_SOURCE, type RawQuestion, STARTER_OPTIONS } from "../forms/raw";
@@ -230,6 +231,42 @@ function same(left: unknown, right: unknown): boolean {
 /** Whether the editor holds anything the library does not: the leave-page dialog asks only then. */
 export function hasChanges(saved: VariableDraft, current: VariableDraft): boolean {
 	return !same(saved, current);
+}
+
+/** What the leave-page dialog asks, and what its way out is called. */
+export type LeaveQuestion = { readonly title: string; readonly description: string; readonly leave: string };
+
+/**
+ * What leaving the editor loses, as far as is known. Only a save that was answered says what the library holds, so
+ * while one is on its way, or was never confirmed, the dialog does not say that nothing was saved.
+ */
+export function leaveQuestion(now: {
+	/** Not in the library yet, as far as the page knows. */
+	readonly isNew: boolean;
+	/** A save has been sent and not answered. */
+	readonly saving: boolean;
+	/** The answer to a save made here was lost, and the library could not settle it. */
+	readonly unsure: boolean;
+}): LeaveQuestion {
+	if (now.unsure || now.saving) {
+		const maybe = now.unsure
+			? `${PRODUCT_NAME} has not confirmed ${now.saving ? "the" : "your last"} save, so the library may or may not have ${now.isNew ? "this variable" : "your changes"}.`
+			: `Your save is still on its way, and may go through after you leave.`;
+		const since = now.isNew ? "What you typed since is lost." : "What you changed since is lost.";
+		const next = now.isNew ? "Check the library before you add this variable again." : "";
+		return {
+			title: "Leave this page?",
+			description: [maybe, since, next].filter(Boolean).join(" "),
+			leave: "Leave this page"
+		};
+	}
+	return {
+		title: "Leave without saving?",
+		description: now.isNew
+			? "This variable is not saved. If you leave, what you typed is lost and nothing is added to the library."
+			: "This variable has changes that are not saved. If you leave, they are lost and the library keeps the variable as it was.",
+		leave: "Leave without saving"
+	};
 }
 
 /* ── Bodies (contract "Endpoints") ────────────────────────────────────────── */

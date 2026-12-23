@@ -151,7 +151,8 @@ function alsoOf(
 	row: LibraryVariable,
 	adds: readonly RawQuestion[],
 	tickedIds: ReadonlySet<string>,
-	byId: Variables
+	byId: Variables,
+	wording: Wording
 ): Also[] {
 	const also = adds
 		.filter(question => {
@@ -168,8 +169,8 @@ function alsoOf(
 							const variable = byId.get(variableOf(other) ?? "");
 							return other !== question && variable !== undefined && parentsOf(variable).includes(id);
 						})
-						.map(nameOf);
-			return { name: nameOf(question), because, by };
+						.map(other => copyName(other, byId, wording));
+			return { name: copyName(question, byId, wording), because, by };
 		});
 	return [...also.filter(parent => parent.because), ...also.filter(parent => !parent.because)];
 }
@@ -517,7 +518,7 @@ export function rowStates(
 		const pick = alone.get(variable.id);
 		const available = (adds: readonly RawQuestion[]): RowState => ({
 			kind: "available",
-			also: alsoOf(variable, adds, tickedIds, byId)
+			also: alsoOf(variable, adds, tickedIds, byId, wording)
 		});
 		if (!pick) {
 			states.set(variable.id, {
@@ -625,7 +626,8 @@ export function selectionProblem(
 export function footerNotes(
 	selection: Extract<Selection, { ok: true }>,
 	ticked: readonly LibraryVariable[],
-	byId: Variables
+	byId: Variables,
+	wording: Wording = PLAIN
 ): string[] {
 	const tickedIds = new Set(ticked.map(variable => variable.id));
 	const needs = new Map(ticked.map(variable => [variable.id, new Set(ancestorsOf(variable, byId))]));
@@ -633,10 +635,11 @@ export function footerNotes(
 		.filter(question => !tickedIds.has(variableOf(question) ?? ""))
 		.map(question => {
 			const id = variableOf(question) ?? "";
-			const by = ticked.filter(variable => needs.get(variable.id)?.has(id)).map(variable => variable.code);
-			return by.length > 0
-				? `Also adds ${nameOf(question)}, needed by ${listWords(by)}.`
-				: `Also adds ${nameOf(question)}.`;
+			const by = ticked
+				.filter(variable => needs.get(variable.id)?.has(id))
+				.map(variable => variableName(variable, byId, wording));
+			const name = copyName(question, byId, wording);
+			return by.length > 0 ? `Also adds ${name}, needed by ${listWords(by)}.` : `Also adds ${name}.`;
 		});
 }
 

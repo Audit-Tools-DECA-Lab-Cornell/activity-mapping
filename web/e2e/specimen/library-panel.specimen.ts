@@ -304,11 +304,13 @@ test.describe("on a desktop", () => {
 		await expect(heading).toBeFocused();
 	});
 
-	test("the source line: linked, edited, a site's, no longer in the library, and a failed read", async ({ page }) => {
+	test("the source line: linked, edited, a site's, no longer in the library, a failed read, checking, and a viewer's count", async ({
+		page
+	}) => {
 		await open(page);
 		const states = page.getByRole("region", { name: "Source line states" });
 		const groups = states.getByRole("group", { name: "Library source" });
-		await expect(groups).toHaveCount(7);
+		await expect(groups).toHaveCount(9);
 		await expect(groups.nth(0)).toContainText("From the Universal library · Age1");
 		await expect(groups.nth(0).getByRole("link", { name: /^Age1/ })).toHaveAttribute(
 			"href",
@@ -330,11 +332,17 @@ test.describe("on a desktop", () => {
 		await expect(groups.nth(4).getByRole("link")).toHaveCount(0);
 		await expect(groups.nth(5)).toContainText("Checking how many saved forms use it…");
 		await expect(groups.nth(6)).toContainText("Couldn't check how many saved forms use it now.");
+		await expect(groups.nth(7)).toContainText("From the Universal library · Age1");
+		await expect(groups.nth(7)).toContainText("Checking the library…");
+		await expect(groups.nth(7)).toHaveAttribute("aria-busy", "true");
+		await expect(groups.nth(7).getByRole("link")).toHaveCount(0);
+		await expect(groups.nth(8)).toContainText("Used in 2 forms you can open in this project.");
+		await expect(groups.nth(8)).not.toContainText("edits here count once saved");
 
 		const about = groups.nth(0).getByRole("button", { name: "About this copy" });
 		await about.click();
 		await expect(about).toHaveAttribute("aria-expanded", "true");
-		await expect(groups.nth(0)).toContainText("Revision 2. This copy keeps the wording it was copied with.");
+		await expect(groups.nth(0)).toContainText("Revision 2. Changes in the library do not change this copy.");
 		for (const theme of ["day", "dusk"] as const) {
 			await setTheme(page, theme);
 			await expectAxeClean(page, `the source line states in ${theme}`);

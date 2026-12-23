@@ -443,7 +443,7 @@ def test_reference_template_migration_guards_legacy_replacement(schema3_containe
         container,
         "UPDATE fieldmaps.form_templates SET title='Changed' WHERE code='zone-inventory';",
     )
-    statement = "BEGIN;\n" + migration.read_text() + "\nCOMMIT;"
+    statement = migration.read_text()
     with pytest.raises(subprocess.CalledProcessError) as exc:
         psql(container, statement)
     assert "Unexpected legacy template" in cast("str", exc.value.stderr)

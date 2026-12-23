@@ -57,6 +57,17 @@ test("a variable the read does not list is gone, even when another variable has 
 	assert.equal(state(sourceTag(AGE1, { code: "Renamed" }), done([AGE1])).kind, "found");
 });
 
+test("a variable missing while the list is read again, or after that read failed, is not yet gone", () => {
+	// Saved to the library a moment ago: the list on screen predates it until the read again answers.
+	assert.deepEqual(state(sourceTag(AGE1), { ...done([PROJECT_AGE1]), refreshing: true }), { kind: "checking" });
+	assert.deepEqual(state(sourceTag(AGE1), { ...done([PROJECT_AGE1]), refreshFailure: FAILURE }), {
+		kind: "unchecked",
+		failure: FAILURE
+	});
+	// Only a good read that lacks it says it is gone.
+	assert.deepEqual(state(sourceTag(AGE1), done([PROJECT_AGE1])), { kind: "gone" });
+});
+
 test("the level reads as the library names it; a site's variable by its site's name once found", () => {
 	const siteTag = sourceTag(SITE_VARIABLE);
 	assert.equal(siteTag.level, "site");
@@ -78,6 +89,10 @@ test("usage counts saved forms in this project", () => {
 	assert.equal(usageText(1), "Used in 1 saved form in this project.");
 	assert.equal(usageText(2), "Used in 2 saved forms in this project.");
 	assert.equal(usageText(12), "Used in 12 saved forms in this project.");
+	// A viewer's count covers only the forms they can open.
+	assert.equal(usageText(0, "open"), "No form you can open in this project uses it yet.");
+	assert.equal(usageText(1, "open"), "Used in 1 form you can open in this project.");
+	assert.equal(usageText(3, "open"), "Used in 3 forms you can open in this project.");
 });
 
 test("hasSourceTags says whether saving a definition can change the usage counts", () => {

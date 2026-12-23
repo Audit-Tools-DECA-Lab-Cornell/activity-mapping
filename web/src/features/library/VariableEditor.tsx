@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Checkbox } from "@/components/contour/Checkbox";
@@ -13,7 +13,9 @@ import { Select } from "@/components/contour/Select";
 import { TextInput } from "@/components/contour/TextInput";
 import { TextLink } from "@/components/contour/TextLink";
 import { useToast } from "@/components/contour/Toast";
-import { rejectedWith } from "@/lib/action-rejection";
+import { causeOf, rejectionCopy } from "@/lib/action-rejection";
+import { PRODUCT_NAME } from "@/lib/brand";
+import { useHere } from "@/lib/useHere";
 
 import { ConditionEditor } from "../forms/ConditionEditor";
 import type { RuleNaming } from "../forms/ConditionRuleEditor";
@@ -30,6 +32,7 @@ import {
 	type DraftProblems,
 	draftProblems,
 	hasChanges,
+	leaveQuestion,
 	LIMITS,
 	ruleCandidates,
 	type SaveRefusal,
@@ -56,10 +59,32 @@ const LIBRARY_NAMING: RuleNaming = {
 export type VariableSaveOutcome =
 	| { readonly status: "saved"; readonly variable: LibraryVariable }
 	| { readonly status: "refused"; readonly refusal: SaveRefusal }
-	/** It changed since the page read it (412, 428): nothing is merged. */
-	| { readonly status: "stale" }
-	/** `inspect`: a variable the manager should open and check, after a save whose answer never came back. */
-	| { readonly status: "failed"; readonly message: string; readonly inspect?: { href: string; label: string } };
+	/**
+	 * It changed since the page read it (412, 428): nothing is merged. `unsure`: the save's answer was lost and it
+	 * may have landed before that change. `inspect`: the variable's page, where this one cannot show the latest.
+	 */
+	| { readonly status: "stale"; readonly unsure?: boolean; readonly inspect?: PageLink }
+	| { readonly status: "failed"; readonly message: string }
+	/**
+	 * The save's answer was lost and it may have landed. `inspect`: a variable the manager should open and check.
+	 * `check`: reads the library again for what became of it; the save itself is not sent again.
+	 */
+	| {
+			readonly status: "unconfirmed";
+			readonly message: string;
+			readonly inspect?: PageLink;
+			readonly check?: () => Promise<VariableSaveOutcome>;
+	  };
+
+type PageLink = { readonly href: string; readonly label: string };
+
+type NotSaved = Exclude<VariableSaveOutcome, { status: "saved" }>;
+
+/** A save whose answer was lost: what it sent, not what is on screen once more is typed, and what is known of it. */
+type LostSave = { readonly sent: VariableDraft; readonly known: NotSaved };
+
+/** What the library answered about the save of `sent`, and whether that settles one whose answer was lost before. */
+type Answer = { readonly outcome: VariableSaveOutcome; readonly sent: VariableDraft; readonly settles: boolean };
 
 export type VariableEditorProps = {
 	mode: "new" | "edit";
@@ -101,7 +126,8 @@ function patched(question: RawQuestion, patch: QuestionPatch): RawQuestion {
  * format, options, bounds, date and time, data column and display rule, with the code, group, form section and
  * level. Saving is explicit, with Save and Discard and the leave-page dialog the editors use. A stale save is
  * refused and the edits stay on screen; nothing is merged. A display rule can name only variables on the same
- * level or a higher one.
+ * level or a higher one. An answer that arrives late loses nothing typed since it was asked for, and takes nobody
+ * back to a page they have left.
  */
 export function VariableEditor({
 	mode,
@@ -121,24 +147,26 @@ export function VariableEditor({
 	const [baseline, setBaseline] = useState(initial);
 	const [draft, setDraft] = useState(initial);
 	const [problems, setProblems] = useState<DraftProblems>({});
-	const [result, setResult] = useState<
-		| { kind: "refused"; refusal: SaveRefusal }
-		| { kind: "stale" }
-		| { kind: "failed"; message: string; inspect?: { href: string; label: string } }
-		| null
-	>(null);
-	const [pending, start] = useTransition();
+	const [result, setResult] = useState<NotSaved | null>(null);
+	// Its own state and no transition: React holds every navigation until a transition's request is answered.
+	const [busy, setBusy] = useState<"saving" | "checking" | null>(null);
+	// Until a check, or a later save that goes through, settles whether it landed.
+	const [lost, setLost] = useState<LostSave | null>(null);
+	const note = busy === "saving" ? null : (result ?? lost?.known ?? null);
 	// A new variable, once saved, is edited as the saved variable it now is: its code is fixed.
 	const [created, setCreated] = useState(false);
 	const isNew = mode === "new" && !created;
 	const firstProblem = useRef<HTMLDivElement>(null);
+	const saveButton = useRef<HTMLButtonElement>(null);
 	const dirty = hasChanges(baseline, draft);
 	const guard = useLeaveGuard(dirty);
-	// The draft as it stands now, for a save that answers after the person typed more.
-	const latest = useRef(draft);
+	const leaving = leaveQuestion({ isNew, saving: busy !== null, unsure: lost !== null });
+	const here = useHere();
+	// The page as it stands now, for a save that answers after the person typed more or asked to leave.
+	const latest = useRef({ draft, guard });
 	useEffect(() => {
-		latest.current = draft;
-	}, [draft]);
+		latest.current = { draft, guard };
+	});
 
 	const byId = useMemo(() => new Map(variables.map(variable => [variable.id, variable])), [variables]);
 	const candidates = useMemo(
@@ -170,43 +198,69 @@ export function VariableEditor({
 			);
 			return;
 		}
-		start(async () => {
-			let outcome: VariableSaveOutcome;
-			try {
-				outcome = await save(draft);
-			} catch (error) {
-				// The call itself was lost or refused before it ran: the wording stays, and the message says which.
-				return setResult({ kind: "failed", message: rejectedWith(error, "kept", NOTHING) });
-			}
-			switch (outcome.status) {
-				case "saved": {
-					// What was sent is what the library holds; anything typed since stays, and shows as unsaved.
-					// The code is fixed once saved, so it is the library's, whatever was typed into it meanwhile.
-					const { id, code } = outcome.variable;
-					const typedSince = hasChanges(draft, latest.current);
-					setBaseline({ ...draft, code, question: { ...draft.question, id } });
-					setDraft(current => ({ ...current, code, question: { ...current.question, id } }));
-					setCreated(true);
-					onSaved?.(outcome.variable);
-					// Leaving would lose what was typed while the save ran: stay, with those changes still unsaved.
-					const href = typedSince ? null : leaveTo?.(outcome.variable);
-					toast({
-						title: `${outcome.variable.code} is saved`,
-						description: leaveTo && typedSince ? TYPED_SINCE : FORMS_KEEP_COPY,
-						tone: "saved"
-					});
-					if (href) guard.go(href);
-					return;
-				}
-				case "refused":
-					setProblems(outcome.refusal.fields);
-					return setResult({ kind: "refused", refusal: outcome.refusal });
-				case "stale":
-					return setResult({ kind: "stale" });
-				case "failed":
-					return setResult({ kind: "failed", message: outcome.message, inspect: outcome.inspect });
-			}
+		void ask("saving", async () => {
+			const outcome = await save(draft);
+			// Changed or taken since, perhaps by the save whose answer was lost: what became of that one is said instead.
+			const since =
+				outcome.status === "stale" ||
+				(outcome.status === "refused" && outcome.refusal.fields.code !== undefined);
+			if (since && lost && lost.sent.code.trim() === draft.code.trim()) return recheck(lost);
+			return { outcome, sent: draft, settles: outcome.status === "saved" };
 		});
+	}
+
+	/** Asks again what became of a save whose answer was lost, where asking can tell. */
+	async function recheck({ sent, known }: LostSave): Promise<Answer> {
+		const check = known.status === "unconfirmed" ? known.check : undefined;
+		return { outcome: check ? await check() : known, sent, settles: true };
+	}
+
+	/** Sends a save, or asks what became of one, and shows what the library answered. */
+	async function ask(what: "saving" | "checking", request: () => Promise<Answer>) {
+		setBusy(what);
+		try {
+			const { outcome, sent, settles } = await request();
+			if (outcome.status === "unconfirmed" || (outcome.status === "stale" && outcome.unsure)) {
+				setResult(null);
+				return setLost({ sent, known: outcome });
+			}
+			if (settles) setLost(null);
+			if (outcome.status === "saved") return adopt(outcome.variable, sent);
+			if (outcome.status === "refused") setProblems(outcome.refusal.fields);
+			setResult(outcome);
+		} catch (error) {
+			// The call itself was lost or refused before it ran: the wording stays, and the message says which.
+			const cause = causeOf(error);
+			const message = rejectionCopy(cause, "kept", NOTHING);
+			if (cause === "unknown") setLost({ sent: draft, known: { status: "unconfirmed", message } });
+			else setResult({ status: "failed", message });
+		} finally {
+			setBusy(null);
+		}
+	}
+
+	/** The library holds `sent`, as this variable: anything typed since stays, and shows as unsaved. */
+	function adopt(variable: LibraryVariable, sent: VariableDraft) {
+		// The code is fixed once saved, so it is the library's, whatever was typed into it meanwhile.
+		const { id, code } = variable;
+		const typedSince = hasChanges(sent, latest.current.draft);
+		setBaseline({ ...sent, code, question: { ...sent.question, id } });
+		setDraft(current => ({ ...current, code, question: { ...current.question, id } }));
+		setCreated(true);
+		setResult(null);
+		toast({
+			title: `${code} is saved`,
+			description: leaveTo && typedSince && here.current ? TYPED_SINCE : FORMS_KEEP_COPY,
+			tone: "saved"
+		});
+		if (!here.current) return;
+		onSaved?.(variable);
+		// Leaving would lose what was typed while the save ran: stay, with those changes still unsaved.
+		if (typedSince) return;
+		// Someone already asked to go elsewhere, and nothing is unsaved now: go there, not to the new page.
+		if (latest.current.guard.leavingTo !== null) return latest.current.guard.leave();
+		const href = leaveTo?.(variable);
+		if (href) latest.current.guard.go(href);
 	}
 
 	return (
@@ -230,7 +284,7 @@ export function VariableEditor({
 					) : (
 						<div className="flex flex-col gap-1">
 							<p className="type-mono-label text-ink-2">Code</p>
-							<Mono className="text-ink">{draft.code}</Mono>
+							<Mono className="wrap-anywhere text-ink">{draft.code}</Mono>
 						</div>
 					)}
 					<div className="flex flex-col gap-1">
@@ -392,19 +446,37 @@ export function VariableEditor({
 							)}
 						</div>
 					)}
-					<SaveResult result={result} onReload={onReload} templateHref={templateHref} />
+					<SaveResult
+						result={note}
+						templateHref={templateHref}
+						checking={busy === "checking"}
+						onReload={onReload}
+						onCheck={() => {
+							if (!lost) return;
+							// The button goes once the library answers, so focus waits on the one that stays.
+							saveButton.current?.focus();
+							void ask("checking", () => recheck(lost));
+						}}
+					/>
 					<div className="flex flex-wrap gap-3">
-						<Button variant="primary" icon="check" busy={pending} busyLabel="Saving…" onClick={submit}>
+						<Button
+							ref={saveButton}
+							variant="primary"
+							icon="check"
+							busy={busy !== null}
+							busyLabel={busy === "checking" ? "Checking…" : "Saving…"}
+							onClick={submit}>
 							{isNew ? "Save variable" : "Save changes"}
 						</Button>
 						{dirty && (
 							<Button
 								variant="outline"
 								icon="undo-2"
-								disabled={pending}
+								disabled={busy !== null}
 								onClick={() => {
 									setDraft(baseline);
 									setProblems({});
+									// A save whose answer was lost is not discarded with these, so its note comes back.
 									setResult(null);
 								}}>
 								Discard changes
@@ -412,7 +484,13 @@ export function VariableEditor({
 						)}
 					</div>
 					<p role="status" className="type-small text-ink-2">
-						{dirty ? "Unsaved changes" : isNew ? "Nothing saved yet" : "All changes saved"}
+						{lost
+							? "Not confirmed as saved"
+							: dirty
+								? "Unsaved changes"
+								: isNew
+									? "Nothing saved yet"
+									: "All changes saved"}
 					</p>
 				</div>
 			</div>
@@ -422,15 +500,15 @@ export function VariableEditor({
 				onOpenChange={open => {
 					if (!open) guard.stay();
 				}}
-				title="Leave without saving?"
-				description="This variable has changes that are not saved. If you leave, they are lost and the library keeps the variable as it was."
+				title={leaving.title}
+				description={leaving.description}
 				footer={
 					<>
 						<DialogClose asChild>
 							<Button variant="outline">Keep editing</Button>
 						</DialogClose>
 						<Button variant="danger-solid" icon="arrow-right" onClick={guard.leave}>
-							Leave without saving
+							{leaving.leave}
 						</Button>
 					</>
 				}
@@ -441,47 +519,83 @@ export function VariableEditor({
 
 function SaveResult({
 	result,
+	templateHref,
+	checking,
 	onReload,
-	templateHref
+	onCheck
 }: {
-	result:
-		| { kind: "refused"; refusal: SaveRefusal }
-		| { kind: "stale" }
-		| { kind: "failed"; message: string; inspect?: { href: string; label: string } }
-		| null;
-	onReload: () => void;
+	result: NotSaved | null;
 	templateHref?: (templateId: string) => string;
+	checking: boolean;
+	onReload: () => void;
+	/** Asks again about a save whose answer was lost. */
+	onCheck: () => void;
 }) {
 	if (!result) return null;
-	if (result.kind === "stale")
+	if (result.status === "stale") {
+		const lead = result.unsure ? `${PRODUCT_NAME} could not confirm the save.` : NOTHING;
 		return (
-			<Note tone="attention" live="assertive">
+			<Note tone="attention" live="assertive" className="wrap-anywhere">
 				<span className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-					<span>
-						{NOTHING} {STALE_COPY} Your edits stay here until you reload.
-					</span>
-					<Button variant="outline" size="sm" icon="rotate-cw" onClick={onReload}>
-						Reload
-					</Button>
+					{result.inspect ? (
+						<>
+							<span>
+								{lead} This variable changed since it was saved here. Open it to see the latest.
+							</span>
+							<TextLink href={result.inspect.href} arrow="right">
+								{result.inspect.label}
+							</TextLink>
+						</>
+					) : (
+						<>
+							<span>
+								{lead} {STALE_COPY} Your edits stay here until you reload.
+							</span>
+							<Button variant="outline" size="sm" icon="rotate-cw" onClick={onReload}>
+								Reload
+							</Button>
+						</>
+					)}
 				</span>
 			</Note>
 		);
-	if (result.kind === "failed")
+	}
+	if (result.status === "failed")
 		return (
-			<Note tone="attention" live="assertive">
-				<p>{result.message}</p>
-				{result.inspect && (
+			<Note tone="attention" live="assertive" className="wrap-anywhere">
+				{result.message}
+			</Note>
+		);
+	if (result.status === "unconfirmed") {
+		const { message, inspect, check } = result;
+		return (
+			<Note tone="attention" live="assertive" className="wrap-anywhere">
+				<p>{message}</p>
+				{inspect && (
 					<p className="mt-2">
-						<TextLink href={result.inspect.href} arrow="right">
-							{result.inspect.label}
+						<TextLink href={inspect.href} arrow="right">
+							{inspect.label}
 						</TextLink>
 					</p>
 				)}
+				{check && (
+					<Button
+						variant="outline"
+						size="sm"
+						icon="rotate-cw"
+						className="mt-3"
+						busy={checking}
+						busyLabel="Checking…"
+						onClick={onCheck}>
+						Check again
+					</Button>
+				)}
 			</Note>
 		);
+	}
 	const { refusal } = result;
 	return (
-		<Note tone="attention" live="assertive">
+		<Note tone="attention" live="assertive" className="wrap-anywhere">
 			<p>{refusal.message}</p>
 			{(refusal.variables.length > 0 || refusal.templates.length > 0) && (
 				<ul className="mt-2 flex flex-col gap-1">

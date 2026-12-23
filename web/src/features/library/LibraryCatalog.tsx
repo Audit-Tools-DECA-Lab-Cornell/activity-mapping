@@ -24,7 +24,7 @@ function openedOf(query: Readonly<Record<string, string | string[] | undefined>>
 	return first ? first.toLowerCase() : null;
 }
 
-/** The address's filters, as the screen reads them on its first render. */
+/** The address's filters: what tells one view of the list from another. */
 function searchOf(query: Readonly<Record<string, string | string[] | undefined>>): string {
 	const params = new URLSearchParams();
 	for (const key of VIEW_KEYS) {
@@ -79,7 +79,6 @@ export async function LibraryCatalog({
 	const wanted = openedOf(query);
 	if (wanted && read.data.variables.some(entry => entry.variable.id === wanted))
 		redirect(variablePageHref(place, wanted));
-	const search = searchOf(query);
 	// A new address from a link starts a fresh view; the screen's own filter changes keep this one.
-	return <LibraryScreen key={search} place={place} library={read.data} search={search} canAdd={canAdd} />;
+	return <LibraryScreen key={searchOf(query)} place={place} library={read.data} canAdd={canAdd} />;
 }

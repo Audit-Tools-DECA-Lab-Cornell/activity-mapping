@@ -447,7 +447,21 @@ function PanelPicker({
 	const search = useRef<HTMLInputElement>(null);
 	const allLevels = useRef<HTMLButtonElement>(null);
 	const [problem, setProblem] = useState<string | null>(null);
+	// A refused tick leaves the box as it was, so nothing else tells a screen reader why. A tick that lands
+	// needs no words here: the box says "checked" and the count line says how many are ticked.
 	const [announcement, setAnnouncement] = useState("");
+	const saying = useRef<ReturnType<typeof setTimeout>>(undefined);
+	useEffect(() => () => clearTimeout(saying.current), []);
+	/** Says a refusal; the region is emptied first, so pressing the same refused box again is heard again. */
+	function announce(text: string) {
+		clearTimeout(saying.current);
+		setAnnouncement("");
+		saying.current = setTimeout(() => setAnnouncement(text), 100);
+	}
+	function quiet() {
+		clearTimeout(saying.current);
+		setAnnouncement("");
+	}
 	const sites = useMemo(() => sortedSites(library.sites), [library.sites]);
 	const entries = useMemo(() => sortedEntries(library.variables, sites), [library.variables, sites]);
 	const wording = useMemo<Wording>(() => ({ removable, sites, target }), [removable, sites, target]);
@@ -500,20 +514,20 @@ function PanelPicker({
 				ticked: toggled(current.ticked, variable.id),
 				refused: without(current.refused, variable.id)
 			}));
-			setAnnouncement(`${variable.code} unticked.`);
+			quiet();
 			return;
 		}
 		const reason = tickRefusal(draft, ticked, variable, byId, saveProblem, wording);
 		if (reason) {
 			update(current => ({ refused: new Set(current.refused).add(variable.id) }));
-			setAnnouncement(`${variable.code} was not ticked. ${reason}`);
+			announce(`${variable.code} was not ticked. ${reason}`);
 			return;
 		}
 		update(current => ({
 			ticked: new Set(current.ticked).add(variable.id),
 			refused: without(current.refused, variable.id)
 		}));
-		setAnnouncement(`${variable.code} ticked.`);
+		quiet();
 	}
 
 	function add() {
@@ -529,7 +543,7 @@ function PanelPicker({
 	}
 
 	const count = !missing && selection?.ok ? selection.questions.length : 0;
-	const notes = !missing && selection?.ok ? footerNotes(selection, ticked, byId) : [];
+	const notes = !missing && selection?.ok ? footerNotes(selection, ticked, byId, wording) : [];
 	const refusal = selection && !selection.ok ? selectionProblem(selection, ticked, raw, byId, wording) : null;
 	const shownProblem = problem ?? refusal;
 

@@ -8,10 +8,11 @@ import { expect, type Page, test } from "@playwright/test";
 import { manifest, SEED } from "./manifest";
 
 /**
- * Synthetic library variables for the library specs (WEB-62, WEB-73). The library has no write endpoint
- * yet (DB-23), so a run writes its own Organization, Project and Site rows straight into the local
- * database, the container `pnpm db:start` runs, and removes them afterwards. Universal rows and the
- * workbook's held rows are never touched. Local stack only: there is no hosted counterpart.
+ * Synthetic library variables for the library specs (WEB-62, WEB-63, WEB-66, WEB-73). Fixtures a test only
+ * reads are written straight into the local database, the container `pnpm db:start` runs, so a spec does not
+ * depend on the screens it is checking; what the web itself creates, changes or deletes goes through the
+ * page. Both are removed afterwards. Universal rows and the workbook's held rows are never touched. Local
+ * stack only: there is no hosted counterpart.
  */
 
 const DATABASE_CONTAINER = "supabase_db_field-maps";
@@ -132,16 +133,27 @@ export function universalCount(): number {
 	return Number(count);
 }
 
-/** The log scripts/e2e-local.sh writes when it starts the API: one JSON line per request. */
-const API_LOG = fileURLToPath(new URL("../../../database/.local/e2e/api.log", import.meta.url));
+/**
+ * The log scripts/e2e-local.sh writes when it starts the API: one JSON line per request. Set `E2E_API_LOG` when
+ * the API on :8001 was started another way, or from another checkout, and writes its log elsewhere: a log it no
+ * longer writes to would make every count here wrong.
+ */
+const API_LOG =
+	process.env.E2E_API_LOG ?? fileURLToPath(new URL("../../../database/.local/e2e/api.log", import.meta.url));
 
-export type LibraryRead = "listProjectLibraryVariables" | "listOrgLibraryVariables";
+/** The library operations the specs count, as the API names them in its request log. */
+export type LibraryOperation =
+	| "listProjectLibraryVariables"
+	| "listOrgLibraryVariables"
+	| "createProjectLibraryVariables"
+	| "replaceProjectLibraryVariable";
 
 /**
- * How many library reads the local API has answered, by status: `null` when this run did not start the
- * API (another process owns it and its log), so a spec can say it could not check rather than pass.
+ * How many requests for a library operation the local API has answered (any 2xx: a read's 200, a create's
+ * 201) and refused (anything else): `null` when this run did not start the API (another process owns it and
+ * its log), so a spec can say it could not check rather than pass.
  */
-export function libraryReads(operation: LibraryRead): { answered: number; refused: number } | null {
+export function libraryReads(operation: LibraryOperation): { answered: number; refused: number } | null {
 	if (!existsSync(API_LOG)) return null;
 	let answered = 0;
 	let refused = 0;
@@ -149,7 +161,7 @@ export function libraryReads(operation: LibraryRead): { answered: number; refuse
 		if (!line.includes(`"operation":"${operation}"`)) continue;
 		try {
 			const entry = JSON.parse(line) as { status?: number };
-			if (entry.status === 200) answered += 1;
+			if (entry.status !== undefined && entry.status >= 200 && entry.status < 300) answered += 1;
 			else refused += 1;
 		} catch {
 			// A line cut short while the API writes it is counted on the next read.
@@ -179,7 +191,7 @@ export function universalSettingsOf(code: string): Record<string, unknown> {
 export type Reads = ReturnType<typeof libraryReads>;
 
 /** The library reads so far; when this run did not start the API, says so once, and checks nothing. */
-export function readsNow(operation: LibraryRead): Reads {
+export function readsNow(operation: LibraryOperation): Reads {
 	const reads = libraryReads(operation);
 	if (!reads)
 		test.info().annotations.push({
@@ -191,7 +203,7 @@ export function readsNow(operation: LibraryRead): Reads {
 }
 
 /** Waits until `added` more reads were answered since `before`, and checks none was refused. */
-export async function expectReads(operation: LibraryRead, before: Reads, added: number, refused = 0) {
+export async function expectReads(operation: LibraryOperation, before: Reads, added: number, refused = 0) {
 	if (!before) return;
 	await expect
 		.poll(() => libraryReads(operation)?.answered, { message: `${operation} answered` })

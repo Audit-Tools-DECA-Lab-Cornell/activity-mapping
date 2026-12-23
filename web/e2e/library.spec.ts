@@ -13,6 +13,7 @@ import {
 	universalCount
 } from "./support/library";
 import { manifest, orgPath, projectPath, SEED } from "./support/manifest";
+import { hydrated } from "./support/page";
 import { scanRoute } from "./support/scan";
 import { orgTabs, projectTabs } from "./support/ui";
 
@@ -363,6 +364,31 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await expect(page).toHaveURL(url => url.search === "");
 		// The search clears a moment after the address does, so wait for the whole list.
 		await expect.poll(async () => (await shownLabels(page)).length).toBe(universalCount() + 3);
+	});
+
+	test("a link followed right after typing still opens, and Back returns to the search", async ({ page }) => {
+		const search = page.getByRole("searchbox", { name: "Search variables" });
+		const links = [
+			{
+				link: variables(page).getByRole("link", { name: UNIVERSAL_AGE1 }).locator("visible=true").first(),
+				to: /\/library\/variables\/[0-9a-f-]{36}$/
+			},
+			{ link: projectTabs(page).getByRole("link", { name: "Forms", exact: true }), to: /\/forms$/ }
+		];
+		for (const { link, to } of links) {
+			await page.goto(projectPath("library"));
+			await hydrated(search);
+			await chip(page, /^Universal/).click();
+			await search.fill("age range");
+			// At once: the search reaches the address 300 ms after typing stops, which must not cancel the link.
+			await link.click();
+			await expect(page).toHaveURL(url => to.test(url.pathname));
+			await page.goBack();
+			await expect(search).toHaveValue("age range");
+			await expect(chip(page, /^Universal/)).toHaveAttribute("aria-pressed", "true");
+			await expect(page).toHaveURL(url => url.search === "?level=universal&q=age+range");
+			expect(await shownLabels(page)).toContain(UNIVERSAL_AGE1);
+		}
 	});
 
 	test("opens a shared filtered address as it was shared", async ({ page }) => {

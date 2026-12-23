@@ -138,6 +138,15 @@ Behaviour:
 - **A stale save is refused:** "This variable changed since you opened it. Reload to see the latest." The manager's edits stay on screen. Nothing is merged.
 - **Read-only** (Universal, or no permission): the same page with facts instead of inputs and one line: "Universal variables are the same for every organization and cannot be changed here." No disabled buttons.
 
+As built (WEB-63). These points were not in the design above:
+
+- **Preview** is titled "As observers see it · phone". A question with a display rule shows the variables it needs first, so the rule can be tried.
+- **Code and level** are asked once, on a new variable, and are fixed afterwards. A taken code is said on the field: "This library already has a variable with the code Age1."
+- **Read-only lines for the other levels:** "Organization variables are changed by the organization's owners and admins." and "This project's variables are changed by its managers."
+- **Usage lists the variables whose rule needs this one.** An empty list is not proof that the variable can be deleted, because a variable in another project may need it. The API decides, and the refusal names what needs it.
+- **A lost reply is read back, never sent again.** A new variable that may have landed is offered to open and check. A change is looked up, and when the look-up fails too the editor says "Activity Maps could not confirm the save. Your wording is still here. Check again before you save again." with Check again.
+- **An answer that arrives late loses nothing and moves nobody.** Someone who has left the page is told what was saved or deleted and stays where they are. Text typed while a save was on its way stays, unsaved: "What you changed while it saved is still here. Save changes to keep it." Leaving during a save, or after an unconfirmed one, says that it may have gone through.
+
 ## 5. Form editor
 
 Today the draft editor has three columns: Questions, Question settings, Preview. Under the question list is one button, "Add a question".
@@ -202,6 +211,12 @@ Limits (C4):
 - **A parent on a lower level is refused.** A rule may point only at a variable on the same level or a higher one (4.1). Saving to Organization a question whose parent lives in the Project library says so and offers the Project level instead.
 
 On success the question gains its source tag and a toast links to the variable. The tag is stored by the next ordinary draft save, so the draft shows as unsaved. The form is otherwise unchanged.
+
+As built (WEB-66). These points were not in the design above:
+
+- **The source line links to the variable,** in place of a link in the toast. The toast says to save the draft to keep the source.
+- **Saving with a parent is one request.** Both variables are saved or neither is.
+- **A lost reply never links the question by itself.** The library is read again. If a variable with that code is there, the manager chooses "Use Shade1 for this question". With a parent, both questions are linked, or neither when the library has only one of them. A question changed in the meantime is linked as edited in this form. The unconfirmed save stays with its question while other questions are chosen, and through a change of its ID, until it is linked or a later save goes through. If a later save of the same question is unconfirmed too, that one is checked instead.
 
 ## 6. Form templates
 

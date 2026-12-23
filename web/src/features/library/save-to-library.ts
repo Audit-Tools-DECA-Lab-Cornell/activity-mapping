@@ -1,6 +1,8 @@
+import { PRODUCT_NAME } from "@/lib/brand";
 import type { Condition, LibrarySource } from "@/lib/forms";
+import type { Failure } from "@/lib/workspace/types";
 
-import type { RawDefinition, RawQuestion } from "../forms/raw";
+import { type RawDefinition, type RawQuestion, withEditedSource } from "../forms/raw";
 import {
 	type CreateItem,
 	type LevelChoice,
@@ -12,6 +14,7 @@ import {
 import { LEVEL_LABEL } from "./model";
 import { conditionParents } from "./pick";
 import type { LibraryVariable } from "./schema";
+import { type LibraryLoad, retryHelps } from "./source";
 
 /**
  * "Save to library" on a form question (LIBRARY-UI.md 5.3, contract "Atomic Save to library"): which questions
@@ -273,6 +276,170 @@ export function adoptionCandidates(
 			(target.level !== "site" || variable.site_id === target.siteId) &&
 			wanted.has(variable.code)
 	);
+}
+
+/** One variable a save sent: its code, and the question it was made from, as it was then. */
+export type SentVariable = {
+	readonly clientKey: string;
+	readonly code: string;
+	readonly sent: RawQuestion;
+	/** That question's ID in the form now: it follows a rename. */
+	readonly questionId: string;
+};
+
+/** What a save sends, question by question, in the order of its items. */
+export function sentVariables(
+	items: readonly CreateItem[],
+	question: RawQuestion,
+	plan: ParentPlan
+): readonly SentVariable[] {
+	return items.map(item => {
+		const clientKey = String(item.client_key);
+		const sent = clientKey === PARENT_KEY && plan.kind === "with-parent" ? plan.parent : question;
+		return { clientKey, code: String(item.code), sent, questionId: sent.id };
+	});
+}
+
+/** A question that was sent, and the library's variable it is now a copy of. */
+export type LinkedVariable = SentVariable & { readonly variable: LibraryVariable };
+
+/**
+ * The draft with each of these questions carrying its new source tag. A question changed since it was sent is no
+ * longer what the library holds, so its copy is marked edited, as the same change after the link would mark it.
+ */
+export function linkQuestions(raw: RawDefinition, linked: readonly LinkedVariable[], savedAt: string): RawDefinition {
+	const tags = new Map<string, LibrarySource>();
+	for (const { questionId, sent, variable } of linked) {
+		const now = raw.questions.find(question => question.id === questionId);
+		const tag = savedTag(variable, savedAt);
+		if (now) tags.set(questionId, withEditedSource({ ...sent, librarySource: tag }, now).librarySource ?? tag);
+	}
+	return tagQuestions(raw, tags);
+}
+
+/* ── A save whose answer never came back ──────────────────────────────────── */
+
+/**
+ * A Save to library whose answer never came back. Its variables may be in the library, and only the manager may say
+ * that they are, so the form editor keeps it, whichever question is on screen and whether or not the dialog is
+ * open, until its questions are linked or saved again. It names the library it was sent to, not one chosen since,
+ * and keeps what was typed, for the dialog to open with.
+ */
+export type LostSave = Pick<SaveChoice, "group" | "withParent"> & {
+	readonly target: LevelChoice;
+	/** In the order sent: the parent first when it came along, then the question. */
+	readonly variables: readonly SentVariable[];
+};
+
+/** The unanswered save a question was sent in, if any. */
+export function lostSaveOf(saves: readonly LostSave[], questionId: string): LostSave | null {
+	return saves.find(save => save.variables.some(variable => variable.questionId === questionId)) ?? null;
+}
+
+/**
+ * The unanswered saves without these questions: linked to a variable, sent again, or removed from the form, where
+ * a later question given the same ID is a different one.
+ */
+export function withoutSent(saves: readonly LostSave[], questionIds: Iterable<string>): readonly LostSave[] {
+	const ids = new Set(questionIds);
+	return saves
+		.map(save => ({ ...save, variables: save.variables.filter(variable => !ids.has(variable.questionId)) }))
+		.filter(save => save.variables.length > 0);
+}
+
+/** The unanswered saves with this one. A question sent again is checked in its latest save only. */
+export function withLostSave(saves: readonly LostSave[], lost: LostSave): readonly LostSave[] {
+	return [
+		...withoutSent(
+			saves,
+			lost.variables.map(variable => variable.questionId)
+		),
+		lost
+	];
+}
+
+/** The unanswered saves after a question's ID changed. */
+export function renamedInLostSaves(saves: readonly LostSave[], from: string, to: string): readonly LostSave[] {
+	return saves.map(save => ({
+		...save,
+		variables: save.variables.map(variable =>
+			variable.questionId === from ? { ...variable, questionId: to } : variable
+		)
+	}));
+}
+
+export type LostCheck =
+	| { readonly kind: "checking" }
+	| { readonly kind: "unchecked"; readonly failure: Failure }
+	/** What the library it was sent to holds with the codes it sent, in the order sent. */
+	| { readonly kind: "read"; readonly found: readonly LinkedVariable[]; readonly missing: readonly SentVariable[] };
+
+/**
+ * What the library says about an unanswered save. The editor reads the library again as it records one, so a list
+ * that is not being read again was read after the save was sent.
+ */
+export function checkLostSave(lost: LostSave, load: LibraryLoad): LostCheck {
+	if (load.status === "failed") return { kind: "unchecked", failure: load.failure };
+	if (load.status !== "done" || load.refreshing) return { kind: "checking" };
+	if (load.refreshFailure) return { kind: "unchecked", failure: load.refreshFailure };
+	const variables = load.library.variables.map(entry => entry.variable);
+	const found: LinkedVariable[] = [];
+	const missing: SentVariable[] = [];
+	for (const sent of lost.variables) {
+		const [variable] = adoptionCandidates(variables, lost.target, [sent.code]);
+		if (variable) found.push({ ...sent, variable });
+		else missing.push(sent);
+	}
+	return { kind: "read", found, missing };
+}
+
+/** What the dialog says about an unanswered save, and what it offers. */
+export type LostSaveNote = {
+	readonly message: string;
+	/** What the library it was sent to holds now, for the manager to judge. */
+	readonly now: string | null;
+	/** The variables to link when the manager says they are the ones saved. */
+	readonly use: readonly LinkedVariable[];
+	/** What linking them is called. */
+	readonly useLabel: string;
+	/** Whether reading the library again may still settle it. */
+	readonly again: boolean;
+};
+
+/** An unanswered save as the dialog puts it. Nothing is linked without being chosen, and never half of a pair. */
+export function lostSaveNote(lost: LostSave, check: LostCheck): LostSaveNote {
+	const unanswered = `${PRODUCT_NAME} did not confirm the save`;
+	const nothing = { now: null, use: [], useLabel: "" };
+	if (check.kind === "checking") return { ...nothing, message: `${unanswered}. Checking the library…`, again: false };
+	if (check.kind === "unchecked")
+		return {
+			...nothing,
+			message: `${unanswered}, and the library could not be read. ${check.failure.message}`,
+			again: retryHelps(check.failure)
+		};
+	const { found, missing } = check;
+	const library = `the ${lost.target.label} library`;
+	const none = `no variable with the code ${missing.map(each => each.code).join(" or ")}`;
+	if (found.length === 0)
+		return { ...nothing, message: `${unanswered}, and ${library} has ${none}. Save again.`, again: true };
+	const codes = found.map(each => each.code).join(" and ");
+	const has = `The ${lost.target.label} library now has ${codes}${missing.length > 0 ? `, but ${none}` : ""}.`;
+	const message = `${unanswered}. Check the library below before you try again.`;
+	if (missing.length > 0)
+		return {
+			...nothing,
+			message,
+			now: `${has} The two are saved together, so check the Library page before you save again.`,
+			again: true
+		};
+	const one = found.length === 1;
+	return {
+		message,
+		now: `${has} If ${one ? "it is the one" : "they are the ones"} you saved, use ${one ? "it for this question" : "them for their questions"}.`,
+		use: found,
+		useLabel: `Use ${codes} for ${one ? "this question" : "their questions"}`,
+		again: false
+	};
 }
 
 /** The draft with each tagged question carrying its new source tag. The draft's next ordinary save stores them. */

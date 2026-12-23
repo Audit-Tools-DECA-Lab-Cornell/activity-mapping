@@ -271,6 +271,7 @@ export type CreateVariablesResult =
 	| { readonly status: "failed"; readonly message: string };
 
 const NOT_SAVED = "Nothing was saved.";
+const UNCONFIRMED_SAVE = `${PRODUCT_NAME} could not confirm the save.`;
 
 /**
  * Creates one variable, or a parent and its child in one all-or-nothing request (contract "Endpoints", WEB-63 and
@@ -323,9 +324,17 @@ const replaceInput = z.object({
 export type ReplaceVariableResult =
 	| { readonly status: "saved"; readonly variable: VariableDetail }
 	| { readonly status: "refused"; readonly refusal: LibraryRefusal }
-	/** It changed since the page read it (412, 428), or another save landed while this one went unanswered. */
-	| { readonly status: "stale" }
+	/**
+	 * It changed since the page read it (412, 428), or another save landed while this one went unanswered.
+	 * `unsure`: more than one did, so this one may have landed first and been changed since.
+	 */
+	| { readonly status: "stale"; readonly unsure?: true }
 	| { readonly status: "gone"; readonly message: string }
+	/**
+	 * The save went unanswered, and the variable could not be read to settle it: it may have landed. `again`: whether
+	 * reading it once more could tell.
+	 */
+	| { readonly status: "unconfirmed"; readonly message: string; readonly again: boolean }
 	| { readonly status: "failed"; readonly message: string };
 
 /** The revision an ETag names, or null when it names none. */
@@ -387,6 +396,37 @@ export async function replaceVariableAction(request: z.input<typeof replaceInput
 	}
 }
 
+/**
+ * What became of a save whose answer never reached the browser, asked with exactly what was sent. It reads the
+ * variable and compares, as an unanswered save does above, and never saves. A save found to have landed refreshes
+ * the library's pages, since its own answer, which would have, was lost.
+ */
+export async function checkReplaceAction(request: z.input<typeof replaceInput>): Promise<ReplaceVariableResult> {
+	const parsed = replaceInput.safeParse(request);
+	const unsettled = (why: string): ReplaceVariableResult => ({
+		status: "unconfirmed",
+		message: `${UNCONFIRMED_SAVE} ${why}`,
+		again: false
+	});
+	if (!parsed.success) return unsettled("The request was not understood. Reload the page.");
+	const { org, project, variable, etag, body } = parsed.data;
+	// The save itself is not sent with an ETag like this.
+	if (!isVariableEtag(etag)) return { status: "stale" };
+	let scoped: Scoped | string;
+	try {
+		scoped = await readScope(org, project);
+	} catch (error) {
+		const failure = toFailure(error);
+		return failure.kind === "rejected"
+			? unsettled(failure.message)
+			: { status: "unconfirmed", message: UNCONFIRMED_SAVE, again: true };
+	}
+	if (typeof scoped === "string") return unsettled(scoped);
+	const result = await replaceAfterLostReply(scoped, variable, etag, body);
+	if (result.status === "saved") revalidatePath(`/o/${org}`, "layout");
+	return result;
+}
+
 async function replaceAfterLostReply(
 	scoped: Scoped,
 	variable: string,
@@ -398,6 +438,7 @@ async function replaceAfterLostReply(
 		if (stored.group === body.group && stored.section === body.section && same(stored.settings, body.settings))
 			return { status: "saved", variable: stored };
 		const sent = revisionOf(etag);
+		if (sent !== null && stored.revision > sent + 1) return { status: "stale", unsure: true };
 		if (sent !== null && stored.revision > sent) return { status: "stale" };
 		return {
 			status: "failed",
@@ -405,10 +446,12 @@ async function replaceAfterLostReply(
 		};
 	} catch (error) {
 		const failure = apiRequestError(error);
-		if (failure.status === 404) return { status: "gone", message: `${NOT_SAVED} ${GONE_COPY}` };
+		// It may have been saved before the variable went or the access did, so this does not say that nothing was.
+		const why = failure.status === 404 ? GONE_COPY : wasRefused(failure) ? failure.message : null;
 		return {
-			status: "failed",
-			message: `${PRODUCT_NAME} could not confirm the save. Your wording is still here. Reload the page to check before you save again.`
+			status: "unconfirmed",
+			message: why ? `${UNCONFIRMED_SAVE} ${why}` : UNCONFIRMED_SAVE,
+			again: why === null
 		};
 	}
 }

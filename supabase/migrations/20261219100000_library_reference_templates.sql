@@ -1,6 +1,8 @@
 -- DB-24: replace only the two legacy, migration-owned starter templates.
 -- This is a forward migration. Research forms, versions and observations stay intact.
 -- No Universal recipe has a complete approved variable manifest yet.
+-- Hold the lock across validation, replacement and grants, including under the CLI.
+BEGIN;
 LOCK TABLE fieldmaps.form_templates IN ACCESS EXCLUSIVE MODE;
 DO $$
 BEGIN
@@ -428,3 +430,5 @@ GRANT EXECUTE ON FUNCTION fieldmaps_private.create_library_template(uuid,jsonb),
   fieldmaps_private.replace_library_template(uuid,uuid,uuid,bigint,jsonb),
   fieldmaps_private.delete_library_template(uuid,uuid,uuid,bigint),
   fieldmaps_private.lock_library_template_start(uuid,uuid) TO fieldmaps_api;
+
+COMMIT;

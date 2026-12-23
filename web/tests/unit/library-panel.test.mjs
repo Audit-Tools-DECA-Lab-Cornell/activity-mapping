@@ -299,6 +299,33 @@ test("two library variables with one code are told apart by their level", () => 
 	);
 });
 
+test("a parent that shares its code with another library variable is named by its level when it is added", () => {
+	// Young1's display rule needs the project's own Age1, which sits beside Universal Age1.
+	const young = variable(
+		uuid(303),
+		"Young1",
+		{
+			label: "Play of younger children",
+			exportColumn: "Young_Play",
+			kind: "text",
+			dependsOn: { kind: "answered", question: PROJECT_AGE1.id }
+		},
+		{ level: "project", group: "Play Type Details", section: "Play" }
+	);
+	const byId = byIdOf([AGE1, PROJECT_AGE1, young]);
+	assert.equal(
+		alsoText(states(PLAY_FORM, [young], [], byId).get(young.id)),
+		"Also adds Age1 (Project), needed for its display rule"
+	);
+	const alone = selectionOf(draftContext(PLAY_FORM), [young], byId, none, NOW);
+	assert.ok(alone.ok);
+	assert.deepEqual(footerNotes(alone, [young], byId, HERE), ["Also adds Age1 (Project), needed by Young1."]);
+	// With Universal Age1 ticked too, the note still says which Age1 Young1 brings.
+	const both = selectionOf(draftContext(PLAY_FORM), [AGE1, young], byId, none, NOW);
+	assert.ok(both.ok);
+	assert.deepEqual(footerNotes(both, [AGE1, young], byId, HERE), ["Also adds Age1 (Project), needed by Young1."]);
+});
+
 test("a variable whose own parent holds its data column or role is the library's to correct", () => {
 	// PlayOwn1's display rule needs PlayType1, which is on the same data column.
 	const own = variable(
@@ -845,11 +872,11 @@ test("a row whose rule and options name different parents says what each added o
 	);
 	assert.equal(
 		alsoText(states(copied(PLAY_TYPE), [mixed], [], byId).get(mixed.id)),
-		"Also adds Age1, needed for its display rule"
+		"Also adds Age1 (Universal), needed for its display rule"
 	);
 	assert.equal(
 		alsoText(states(PLAY_FORM, [mixed], [], byId).get(mixed.id)),
-		"Also adds Age1, needed for its display rule, and PlayType1, needed for its answer options"
+		"Also adds Age1 (Universal), needed for its display rule, and PlayType1, needed for its answer options"
 	);
 	// Answer options that follow a parent with its own rule: the grandparent is needed by that parent.
 	const middle = variable(
