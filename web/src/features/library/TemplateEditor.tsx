@@ -141,8 +141,11 @@ export function TemplateEditor({
 	library: Library;
 	/** The template being edited, with its ETag; null for a new one. */
 	template: TemplateDetail | null;
-	/** Reads the page again and starts the editor from the latest: after a stale save. */
-	onReload: () => void;
+	/**
+	 * Reads the page again and starts the editor from the latest: after a stale save. `held` is the version the
+	 * editor's content stands on, so a page that already holds a newer one starts the editor from it at once.
+	 */
+	onReload: (held: { readonly revision: number } | null) => void;
 }) {
 	const router = useRouter();
 	const toast = useToast();
@@ -476,7 +479,8 @@ export function TemplateEditor({
 	const title = isNew ? "New form template" : saved.name;
 	// Reload starts again from the latest stored version. On New template, after a create that answered while more
 	// was typed, that version is the created template's own page; reading this page again would keep its old ETag.
-	const reload = template === null && base !== null ? () => guard.go(templatePageHref(place, base.id)) : onReload;
+	const reload =
+		template === null && base !== null ? () => guard.go(templatePageHref(place, base.id)) : () => onReload(base);
 	const libraryBeside = panelOpen && wide;
 
 	return (

@@ -9,7 +9,9 @@ import { TemplateEditor } from "./TemplateEditor";
 
 /**
  * An Organization template's page for its owners and admins: the editor, started again from the latest version
- * when the person chooses Reload after a stale save (their edits are then replaced, at their choice).
+ * when the person chooses Reload after a stale save (their edits are then replaced, at their choice). The page can
+ * already hold a newer version than the editor: one read after its own save, which another owner's later save
+ * reached first. Reload then starts the editor from it at once, as reading again would bring nothing new.
  */
 export function TemplateEditorScreen({
 	org,
@@ -37,8 +39,9 @@ export function TemplateEditorScreen({
 			placeName={placeName}
 			library={library}
 			template={template}
-			onReload={() => {
-				reloadWanted.current = true;
+			onReload={held => {
+				if (held !== null && template.revision > held.revision) setEditorKey(key => key + 1);
+				else reloadWanted.current = true;
 				router.refresh();
 			}}
 		/>
