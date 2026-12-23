@@ -354,10 +354,16 @@ test("an empty level says what is missing and offers nothing that cannot be done
 	// Someone who may not add a variable is told who may; the Library page and the editor's panel say how.
 	assert.equal(emptyLevelText("project", "project").body, "Project managers can add them.");
 	assert.equal(emptyLevelText("organization", "organization").body, "Organization owners and admins can add them.");
-	assert.match(emptyLevelText(`site-${EMPTY_SITE.id}`, "project", "here").body, /^Add one with New variable, or save a question/);
+	assert.match(
+		emptyLevelText(`site-${EMPTY_SITE.id}`, "project", "here").body,
+		/^Add one with New variable, or save a question/
+	);
 	assert.equal(emptyLevelText("organization", "project", "here").body, "Add one with New variable.");
 	assert.match(emptyLevelText("project", "project", "elsewhere").body, /^Add one on the Library page/);
-	assert.equal(emptyLevelText("all", "organization", "no").body, "This organization can use no variables yet. Organization owners and admins can add them.");
+	assert.equal(
+		emptyLevelText("all", "organization", "no").body,
+		"This organization can use no variables yet. Organization owners and admins can add them."
+	);
 	for (const level of ["project", "organization", `site-${EMPTY_SITE.id}`, "all"])
 		for (const adding of ["here", "elsewhere", "no"])
 			assert.doesNotMatch(emptyLevelText(level, "project", adding).body, /not available yet/);

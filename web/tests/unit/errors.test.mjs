@@ -126,7 +126,7 @@ test("settle returns data or the failure, and rethrows anything that is not an A
 	assert.throws(() => apiRequestError(new RangeError("bug")), RangeError);
 });
 
-test("team and form changes claim nothing happened only when Activity Maps refused them", () => {
+test("team and form changes claim nothing happened only when Activity Mapper refused them", () => {
 	const refused = parseApiError(403, envelope("role_required"));
 	assert.equal(
 		failedTeamChange("Nothing was changed.", refused).message,
@@ -151,7 +151,7 @@ test("team and form changes claim nothing happened only when Activity Maps refus
 		const form = failedFormChange("Nothing was saved.", lost).message;
 		assert.equal(
 			team,
-			"Activity Maps could not confirm the change. Reload the page to check before you try again."
+			"Activity Mapper could not confirm the change. Reload the page to check before you try again."
 		);
 		assert.equal(form, team);
 	}
@@ -192,5 +192,5 @@ test("unknown served form versions retain actionable update refusal", async () =
 	const refused = apiRequestError(new UnknownSchemaVersionError(3));
 	assert.equal(refused.code, "unknown_schema_version");
 	assert.equal(refused.kind, "rejected");
-	assert.equal(refused.message, "Update Activity Maps to use this form");
+	assert.equal(refused.message, "Update Activity Mapper to use this form");
 });

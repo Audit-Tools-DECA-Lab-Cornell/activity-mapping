@@ -1,5 +1,5 @@
-import type { Project, ProjectPatch } from "../../lib/api/types";
-import { isTimeZone } from "../../lib/time";
+import type { Project, ProjectPatch } from "@/lib/api/types";
+import { isTimeZone } from "@/lib/time";
 
 /**
  * What the project settings form accepts, shared by the screen and the server action. Relative imports

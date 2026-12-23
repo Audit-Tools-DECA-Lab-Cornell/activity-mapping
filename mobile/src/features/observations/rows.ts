@@ -1,5 +1,5 @@
-import { roundLabel } from "../../domain/rounds";
-import { stateOf } from "../../ui/tokens";
+import { roundLabel } from "@/domain/rounds";
+import { stateOf } from "@/ui/tokens";
 import type { QueueRecord } from "../preview/fixtures";
 import type { Queue } from "../preview/queue";
 
@@ -14,24 +14,24 @@ export const ALL_ZONES = "All zones";
 
 /** The zones the records are in, once each, in reading order. */
 export function zonesOf(records: readonly QueueRecord[]): string[] {
-  return [...new Set(records.map((record) => record.zone))].sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true }),
-  );
+	return [...new Set(records.map((record) => record.zone))].sort((a, b) =>
+		a.localeCompare(b, undefined, { numeric: true }),
+	);
 }
 
 /** The records in one zone, or all of them when no zone is chosen. */
 export function inZone(records: readonly QueueRecord[], zone: string | null): QueueRecord[] {
-  return zone === null ? [...records] : records.filter((record) => record.zone === zone);
+	return zone === null ? [...records] : records.filter((record) => record.zone === zone);
 }
 
 /** "North meadow · Standard round · Oct 02 · 11:32": where and when, as the row's second line. */
 export function placeLine(record: QueueRecord): string {
-  return [record.zone, roundLabel(record.roundType), record.captured ?? record.time].join(" · ");
+	return [record.zone, roundLabel(record.roundType), record.captured ?? record.time].join(" · ");
 }
 
 /** The same words for a screen reader, which reads the commas as pauses. */
 function placeSpoken(record: QueueRecord): string {
-  return [record.zone, roundLabel(record.roundType), record.captured ?? record.time].join(", ");
+	return [record.zone, roundLabel(record.roundType), record.captured ?? record.time].join(", ");
 }
 
 const LEAD_WORDS = /^Needs attention\.\s*/;
@@ -42,14 +42,14 @@ const LEAD_WORDS = /^Needs attention\.\s*/;
  * badge beside it, so a reason that begins "Needs attention." does not say it twice.
  */
 export function reasonOf(record: QueueRecord): string | null {
-  const problem = record.problem?.trim();
-  if (!problem) return null;
-  const rest = record.state === "attention" ? problem.replace(LEAD_WORDS, "") : problem;
-  return rest.length > 0 ? rest : null;
+	const problem = record.problem?.trim();
+	if (!problem) return null;
+	const rest = record.state === "attention" ? problem.replace(LEAD_WORDS, "") : problem;
+	return rest.length > 0 ? rest : null;
 }
 
 function sentence(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
+	return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
 /**
@@ -58,21 +58,21 @@ function sentence(text: string): string {
  * this is the whole row.
  */
 export function rowLabel(record: QueueRecord): string {
-  const parts = [
-    sentence(record.label),
-    sentence(placeSpoken(record)),
-    sentence(stateOf("queue", record.state).label),
-  ];
-  const reason = reasonOf(record);
-  if (reason) parts.push(sentence(reason));
-  return parts.join(" ");
+	const parts = [
+		sentence(record.label),
+		sentence(placeSpoken(record)),
+		sentence(stateOf("queue", record.state).label),
+	];
+	const reason = reasonOf(record);
+	if (reason) parts.push(sentence(reason));
+	return parts.join(" ");
 }
 
 /** "1 not uploaded · 5 uploaded". */
 export function summaryLine(queue: Pick<Queue, "unsent" | "counts">): string | null {
-  const { unsent, counts } = queue;
-  if (unsent + counts.uploaded === 0) return null;
-  return `${unsent} not uploaded · ${counts.uploaded} uploaded`;
+	const { unsent, counts } = queue;
+	if (unsent + counts.uploaded === 0) return null;
+	return `${unsent} not uploaded · ${counts.uploaded} uploaded`;
 }
 
 /**
@@ -80,18 +80,18 @@ export function summaryLine(queue: Pick<Queue, "unsent" | "counts">): string | n
  * retrying really does (it sends the same record again; it changes nothing).
  */
 export function attentionNote(count: number): { title: string; body: string } {
-  return count === 1
-    ? {
-        title: "1 observation needs attention.",
-        body: "Activity Maps did not accept it. It stays on this device exactly as you saved it. Retrying sends the same record again and does not change it. It can be accepted only once the reason on its row is fixed.",
-      }
-    : {
-        title: `${count} observations need attention.`,
-        body: "Activity Maps did not accept them. They stay on this device exactly as you saved them. Retrying sends the same records again and does not change them. Each can be accepted only once the reason on its row is fixed.",
-      };
+	return count === 1
+		? {
+				title: "1 observation needs attention.",
+				body: "Activity Mapper did not accept it. It stays on this device exactly as you saved it. Retrying sends the same record again and does not change it. It can be accepted only once the reason on its row is fixed.",
+			}
+		: {
+				title: `${count} observations need attention.`,
+				body: "Activity Mapper did not accept them. They stay on this device exactly as you saved them. Retrying sends the same records again and does not change them. Each can be accepted only once the reason on its row is fixed.",
+			};
 }
 
 /** What a screen reader hears when the zone filter changes. */
 export function filterAnnouncement(zone: string | null, shown: number, total: number): string {
-  return `${zone ?? ALL_ZONES}: ${shown} of ${total} observations shown.`;
+	return `${zone ?? ALL_ZONES}: ${shown} of ${total} observations shown.`;
 }

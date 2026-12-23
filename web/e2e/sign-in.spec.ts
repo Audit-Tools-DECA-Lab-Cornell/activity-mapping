@@ -42,7 +42,7 @@ test.describe("where the workspace opens", () => {
 	test.describe("a manager", () => {
 		test.use({ storageState: authFile("manager") });
 
-		test("opening Activity Maps goes to the only project", async ({ page }) => {
+		test("opening Activity Mapper goes to the only project", async ({ page }) => {
 			await page.goto("/o");
 			await expect(page).toHaveURL(url => url.pathname === projectPath());
 		});

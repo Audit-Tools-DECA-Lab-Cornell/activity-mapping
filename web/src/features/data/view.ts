@@ -1,14 +1,14 @@
-import type { Observation, ObservationFilters } from "../../lib/api/observations";
-import { formatCount, isRoundType, roundLabel, roundName, shortLabel } from "../../lib/labels";
-import { answerRows, playTypeQuestion } from "../../lib/observations/answers";
-import { addDays, type Clock } from "../../lib/time";
-import type { RoundType } from "../../lib/workspace/types";
+import type { Observation, ObservationFilters } from "@/lib/api/observations";
+import { formatCount, isRoundType, roundLabel, roundName, shortLabel } from "@/lib/labels";
+import { answerRows, playTypeQuestion } from "@/lib/observations/answers";
+import { addDays, type Clock } from "@/lib/time";
+import type { RoundType } from "@/lib/workspace/types";
 
 /**
  * Data's one view: the filters in the address, the query they make, and how a row reads. Pure, with relative
  * imports only, so the unit tests load it directly.
  *
- * Every filter but the search is applied by Activity Maps to every observation, so counts, pages and the map
+ * Every filter but the search is applied by Activity Mapper to every observation, so counts, pages and the map
  * all cover what matches, not a loaded subset (UI plan 7.1, 7.2):
  *
  * | Address                        | API                                     |
@@ -78,7 +78,7 @@ const text = (value: string | null | undefined): string | null => {
 
 /**
  * The view in the address. Anything malformed is left out: a zone that is not an identity, zones without a
- * site, a version without zones, a round type Activity Maps does not know, an observer too long to be one.
+ * site, a version without zones, a round type Activity Mapper does not know, an observer too long to be one.
  */
 export function parseView(params: ParamsReader): DataView {
 	const site = text(params.get("site"));
@@ -338,7 +338,7 @@ export function zoneOptions(
  * The map versions "One map version" offers for the chosen zones: each version on which every chosen zone
  * has records (pass the site's counts for every round, observer and day, so other filters do not hide a
  * version), and the site's current version when it still has every chosen zone. A version without one of
- * the zones is never offered (Activity Maps refuses that pair). None without zones.
+ * the zones is never offered (Activity Mapper refuses that pair). None without zones.
  */
 export function zoneVersions(
 	groups: readonly ZoneGroup[],

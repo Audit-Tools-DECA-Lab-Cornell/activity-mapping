@@ -13,7 +13,7 @@ export function codeCounter(value: string, length: number): string {
 
 /**
  * Keeps only what a code can hold: digits for `otp`; capital letters and digits for `join`. Spaces,
- * hyphens and anything else go, and full-width characters fold to ASCII, so "482 913" and "deca-2026" work.
+ * hyphens and anything else go, and full-width characters fold to ASCII, so "482 913" and "maps-2026" work.
  */
 export function cleanCode(raw: string, kind: CodeKind): string {
 	const text = raw.normalize("NFKC");

@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta, tzinfo
 from functools import partial
 from typing import override
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import anyio
@@ -19,6 +20,7 @@ from fieldmaps_api.database import database_connection
 from fieldmaps_api.email.brevo import Brevo
 from fieldmaps_api.email.config import EmailSettings
 from fieldmaps_api.email.outbox import Delivery, claim
+from fieldmaps_api.email.templates import EmailBrand
 from fieldmaps_api.email.worker import deliver_one
 from fieldmaps_api.invitation_schemas import InvitationCreated
 from fieldmaps_api.main import create_app
@@ -61,15 +63,9 @@ def email_client(
         await anyio.sleep_forever()
 
     monkeypatch.setattr("fieldmaps_api.main.email_worker", quiet_worker)
-    monkeypatch.delenv("EMAIL_ENABLED", raising=False)
-    monkeypatch.setenv("EMAIL_SANDBOX", "false")
-    monkeypatch.setenv("BREVO_API_KEY", "fake-api-key")
-    monkeypatch.setenv("BREVO_SENDER_EMAIL", "noreply@example.test")
     config = Settings(database_url=database_url(), database_password_file=password_file())
     with TestClient(
-        create_app(
-            config, JwksVerifier(ISSUER, "authenticated", signer), EmailSettings.from_environment()
-        )
+        create_app(config, JwksVerifier(ISSUER, "authenticated", signer), mail_settings())
     ) as client:
         sign_in(client, signer, tenant.users["owner"])
         yield client
@@ -184,25 +180,43 @@ def test_notification_idempotency_permissions_and_delivery(
     assert email_client.get(path).json()[0]["status"] == "sent"
 
 
+@pytest.mark.parametrize("brand", ["Activity Maps", "DECA Mark"])
 def test_project_email_replays_delivered_pre_rename_message(
-    email_client: TestClient, tenant: Tenant, monkeypatch: pytest.MonkeyPatch
+    email_client: TestClient, tenant: Tenant, monkeypatch: pytest.MonkeyPatch, brand: EmailBrand
 ) -> None:
     path = f"/v1/projects/{tenant.project}/emails"
     body = request_body(tenant)
     with monkeypatch.context() as old_release:
         old_release.setattr(
-            emails, "render_project_email", partial(emails.render_project_email, brand="DECA Mark")
+            emails, "render_project_email", partial(emails.render_project_email, brand=brand)
         )
         original = email_client.post(path, json=body)
     assert original.status_code == 202, original.text
     queued = Delivery.model_validate_json(original.content)
-    assert len(process()) == 1
+    calls = process()
+    assert len(calls) == 1
+    assert brand.upper().encode() in calls[0].content
+    assert (
+        admin_sql(
+            "SELECT status||':'||"
+            "(length(recipient)+length(subject)+length(html)+length(plain_text)) "
+            "FROM fieldmaps_private.email_outbox WHERE id=:'id';",
+            f"id={queued.id}",
+        )
+        == "sent:0"
+    )
 
-    retry = email_client.post(path, json=body)
-    assert retry.status_code == 202, retry.text
-    delivery = Delivery.model_validate_json(retry.content)
-    assert (delivery.id, delivery.status) == (queued.id, "sent")
-    assert email_client.post(path, json={**body, "message": "Changed"}).status_code == 409
+    def assert_replay_and_conflict() -> None:
+        retry = email_client.post(path, json=body)
+        assert retry.status_code == 202, retry.text
+        delivery = Delivery.model_validate_json(retry.content)
+        assert (delivery.id, delivery.status) == (queued.id, "sent")
+        assert email_client.post(path, json={**body, "message": "Changed"}).status_code == 409
+
+    assert_replay_and_conflict()
+    # Simulate both callers missing the row on SELECT; the existing row wins at INSERT.
+    monkeypatch.setattr(emails, "existing_delivery", AsyncMock(return_value=None))
+    assert_replay_and_conflict()
     assert process() == []
 
 

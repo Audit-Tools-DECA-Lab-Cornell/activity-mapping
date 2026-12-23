@@ -217,7 +217,9 @@ export function ZonesScreen(props: ZonesScreenProps) {
 									{
 										label: "Change note",
 										value: shown.changeNote ? (
-											<span className="wrap-break-word whitespace-pre-line">{shown.changeNote}</span>
+											<span className="wrap-break-word whitespace-pre-line">
+												{shown.changeNote}
+											</span>
 										) : (
 											<span className="text-ink-2">No note</span>
 										)

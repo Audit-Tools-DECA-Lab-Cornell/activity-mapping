@@ -22,7 +22,7 @@ const VARIANT: Record<MonoVariant, string> = {
 	title: "type-mono-title"
 };
 
-/** Spline Sans Mono, for anything someone might read aloud: OBS-0249, v3, demo-v1, DECA2026, "4 of 6". */
+/** Spline Sans Mono, for anything someone might read aloud: OBS-0249, v3, demo-v1, MAPS2026, "4 of 6". */
 export function Mono({ as: Element = "span", variant = "data", className, children, ...rest }: MonoProps) {
 	return (
 		<Element {...rest} className={cx(VARIANT[variant], className)}>

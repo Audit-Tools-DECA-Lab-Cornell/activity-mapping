@@ -71,7 +71,7 @@ const { checkReplaceAction, createVariablesAction, replaceVariableAction } = awa
 const { ApiError, parseApiError } = await load("lib/api/errors.ts");
 
 const ETAG = `"library-variable:${AGE1.id}:3"`;
-const SETTINGS = { label: "Benches", exportColumn: "Benches", kind: "text", source: "Added in Activity Maps" };
+const SETTINGS = { label: "Benches", exportColumn: "Benches", kind: "text", source: "Added in Activity Mapper" };
 const item = (more = {}) => ({
 	client_key: "variable",
 	level: "project",

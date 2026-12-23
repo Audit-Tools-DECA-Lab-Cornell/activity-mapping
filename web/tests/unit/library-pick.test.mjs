@@ -116,7 +116,7 @@ function question(id, act, more = {}) {
 					]
 				}
 			: {}),
-		source: "Added in Activity Maps — no workbook row",
+		source: "Added in Activity Mapper — no workbook row",
 		...more.extra
 	};
 }

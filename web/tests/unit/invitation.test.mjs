@@ -21,6 +21,7 @@ const {
 	UNKEPT_COPY
 } = await load("features/auth/invitation.ts");
 const { androidAppUrl } = await load("features/auth/androidApp.ts");
+const { cleanCode, codeCounter } = await load("components/contour/code.ts");
 
 const SECRET = "Zk3-q_9XvT0aBcDeFgHiJkLmNoPqRsTuVwXyZ012345";
 
@@ -45,6 +46,12 @@ const refusing = {
 		throw new DOMException("blocked", "SecurityError");
 	}
 };
+
+test("the join code example normalizes to eight characters", () => {
+	const code = cleanCode("maps-2026", "join");
+	assert.equal(code, "MAPS2026");
+	assert.equal(codeCounter(code, 8), "8 of 8");
+});
 
 test("reads the secret from an address fragment", () => {
 	assert.deepEqual(inviteFragment(`#t=${SECRET}`), { present: true, token: SECRET });
@@ -137,7 +144,7 @@ test("an expired invitation (410) says to ask for a new one", () => {
 	assert.equal(problem.message, EXPIRED_COPY);
 });
 
-test("too many tries (429) keeps the wait Activity Maps asked for", () => {
+test("too many tries (429) keeps the wait Activity Mapper asked for", () => {
 	const source = {
 		code: "rate_limited",
 		kind: "retry",
@@ -187,11 +194,11 @@ test("signed out, unreachable and other refusals", () => {
 			code: "storage_unavailable",
 			kind: "retry",
 			status: 503,
-			message: "Activity Maps cannot be reached right now."
+			message: "Activity Mapper cannot be reached right now."
 		},
 		{ step: "preview", credential: "token" }
 	);
-	assert.deepEqual(down, { kind: "unavailable", message: "Activity Maps cannot be reached right now." });
+	assert.deepEqual(down, { kind: "unavailable", message: "Activity Mapper cannot be reached right now." });
 	assert.equal(
 		inviteProblem(rejected("role_required", { status: 403 }), { step: "preview", credential: "code" }).kind,
 		"refused"

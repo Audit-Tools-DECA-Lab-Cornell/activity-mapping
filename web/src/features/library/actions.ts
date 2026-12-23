@@ -45,7 +45,7 @@ export async function readEditorLibraryAction(request: z.input<typeof input>): P
 			return failed("role_required", "Only project managers and viewers can open the project library.");
 		return { status: "done", library: await readProjectLibrary(ref.id) };
 	} catch (error) {
-		// Anything that is not an Activity Maps or network failure is rethrown there.
+		// Anything that is not an Activity Mapper or network failure is rethrown there.
 		return { status: "failed", failure: toFailure(error) };
 	}
 }

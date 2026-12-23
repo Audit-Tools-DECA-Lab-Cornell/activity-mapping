@@ -1,7 +1,7 @@
 import { useCallback } from "react";
-import { removeAccountSummary, writeAccountSummary } from "../../auth/account-summaries";
-import { useAccount } from "../../auth/provider";
-import { connection } from "../../sync/config";
+import { removeAccountSummary, writeAccountSummary } from "@/auth/account-summaries";
+import { useAccount } from "@/auth/provider";
+import { connection } from "@/sync/config";
 import { type LocalWork, nothingWaits } from "./leaving";
 
 /**
@@ -12,27 +12,27 @@ import { type LocalWork, nothingWaits } from "./leaving";
  * Resolves false, writing nothing, when the sign-out did not finish.
  */
 export function useSignOutHere(): (work: LocalWork | null) => Promise<boolean> {
-  const { account, signOut } = useAccount();
-  return useCallback(
-    async (work: LocalWork | null) => {
-      if (!account) return true;
-      const issuer = connection?.supabaseUrl;
-      const summarised =
-        issuer !== undefined &&
-        work !== null &&
-        !nothingWaits(work) &&
-        writeAccountSummary({
-          userId: account.id,
-          email: account.email ?? null,
-          issuer,
-          unsent: work.unsent,
-          drafts: work.drafts,
-          signedOutAt: new Date().toISOString(),
-        });
-      const { error } = await signOut();
-      if (error && summarised) removeAccountSummary(account.id);
-      return error === null;
-    },
-    [account, signOut],
-  );
+	const { account, signOut } = useAccount();
+	return useCallback(
+		async (work: LocalWork | null) => {
+			if (!account) return true;
+			const issuer = connection?.supabaseUrl;
+			const summarised =
+				issuer !== undefined &&
+				work !== null &&
+				!nothingWaits(work) &&
+				writeAccountSummary({
+					userId: account.id,
+					email: account.email ?? null,
+					issuer,
+					unsent: work.unsent,
+					drafts: work.drafts,
+					signedOutAt: new Date().toISOString(),
+				});
+			const { error } = await signOut();
+			if (error && summarised) removeAccountSummary(account.id);
+			return error === null;
+		},
+		[account, signOut],
+	);
 }

@@ -82,11 +82,11 @@ async def create(  # noqa: PLR0913 - invitation scope and optional delivery cont
             name = (await tenancy.project(session, project)).name if project else organization.name
             message = render(
                 EmailContent(
-                    f"You are invited to {name} · Activity Maps",
+                    f"You are invited to {name} · Activity Mapper",
                     f"Join {name}",
                     (
                         f"You have been invited to join {name} as a {invitation.role}.",
-                        "Open the invitation or use this code in the Activity Maps app.",
+                        "Open the invitation or use this code in the Activity Mapper app.",
                         (
                             f"Sign in with {invitation.email}. This invitation expires on "
                             f"{invitation.expires_at:%Y-%m-%d %H:%M UTC}."

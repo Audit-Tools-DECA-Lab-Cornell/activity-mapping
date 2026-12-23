@@ -12,47 +12,47 @@ import { z } from "zod";
  */
 
 const summarySchema = z.object({
-  userId: z.uuid(),
-  email: z.string().nullable(),
-  issuer: z.url(),
-  /** Records the server has not acknowledged: on device, uploading and needs attention. */
-  unsent: z.number().int().nonnegative(),
-  /** An observation still being answered. */
-  drafts: z.number().int().nonnegative(),
-  signedOutAt: z.string(),
+	userId: z.uuid(),
+	email: z.string().nullable(),
+	issuer: z.url(),
+	/** Records the server has not acknowledged: on device, uploading and needs attention. */
+	unsent: z.number().int().nonnegative(),
+	/** An observation still being answered. */
+	drafts: z.number().int().nonnegative(),
+	signedOutAt: z.string(),
 });
 
 export type AccountSummary = z.infer<typeof summarySchema>;
 
 function folder() {
-  return new Directory(Paths.document, "accounts");
+	return new Directory(Paths.document, "accounts");
 }
 
 function summaryFile(userId: string) {
-  return new File(Paths.document, "accounts", `${userId}.json`);
+	return new File(Paths.document, "accounts", `${userId}.json`);
 }
 
 /** Writes this account's summary. A failure is reported, never thrown: sign-out goes on regardless. */
 export function writeAccountSummary(summary: AccountSummary): boolean {
-  try {
-    const checked = summarySchema.parse(summary);
-    folder().create({ intermediates: true, idempotent: true });
-    summaryFile(checked.userId).write(JSON.stringify(checked));
-    return true;
-  } catch (error) {
-    if (error instanceof Error) return false;
-    throw error;
-  }
+	try {
+		const checked = summarySchema.parse(summary);
+		folder().create({ intermediates: true, idempotent: true });
+		summaryFile(checked.userId).write(JSON.stringify(checked));
+		return true;
+	} catch (error) {
+		if (error instanceof Error) return false;
+		throw error;
+	}
 }
 
 /** The account has signed in again (or left this device): its records no longer wait unseen. */
 export function removeAccountSummary(userId: string): void {
-  try {
-    const file = summaryFile(userId);
-    if (file.exists) file.delete();
-  } catch (error) {
-    if (!(error instanceof Error)) throw error;
-  }
+	try {
+		const file = summaryFile(userId);
+		if (file.exists) file.delete();
+	} catch (error) {
+		if (!(error instanceof Error)) throw error;
+	}
 }
 
 /**
@@ -60,24 +60,24 @@ export function removeAccountSummary(userId: string): void {
  * sign-out first. An unreadable file is skipped, never shown as zero.
  */
 export function readAccountSummaries(issuer: string): AccountSummary[] {
-  try {
-    const dir = folder();
-    if (!dir.exists) return [];
-    const summaries: AccountSummary[] = [];
-    for (const entry of dir.list()) {
-      if (!(entry instanceof File) || !entry.name.endsWith(".json")) continue;
-      try {
-        const parsed = summarySchema.safeParse(JSON.parse(entry.textSync()));
-        if (!parsed.success || parsed.data.issuer !== issuer) continue;
-        if (parsed.data.unsent + parsed.data.drafts === 0) continue;
-        summaries.push(parsed.data);
-      } catch (error) {
-        if (!(error instanceof Error)) throw error;
-      }
-    }
-    return summaries.sort((a, b) => b.signedOutAt.localeCompare(a.signedOutAt));
-  } catch (error) {
-    if (error instanceof Error) return [];
-    throw error;
-  }
+	try {
+		const dir = folder();
+		if (!dir.exists) return [];
+		const summaries: AccountSummary[] = [];
+		for (const entry of dir.list()) {
+			if (!(entry instanceof File) || !entry.name.endsWith(".json")) continue;
+			try {
+				const parsed = summarySchema.safeParse(JSON.parse(entry.textSync()));
+				if (!parsed.success || parsed.data.issuer !== issuer) continue;
+				if (parsed.data.unsent + parsed.data.drafts === 0) continue;
+				summaries.push(parsed.data);
+			} catch (error) {
+				if (!(error instanceof Error)) throw error;
+			}
+		}
+		return summaries.sort((a, b) => b.signedOutAt.localeCompare(a.signedOutAt));
+	} catch (error) {
+		if (error instanceof Error) return [];
+		throw error;
+	}
 }

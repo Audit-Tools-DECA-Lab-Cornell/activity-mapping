@@ -1,6 +1,6 @@
-# AGENTS.md — DECA Mark product workspace
+# AGENTS.md — Activity Mapper product workspace
 
-DECA Mark is one Git repository with independently managed applications. It is separate from Playspace, COPA, YEE, and their backend.
+Activity Mapper is one Git repository with independently managed applications. It is separate from Playspace, COPA, YEE, and their backend.
 
 ## Routing
 

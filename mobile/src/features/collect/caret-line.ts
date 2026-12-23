@@ -1,8 +1,8 @@
 /** One visual line of a wrapped text, as `onTextLayout` reports it: its text and where it sits. */
 export type MeasuredLine = {
-  readonly text: string;
-  readonly y: number;
-  readonly height: number;
+	readonly text: string;
+	readonly y: number;
+	readonly height: number;
 };
 
 /**
@@ -11,23 +11,23 @@ export type MeasuredLine = {
  * a layout of `text` (measured for an earlier answer, or none yet), so the caller falls back.
  */
 export function caretRow(
-  text: string,
-  caret: number,
-  lines: readonly MeasuredLine[],
+	text: string,
+	caret: number,
+	lines: readonly MeasuredLine[],
 ): { readonly y: number; readonly height: number } | null {
-  let cursor = 0;
-  let found: MeasuredLine | null = null;
-  for (const line of lines) {
-    let start = cursor;
-    if (line.text !== "") {
-      const at = text.indexOf(line.text, cursor);
-      if (at < 0) return null;
-      start = at;
-      cursor = at + line.text.length;
-    }
-    if (start <= caret) found = line;
-  }
-  // The lines must cover the whole answer; a layout of a shorter or longer answer says nothing.
-  if (!found || text.slice(cursor).trim() !== "") return null;
-  return { y: found.y, height: found.height };
+	let cursor = 0;
+	let found: MeasuredLine | null = null;
+	for (const line of lines) {
+		let start = cursor;
+		if (line.text !== "") {
+			const at = text.indexOf(line.text, cursor);
+			if (at < 0) return null;
+			start = at;
+			cursor = at + line.text.length;
+		}
+		if (start <= caret) found = line;
+	}
+	// The lines must cover the whole answer; a layout of a shorter or longer answer says nothing.
+	if (!found || text.slice(cursor).trim() !== "") return null;
+	return { y: found.y, height: found.height };
 }

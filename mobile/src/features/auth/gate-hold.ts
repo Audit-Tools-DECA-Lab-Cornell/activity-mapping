@@ -14,30 +14,30 @@ const holds = new Set<symbol>();
 const listeners = new Set<() => void>();
 
 function notify(): void {
-  for (const listener of listeners) listener();
+	for (const listener of listeners) listener();
 }
 
 /** Holds the gate; the returned function releases this hold (again is a no-op). */
 export function holdGate(): () => void {
-  const hold = Symbol("gate-hold");
-  holds.add(hold);
-  notify();
-  return () => {
-    if (holds.delete(hold)) notify();
-  };
+	const hold = Symbol("gate-hold");
+	holds.add(hold);
+	notify();
+	return () => {
+		if (holds.delete(hold)) notify();
+	};
 }
 
 export function isGateHeld(): boolean {
-  return holds.size > 0;
+	return holds.size > 0;
 }
 
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
 }
 
 export function useGateHeld(): boolean {
-  return useSyncExternalStore(subscribe, isGateHeld, isGateHeld);
+	return useSyncExternalStore(subscribe, isGateHeld, isGateHeld);
 }

@@ -464,7 +464,7 @@ export default function ContourGalleryPage() {
 										</InnerPanel>
 										<InnerPanel tone="well">
 											<p className="type-mono-label text-ink-2">Copy this code now</p>
-											<p className="mt-1 type-mono-code text-ink">DECA2026</p>
+											<p className="mt-1 type-mono-code text-ink">MAPS2026</p>
 										</InnerPanel>
 									</div>
 								</Island>

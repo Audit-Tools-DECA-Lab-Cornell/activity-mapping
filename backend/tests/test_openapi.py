@@ -31,6 +31,7 @@ def test_committed_contract_matches_export() -> None:
 
 def test_operations_have_stable_ids_and_typed_responses() -> None:
     document = OpenAPI.model_validate_json(export_openapi())
+    assert document.info.title == "Activity Mapper API"
     assert document.paths is not None
     identifiers: set[str] = set()
     for raw_path in document.paths.values():

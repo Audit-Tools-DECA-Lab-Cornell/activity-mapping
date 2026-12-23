@@ -1,13 +1,13 @@
-# QGIS plan: site packages in, typed layers out (`qgis/`)
+# Activity Mapper QGIS plan: site packages in, typed layers out (`qgis/`)
 
 Reconciled 2026-10-15: [current roadmap](../docs/plan/current-state.md). Current SQL/API projections exist under DB-19/BE-22, but general typed views and per-project live Desktop reader provisioning (GIS-01 to GIS-04) remain open. GIS-09’s export/provider evidence is historical; the [October 17 repair](../docs/reviews/qgis-export-converter-2026-10-17/README.md) aligns the converter and verifies current signed exports on disposable infrastructure. The [cleanup reconciliation](../docs/reviews/final-cleanup-2026-10-17/upstream-qgis-reconciliation.md) repeats signed-export and installed-provider/reopen acceptance with this source. Interactive Desktop and hosted acceptance remain QA-07 work.
 
-This file is part of the [DECA Mark production plan](../docs/plan/README.md) and defines the `GIS-*` tasks. It covers both directions between QGIS and DECA Mark. Several steps change code elsewhere, and those tasks are defined in other files:
+This file is part of the [Activity Mapper production plan](../docs/plan/README.md) and defines the `GIS-*` tasks. It covers both directions between QGIS and Activity Mapper. Several steps change code elsewhere, and those tasks are defined in other files:
 
 | Direction | What | Tasks |
 |---|---|---|
-| QGIS → DECA Mark | Import project/layers, explicitly map zone identities and publish an immutable package | BE-22/WEB-29/WEB-42 (current zone contract); BE-13/WEB-08/MOB-14 retain broader Storage and delivery work |
-| DECA Mark → QGIS | Analysts read accepted observations as typed layers | **GIS-01 to GIS-04** (here), BE-15, WEB-12 |
+| QGIS → Activity Mapper | Import project/layers, explicitly map zone identities and publish an immutable package | BE-22/WEB-29/WEB-42 (current zone contract); BE-13/WEB-08/MOB-14 retain broader Storage and delivery work |
+| Activity Mapper → QGIS | Analysts read accepted observations as typed layers | **GIS-01 to GIS-04** (here), BE-15, WEB-12 |
 | Later | Self-serve access with keys, richer formats, a publishing plugin | GIS-06 to GIS-08 (post-pilot) |
 
 Decision D10 in [decisions.md](../docs/plan/decisions.md) sets the pilot's access model: per-project read-only database logins, with OGC API Features plus keys after the pilot.
@@ -203,7 +203,7 @@ Do:
 
 Done when: a GeoPackage in a local CRS becomes a ready package, and the device shows an imagery base offline.
 
-### GIS-08: "Publish to DECA Mark" QGIS plugin (post-pilot)
+### GIS-08: "Publish to Activity Mapper" QGIS plugin (post-pilot)
 Status: todo · Post-pilot · Size L · Depends: GIS-07 · Blocks: none
 Do: build a QGIS Python plugin that exports the required layers from the open project and calls the package API with the manager's session (device-code or token paste). It shows the server's checks inside QGIS.
 

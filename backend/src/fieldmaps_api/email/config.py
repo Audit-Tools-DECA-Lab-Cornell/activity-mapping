@@ -1,16 +1,18 @@
 """Server-only configuration; credentials are never part of public app settings."""
 
 import os
-from typing import ClassVar, Self
+from typing import ClassVar, Final, Self
 
 from pydantic import BaseModel, ConfigDict, HttpUrl, SecretStr, model_validator
+
+DEFAULT_SENDER_NAME: Final = "Activity Mapper"
 
 
 class EmailSettings(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
     api_key: SecretStr = SecretStr("")
     sender_email: str = ""
-    sender_name: str = "Activity Maps"
+    sender_name: str = DEFAULT_SENDER_NAME
     app_url: HttpUrl = HttpUrl("https://decamark.vercel.app")
     enabled: bool = False
     sandbox: bool = False
@@ -33,7 +35,7 @@ class EmailSettings(BaseModel):
             {
                 "api_key": SecretStr(api_key),
                 "sender_email": sender_email,
-                "sender_name": os.environ.get("BREVO_SENDER_NAME", "Activity Maps"),
+                "sender_name": os.environ.get("BREVO_SENDER_NAME", DEFAULT_SENDER_NAME),
                 "app_url": os.environ.get("EMAIL_APP_URL", "https://decamark.vercel.app"),
                 # Configuring the provider is sufficient; retain an explicit operator opt-out.
                 "enabled": os.environ.get("EMAIL_ENABLED", bool(api_key and sender_email)),

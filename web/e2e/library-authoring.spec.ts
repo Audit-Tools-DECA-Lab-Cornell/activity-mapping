@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { RawDefinition, RawQuestion } from "../src/features/forms/raw";
-import { blankDefinition } from "../src/features/forms/starter";
-import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
+import type { RawDefinition, RawQuestion } from "@/features/forms/raw";
+import { blankDefinition } from "@/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "@/lib/forms/definition";
+
 import { api } from "./support/api";
 import { authFile } from "./support/auth";
 import {
@@ -319,9 +320,9 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await page.goto(projectPath("library/variables/new?level=project"));
 		await main(page).getByRole("button", { name: "Continue" }).click();
 		await fillNew(page, code, "Synthetic held create");
-		let arrive = () => {};
+		let arrive = () => { };
 		const arrived = new Promise<void>(resolve => (arrive = resolve));
-		let release = () => {};
+		let release = () => { };
 		const released = new Promise<void>(resolve => (release = resolve));
 		await page.route(
 			url => url.pathname === projectPath("library/variables/new"),
@@ -518,7 +519,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 				{ code: "yes", label: "Yes" },
 				{ code: "no", label: "No" }
 			],
-			source: "Added in Activity Maps — no workbook row"
+			source: "Added in Activity Mapper — no workbook row"
 		};
 		const child: RawQuestion = {
 			id: childCode,
@@ -529,7 +530,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 			kind: "text",
 			maxLength: 200,
 			dependsOn: { kind: "equals", question: parentCode, option: "yes" },
-			source: "Added in Activity Maps — no workbook row"
+			source: "Added in Activity Mapper — no workbook row"
 		};
 		const other: RawQuestion = {
 			...parent,
@@ -654,7 +655,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 			label,
 			kind: "text",
 			maxLength: 200,
-			source: "Added in Activity Maps — no workbook row"
+			source: "Added in Activity Mapper — no workbook row"
 		});
 		const wind = text("wind", "Synthetic wind at the play space");
 		const rain = text("rain", "Synthetic rain at the play space");
@@ -677,7 +678,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 		const creates = readsNow("createProjectLibraryVariables");
 		await loseNextReply(page);
 		await dialog.getByRole("button", { name: "Save to library" }).click();
-		await expect(dialog).toContainText("Activity Maps did not confirm the save.");
+		await expect(dialog).toContainText("Activity Mapper did not confirm the save.");
 		await expect(dialog).toContainText(`The Project library now has ${wind.code}. If it is the one you saved,`);
 		await expectAxeClean(page, "the Save to library dialog after a lost reply");
 		await page.keyboard.press("Escape");

@@ -1,8 +1,8 @@
 {
-  "name": "decamark",
+  "name": "activity-mapper",
   "version": "0.1.0",
   "private": true,
-  "description": "Product commands for the DECA Mark web, mobile, API, and spatial database",
+  "description": "Product commands for the Activity Mapper web app, mobile collector, API, and spatial database",
   "packageManager": "pnpm@10.17.1",
   "engines": {
     "node": ">=24.0.0"
@@ -52,5 +52,8 @@
     "emails:check": "make -C backend email-templates-check",
     "screenshots:web": "sh scripts/screenshots-web.sh",
     "screenshots:mobile": "node scripts/screenshots-mobile.mjs"
+  },
+  "devDependencies": {
+    "eslint-plugin-simple-import-sort": "^14.0.0"
   }
 }

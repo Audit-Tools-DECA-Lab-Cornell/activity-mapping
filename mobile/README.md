@@ -1,4 +1,4 @@
-# Activity Maps mobile collector
+# Activity Mapper mobile collector
 
 Current checkpoint, 2026-10-15: offline package retention, bound sessions/recovery and zone-aware screens are implemented locally. **MOB-29’s bound foreground uploader is implemented and locally verified through automated and disposable API/QGIS acceptance.** Exact immutable upload bodies, full receipt identity checks, structured rejections and reconnect/resume/retry are wired through the existing outbox. See [current acceptance evidence](../docs/reviews/mob29-2026-10-15/README.md) for mobile checks, actual disposable HTTP/SQLite replay/export and native QGIS readback. Simulator/VoiceOver and the physical iPad/Android collector scenario remain pending. Newly merged MOB-03/05/06 provide real gate/Auth/profile/join behavior with local Supabase Auth/Mailpit/API acceptance; the simulator walkthrough remains pending. MOB-07 adds Contour account/profile/sign-out/deletion screens, while account cleanup and upload-action/copy integration remain open. Use [the current roadmap](../docs/plan/current-state.md) and [mobile task status](PLAN.md) for the next sequence; older results below retain their original dates and scope.
 
@@ -67,7 +67,7 @@ both, and its content spans the full window width — a deliberate departure fro
 - **Generated API types and typed errors.** `pnpm api:types` reads the backend OpenAPI contract. The shared client maps coded failures through `src/data/api/errors.ts`; MOB-29’s bound receipt/rejection integration is implemented with local automated/disposable API/QGIS acceptance. Unknown or malformed errors remain retryable with the local record preserved.
 - **Forms come from the server.** No form is bundled with the app: a site's forms arrive with its
   package, are read through `parseServedDefinition(schema_version, definition)` and are refused as
-  "Update Activity Maps to use this form" when the served schema version is one this build does not read, or
+  "Update Activity Mapper to use this form" when the served schema version is one this build does not read, or
   is missing (MOB-43). Training's Practice garden is downloaded like any other site, and what is recorded
   there uploads to the Training project. `janet-test-v1` implements the
   candidate subset in [the Janet scope](../docs/Janet-Test-Form-Scope.md) — timestamp and
@@ -190,7 +190,9 @@ an observer's Portrait or Landscape choice still holds on a tablet; it takes eff
 Android tablet follows the device whatever is chosen; every screen still works in either
 orientation. iPadOS windowed multitasking (Stage Manager) does not rotate a locked app either.
 
-`eas.json` also provides `development`, `simulator`, and `preview` profiles. Cloud builds have not been created; account/project configuration and physical-iOS signing remain setup tasks. The identifier `com.fieldmaps.collector.dev` is a development placeholder.
+`eas.json` also provides `development`, `simulator`, and `preview` profiles. The source slug is
+`activity-mapper`; the linked EAS project ID is unchanged. Before an EAS build, confirm the
+linked project uses that slug and that signing and distribution are set up for the new native ID.
 
 ## Verify
 
@@ -322,12 +324,14 @@ was removed afterward; this does not establish the rest of the product acceptanc
 
 The collector uses local schema version 7, the pilot schema, including exact package references and parked drafts. Ordinary same-schema restarts preserve current work. See [the package lifecycle](PACKAGE-LIFECYCLE.md) for retention and recovery boundaries, and the next section for how the schema may change.
 
+**Scoped import aliases:** `tsconfig.json` provides `@/*` (maps to `./src/*` for `mobile/app` imports into `mobile/src` and deep internal `src/` paths with two or more parent levels), `@app/*` (maps to `./app/*` for route tests and test fixtures), and `@contracts/*` (maps to `../contracts/*` for shared contracts JSON modules). Local imports (`./` and `../` neighbors), filesystem/Node configs (`app.config.ts`, `scripts/contracts-forms.mts`), `new URL(..., import.meta.url)` references, test-only public configuration JSON imports (`config-schema.test.ts`), and code shared with web (`src/forms/{definition,engine,temporal}.ts`) remain relative. Vitest resolves aliases via `mobile/vitest.config.mts`, while Expo SDK 57 / Metro resolves them natively and watches `../contracts/`.
+
 ### Collector database versions (D31, MOB-44)
 
 Version 7 is the last schema ever created by a reset. From the first pilot build the rule is:
 
 - **A change that touches the collector's SQLite adds a forward migration.** Append one function to `migrations` in `src/storage/database-migrations.ts`. Entry `i` moves `user_version` 7+`i` to 7+`i`+1 and runs in its own transaction, so a failure leaves the earlier steps and every row as they were, and the next start resumes at the failed step. `SCHEMA_VERSION` follows the list. Never edit the pilot schema text or an earlier entry, and never `DROP` a table, or `DELETE` rows, that hold observations, drafts or installed packages. A new install gets the pilot schema and then every migration.
-- **A version this build cannot read refuses to start collection.** A `user_version` newer than this build (or older than master's 6) throws `CollectorVersionError` before anything is written, and the root error screen (`src/ui/ScreenFailure.tsx`) says "This version cannot read the records on this device. Update Activity Maps; nothing was deleted." Nothing is dropped, cleaned or rewritten: such a device keeps its data and needs a build that adds a step for its version.
+- **A version this build cannot read refuses to start collection.** A `user_version` newer than this build (or older than master's 6) throws `CollectorVersionError` before anything is written, and the root error screen (`src/ui/ScreenFailure.tsx`) says "This version cannot read the records on this device. Update Activity Mapper; nothing was deleted." Nothing is dropped, cleaned or rewritten: such a device keeps its data and needs a build that adds a step for its version.
 - **The one-time step from master's schema (6) is not a migration in the list.** `upgradeFromMaster` rebuilds only the `observations` table (the retired `local-only` state leaves its CHECK and DEFAULT) inside one transaction. Every bound observation (pending, needs attention, synced) keeps its payload and frozen `uploadBody`, state, error, receipt, owner scope and package key; a bound row held in the retired `local-only` state becomes pending when it carries a frozen body and needs attention (kept, never deleted) when it does not; drafts, parked drafts, installed packages and their files are kept; only the retired unbound practice rows, practice drafts and the unused `active_sessions` and `package_selections` tables (left by version-6 builds before MOB-42) are removed. Keep it for as long as a device may still hold version 6.
 - **A test for every migration.** Write it the way `database-migrations.test.ts` writes its sample (a step passed to `initializeDatabase`, never shipped): pending rows and drafts come out byte-identical. `master-v6.fixture.ts` is the schema a device in the field holds; `collector-upgrade.test.ts` upgrades it and drains its pending record.
 
@@ -339,10 +343,19 @@ References: [MapLibre Expo setup](https://maplibre.org/maplibre-react-native/doc
 
 `app.config.ts` selects public `config/development.json`, `config/staging.json` or
 `config/production.json` through `APP_ENV` (development by default). EAS profiles set it explicitly
-and disable dotenv loading. Local development uses the local Supabase stack and
-`com.fieldmaps.collector.local`; staging keeps the lezmq Auth project and
-`com.fieldmaps.collector.dev`. The only URI scheme is `decamark`.
-Production values are placeholders, not a deployable configuration. `powersyncUrl` stays null.
+and disable dotenv loading. `app.config.ts` appends the selected profile's `bundleIdSuffix` to
+`com.decalab.activitymapper` for both platforms. All current profiles use `.dev`, so iOS and Android
+both resolve to `com.decalab.activitymapper.dev`. The rename does not change API or Auth endpoints.
+
+The new identifier installs as a separate app from `com.fieldmaps.collector.dev`. It cannot read
+the old install's offline observations, drafts, downloads, or sign-in state. Leave the old app
+installed until pending observations are acknowledged and any remaining offline work is accounted
+for. An in-place update must keep the original native identifier and signing identity.
+
+Use `activitymapper://` for new links. Existing `decamark://` links still open the same routes.
+For example, `activitymapper://join/MAPS2026` and `activitymapper://join?code=MAPS2026` show an
+invitation without joining automatically. `MAPS2026` is a development Preview example, not a
+live join code. Rebuild the native app to register the new scheme.
 
 ```bash
 EXPO_NO_DOTENV=1 APP_ENV=staging pnpm exec expo config --type public

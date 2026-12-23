@@ -1,7 +1,7 @@
 {
-  "apiUrl": "https://field-maps.onrender.com",
-  "supabaseUrl": "https://lezmqhuucfwqknspgcdy.supabase.co",
-  "publishableKey": "sb_publishable_jkMFOW9fOrrwIJB4Y_YP7Q_yBut6-Jd",
-  "powersyncUrl": null,
-  "bundleIdSuffix": ".dev"
+	"apiUrl": "https://field-maps.onrender.com",
+	"supabaseUrl": "https://lezmqhuucfwqknspgcdy.supabase.co",
+	"publishableKey": "sb_publishable_jkMFOW9fOrrwIJB4Y_YP7Q_yBut6-Jd",
+	"powersyncUrl": null,
+	"bundleIdSuffix": ".dev"
 }

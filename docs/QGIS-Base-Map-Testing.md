@@ -1,4 +1,4 @@
-# Testing DECA Mark on a real QGIS map
+# Testing Activity Mapper on a real QGIS map
 
 How to get a base map into QGIS, draw your own site on it, load that site into the mobile collector, and check your collected points in QGIS on top of the base map.
 
@@ -65,7 +65,7 @@ These background maps never reach the package or the phones. Uploading a project
 
 1. Click the CRS button at the bottom right of the QGIS window.
 2. Pick `EPSG:3857` (Web Mercator) for display. This matches the tile base maps.
-3. Save the project somewhere outside `qgis/` for your own work, for example `~/Documents/DECA Mark/my-site.qgz`.
+3. Save the project somewhere outside `qgis/` for your own work, for example as `my-site.qgz` in your Documents folder.
 
 ---
 

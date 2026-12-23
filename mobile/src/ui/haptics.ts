@@ -8,19 +8,19 @@ import { usePreferences } from "./preferences";
  * haptics on, and never an error if the device has none.
  */
 export function useHaptics() {
-  const { haptics } = usePreferences();
-  return useMemo(() => {
-    const run = (effect: () => Promise<void>) => {
-      if (!haptics) return;
-      effect().catch(() => undefined);
-    };
-    return {
-      selection: () => run(() => Haptics.selectionAsync()),
-      light: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
-      success: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
-      warning: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
-    };
-  }, [haptics]);
+	const { haptics } = usePreferences();
+	return useMemo(() => {
+		const run = (effect: () => Promise<void>) => {
+			if (!haptics) return;
+			effect().catch(() => undefined);
+		};
+		return {
+			selection: () => run(() => Haptics.selectionAsync()),
+			light: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
+			success: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
+			warning: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
+		};
+	}, [haptics]);
 }
 
 /** The taps `useHaptics()` offers. */

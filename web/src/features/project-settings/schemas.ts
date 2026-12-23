@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { isTimeZone } from "../../lib/time";
+import { isTimeZone } from "@/lib/time";
+
 import { DESCRIPTION_MAX, DESCRIPTION_PROBLEM, NAME_MAX, NAME_PROBLEM, TIMEZONE_PROBLEM } from "./rules";
 
 /**

@@ -1,6 +1,6 @@
-# Activity Maps product context
+# Activity Mapper product context
 
-Who Activity Maps is for, what it must never claim, and how it speaks. Every UI change and the impeccable design skill read this file first. How it looks is in [DESIGN.md](DESIGN.md) and [`contracts/contour.json`](contracts/contour.json). Roles and journeys are owned by [docs/plan/product.md](docs/plan/product.md), and the pages and decisions U1–U10 by [docs/ux/sitemap.md](docs/ux/sitemap.md). This file summarises them for design work. If they disagree, those files win.
+Who Activity Mapper is for, what it must never claim, and how it speaks. Every UI change and the impeccable design skill read this file first. How it looks is in [DESIGN.md](DESIGN.md) and [`contracts/contour.json`](contracts/contour.json). Roles and journeys are owned by [docs/plan/product.md](docs/plan/product.md), and the pages and decisions U1–U10 by [docs/ux/sitemap.md](docs/ux/sitemap.md). This file summarises them for design work. If they disagree, those files win.
 
 ## Register
 
@@ -8,9 +8,9 @@ product
 
 Product UI: the design serves the task. The landing and privacy pages use the same system and voice.
 
-## What Activity Maps is
+## What Activity Mapper is
 
-Activity Maps is offline field collection for research teams. A researcher on a playground marks where a child's play happened on a site map and answers a versioned, conditional form, usually with no signal. The record is saved on the device first and uploads when the app is open and connected. On the web, a project's managers prepare maps from QGIS, publish form versions, invite observers and review what came back. Analysts read the same observations as typed layers in QGIS or as exports. The pilot is Janet's playground study: Play Study, in the DECA Lab organization. Today the collector's form engine, drafts, SQLite queue, sync and sign-in are real, and so is the whole web workspace (D30): it reads and writes the API, with no fixture data.
+Activity Mapper is offline field collection for research teams. A researcher on a playground marks where a child's play happened on a site map and answers a versioned, conditional form, usually with no signal. The record is saved on the device first and uploads when the app is open and connected. On the web, a project's managers prepare maps from QGIS, publish form versions, invite observers and review what came back. Analysts read the same observations as typed layers in QGIS or as exports. The pilot is Janet's playground study: Play Study, in the DECA Lab organization. Today the collector's form engine, drafts, SQLite queue, sync and sign-in are real, and so is the whole web workspace (D30): it reads and writes the API, with no fixture data.
 
 ## Design system
 
@@ -77,7 +77,7 @@ One set of words in both apps, matching the database. Proper names such as "Play
 
 ## Honesty
 
-Activity Maps holds research evidence. The interface must never say more than the system knows.
+Activity Mapper holds research evidence. The interface must never say more than the system knows.
 
 1. **Say where the work is.** Every save, error and empty state says whether the work is on this device, uploading, uploaded or held. On the phone, an error's first line says where the draft or record is.
 2. **Never overclaim readiness or delivery.**
@@ -100,7 +100,7 @@ Activity Maps holds research evidence. The interface must never say more than th
 
 ## Voice and copy
 
-Plain, exact and calm. Activity Maps sounds like a careful colleague who is precise about where your data is and what to do next.
+Plain, exact and calm. Activity Mapper sounds like a careful colleague who is precise about where your data is and what to do next.
 
 - **Buttons are verb + object:** "Save on this device", "Correct and send again", "Publish v2", "Return to projects". Avoid bare "OK", "Submit" and "Yes".
 - **Sentence case everywhere.** Mono eyebrow labels are uppercase by style, not by typing.
@@ -108,7 +108,7 @@ Plain, exact and calm. Activity Maps sounds like a careful colleague who is prec
 - **Errors say what happened, what is safe, then what to do.**
 - **A disabled control always carries its reason.** Destructive actions list what is affected before the type-to-confirm.
 - **The visible change of state is the confirmation.** Toasts offer Undo, and nothing celebrates.
-- **Mono for anything someone might read aloud:** `OBS-0249`, `v3`, `demo-v1`, `DECA2026`, "4 of 6", "60 of 126 MB". Times carry their context, such as "Oct 02 · 11:32" or "Today 11:25".
+- **Mono for anything someone might read aloud:** `OBS-0249`, `v3`, `demo-v1`, `MAPS2026` (demo join code), "4 of 6", "60 of 126 MB". Times carry their context, such as "Oct 02 · 11:32" or "Today 11:25".
 - **Words follow the role:** field language for observers, research language for managers (see Users).
 
 The "instead of" column is wording from the earlier apps or a common default. The "write" column is the designed Contour copy.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# FieldMaps: use the EXISTING local-only, seeded Playwright/E2E stack.
+# Activity Mapper: use the local-only, seeded Playwright/E2E stack.
 set -eu
 cd "$(dirname "$0")/.."
 if [ "${1:-}" = "--help" ]; then

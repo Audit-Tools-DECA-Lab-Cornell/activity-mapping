@@ -1,6 +1,6 @@
-# DECA Mark production plan (index)
+# Activity Mapper production plan (index)
 
-This is the entry point for taking DECA Mark from prototype to Janet's first field pilot. Every other plan file links back here. **Read this file first, then only the files your task names.**
+This is the entry point for taking Activity Mapper from prototype to Janet's first field pilot. Every other plan file links back here. **Read this file first, then only the files your task names.**
 
 - Plan agreed: 2026-09-22.
 - Original target: a 13-week pilot schedule with one developer. The week labels below are sequencing targets from September, not a refreshed delivery forecast.

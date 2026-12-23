@@ -1,6 +1,7 @@
-import type { MapColor } from "../../lib/map-colors";
-import type { PlanFrame, ProjectedSite } from "../../lib/plan";
-import { type CollectionLayers, layersPlan } from "../../lib/sites/archive";
+import type { MapColor } from "@/lib/map-colors";
+import type { PlanFrame, ProjectedSite } from "@/lib/plan";
+import { type CollectionLayers, layersPlan } from "@/lib/sites/archive";
+
 import type { Content, SourceLayer } from "./schema";
 
 export function setupPlan(

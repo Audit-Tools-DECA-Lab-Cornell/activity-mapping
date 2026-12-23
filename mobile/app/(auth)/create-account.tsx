@@ -1,1 +1,1 @@
-export { CreateAccountScreen as default } from "../../src/features/auth/CreateAccountScreen";
+export { CreateAccountScreen as default } from "@/features/auth/CreateAccountScreen";

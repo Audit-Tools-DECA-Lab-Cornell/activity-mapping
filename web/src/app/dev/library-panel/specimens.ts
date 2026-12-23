@@ -189,7 +189,7 @@ export function specimenDraft(): RawDefinition {
 		label: "Notes",
 		kind: "text",
 		maxLength: 500,
-		source: "Added in Activity Maps — no workbook row"
+		source: "Added in Activity Mapper — no workbook row"
 	};
 	return {
 		columnNaming: "questionId",

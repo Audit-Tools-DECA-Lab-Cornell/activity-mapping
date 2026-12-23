@@ -1,6 +1,6 @@
-# Web workspace plan (`web/`)
+# Activity Mapper web workspace plan (`web/`)
 
-This file is part of the [DECA Mark production plan](../docs/plan/README.md) and defines the `WEB-*` tasks. Related plan files:
+This file is part of the [Activity Mapper production plan](../docs/plan/README.md) and defines the `WEB-*` tasks. Related plan files:
 - **API shapes:** [contracts.md](../docs/plan/contracts.md).
 - **The API side:** [backend/PLAN.md](../backend/PLAN.md).
 - **User journeys:** J1, J3 and J4 in [product.md](../docs/plan/product.md#journeys-the-pilot-must-support).
@@ -824,7 +824,7 @@ Verify: `pnpm web:check`, `pnpm --dir web test:unit`, the honesty and keyboard s
 Status: todo · Phase 4 · Size S · Depends: none · Blocks: none
 Added 2026-10-22 (audit C26). In an outage the editor shows "Checking whether your last change was saved…" indefinitely (6 s observed; 40 s on an aborted PUT) while nothing is checking, and a fast-failing PUT is resent without backoff. The save queue itself is sound and stays.
 Read first: `features/zones/editor/save-queue.ts`, `useDraftSaving.ts`, `failure.ts`.
-Do: after a transport failure, show "Not saved yet: DECA Mark can't be reached. Your changes are kept in this tab and will be saved when it can." with a retry countdown; back off exponentially (cap about 30 s); keep one PUT in flight, If-Match and the account fence.
+Do: after a transport failure, show "Not saved yet: Activity Mapper can't be reached. Your changes are kept in this tab and will be saved when it can." with a retry countdown; back off exponentially (cap about 30 s); keep one PUT in flight, If-Match and the account fence.
 Done when: the existing zones-network spec passes and a new case asserts the status text and the backoff during an aborted PUT.
 Verify: `pnpm web:check`, `pnpm --dir web test:unit`, the zones specs.
 
@@ -840,7 +840,7 @@ Verify: `pnpm web:check`, `pnpm --dir web test:unit`, `pnpm build`, the e2e suit
 Status: doing (2026-12-23: the template part is done with WEB-70; the canonical-format part is still to do) · Phase 4 · Size S · Depends: BE-24, BE-25 · Blocks: WEB-70
 Added 2026-10-22 (D32). The web still carries the fields-only form path and compiles its "start from" templates from `contracts/forms/*.json`.
 Read first: CON-07 (`contracts/README.md` "Form schema version"); `features/forms/LegacyVersionScreen.tsx`; `forms/versions/[version]/page.tsx:25-29,85-93`; `publish/page.tsx:36`; `features/forms/answers.ts` and the fields reader; `features/forms/templates.ts`; BE-24, BE-25.
-Do: delete `LegacyVersionScreen`, both `isCanonical` branches, `VersionRow.legacy` and its strings, the fields reader and its fixtures; load templates from BE-25's endpoint; read every served definition (versions, drafts, templates, historical observation detail) through `parseServedDefinition(schema_version, definition)`, and where the number is unknown show "Update DECA Mark to use this form" instead of the editor or reader.
+Do: delete `LegacyVersionScreen`, both `isCanonical` branches, `VersionRow.legacy` and its strings, the fields reader and its fixtures; load templates from BE-25's endpoint; read every served definition (versions, drafts, templates, historical observation detail) through `parseServedDefinition(schema_version, definition)`, and where the number is unknown show "Update Activity Mapper to use this form" instead of the editor or reader.
 Done when: `grep -rn "contracts/forms\|LegacyVersion\|isCanonical" web/src` finds nothing; a unit test shows a version served with schema version 2 renders the update sentence; the forms specs pass.
 Verify: `pnpm web:check`, `pnpm --dir web test:unit`, the forms specs.
 

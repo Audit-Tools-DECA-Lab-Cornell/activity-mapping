@@ -17,7 +17,7 @@ export function unconfirmed(cause: Cause, check: () => Promise<VariableSaveOutco
 	const lost = `${PRODUCT_NAME} could not confirm the save. Your wording is still here.`;
 	switch (cause) {
 		case "updated":
-			// A page older than Activity Maps cannot ask from here.
+			// A page older than Activity Mapper cannot ask from here.
 			return {
 				status: "unconfirmed",
 				message: `${lost} ${PRODUCT_NAME} was updated while this page was open. Copy your wording, then reload the page to see what was saved.`

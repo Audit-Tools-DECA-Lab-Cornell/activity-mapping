@@ -39,11 +39,11 @@ const BENCH = variable(
 );
 const CREATED = { status: "created", variables: [{ clientKey: "variable", variable: detail(BENCH) }] };
 const read = variables => ({ status: "done", library: library(variables, [SITE]) });
-const NO_ANSWER = { status: "unconfirmed", message: "Activity Maps could not confirm the save.", again: true };
+const NO_ANSWER = { status: "unconfirmed", message: "Activity Mapper could not confirm the save.", again: true };
 
 const WORDING = "Question Text";
 const UNCHECKED =
-	/Activity Maps could not confirm the save\. Your wording is still here\. Check again before you save again\./;
+	/Activity Mapper could not confirm the save\. Your wording is still here\. Check again before you save again\./;
 
 /** A saved variable's page, as someone who may change it opens it. */
 const savedPage = () =>
@@ -206,7 +206,7 @@ test("a lost change that did not land, or that may have, is said as what it is",
 	const cases = [
 		[{ status: "failed", message: "The variable is unchanged, so nothing was saved." }, /unchanged/, SETTLED],
 		[{ status: "stale" }, /^Nothing was saved\. This variable changed/, SETTLED],
-		[{ status: "stale", unsure: true }, /^Activity Maps could not confirm the save\. This variable changed/, OPEN],
+		[{ status: "stale", unsure: true }, /^Activity Mapper could not confirm the save\. This variable changed/, OPEN],
 		[{ ...NO_ANSWER, message: "It is no longer in the library.", again: false }, /no longer in the library/, OPEN]
 	];
 	for (const [result, says, status] of cases) {
@@ -304,7 +304,7 @@ test("a refusal after a lost save is said, and the lost save again once the refu
 /* ── A create whose answer was lost ───────────────────────────────────────── */
 
 test("a lost create is never sent again: the library is read, and the person judges what it holds", async () => {
-	// The call never came back to the page, or Activity Maps had no answer from the library.
+	// The call never came back to the page, or Activity Mapper had no answer from the library.
 	for (const lost of [() => lose(), () => answer({ status: "unconfirmed" })]) {
 		const view = await newVariable();
 		await view.press("Save variable");

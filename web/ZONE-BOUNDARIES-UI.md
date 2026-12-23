@@ -277,7 +277,7 @@ Save feedback stays out of `StateBadge`: the state vocabulary has no saving or c
 | 412 `revision_conflict` on PUT | Stop the queue and keep local. GET the draft to show who saved and when, and a map overlay of their version (dashed) under yours | "Replace the saved draft with my edits" (explicit PUT with the new ETag, after confirmation), "Discard my edits and load the saved draft", "Save my edits as a file" |
 | 409 `conflict` (draft published or discarded elsewhere) | Read-only with the outcome: "This draft was published as v2 by JL at 11:41" or "discarded" | "Open v2", "Start a draft from v2", "Save my edits as a file" |
 | 428 `precondition_required` | A client defect. Stop, report the request ID, and reload the draft metadata while preserving edits | Same as 412 |
-| 413 or `too_complex` | "Not saved · this draft is larger than DECA Mark accepts (20,000 points per site, 2,000 per zone, 250 zones)." Point to the largest zone | Edit, or save as file |
+| 413 or `too_complex` | "Not saved · this draft is larger than Activity Mapper accepts (20,000 points per site, 2,000 per zone, 250 zones)." Point to the largest zone | Edit, or save as file |
 | 422 structural issues | Map issues to zones by `zone_ids`, falling back to `path` | Fix and continue |
 | 401 | Status "signed out" (5.8). Keep the queue paused until the token refreshes | Sign in in another tab |
 | 403 or 404 | "You no longer have access to this draft." Keep local in memory | Save my edits as a file |
@@ -292,7 +292,7 @@ Save feedback stays out of `StateBadge`: the state vocabulary has no saving or c
 - **Readiness for revision n:** blocking problems link back to the editor; warnings (site gap, small zone) are listed; "Ready to publish" only when `ready` is true for this exact revision.
 - **Changes:** use required validation `zones[].change` and `geometry_sha256` at the acknowledged revision, classified against the current package. Raw coordinate-array differences are not authoritative: equivalent geometry can use different ring order or type spelling. If the current pointer changed, show the conflict and prevent publication until the manager creates a draft from current.
 - **Map:** base boundaries dashed and validated geometry changes hatched, labelled "Hatched: boundary changed since v1" when base is current (DESIGN §9). A stale draft's base overlay is labelled as its base and never presented as the current comparison.
-- **What observers experience:** "Observers keep v1 for observations they have started and for anything not yet uploaded. They get the new version once they download it in the DECA Mark app, and use it from their next collection after that. Until then they can keep collecting on v1, and those observations keep v1."
+- **What observers experience:** "Observers keep v1 for observations they have started and for anything not yet uploaded. They get the new version once they download it in the Activity Mapper app, and use it from their next collection after that. Until then they can keep collecting on v1, and those observations keep v1."
 - **Forms:** play form version, and inventory form or "No inventory on this map".
 - **Change note:** a Textarea of up to 2,000 characters, recommended but optional. It is part of the draft, so editing it saves a revision.
 - **Confirm:** a checkbox "I understand published boundaries cannot be edited. Changes need a new version." It enables primary "Publish new version" ("Publish v2" when the next version is known).
@@ -300,15 +300,15 @@ Save feedback stays out of `StateBadge`: the state vocabulary has no saving or c
 Submitting:
 
 - Generate `request_id` when the page opens for revision n, and keep it in `sessionStorage` under `zone-publish:${draftId}:${revision}` so a reload reuses it. Send `{request_id, expected_current_package_id}` with If-Match.
-- 201: show the result, revalidate, and open the Zones page with a Toast "v2 is published. Observers use it after they download it in the DECA Mark app." (no celebration).
+- 201: show the result, revalidate, and open the Zones page with a Toast "v2 is published. Observers use it after they download it in the Activity Mapper app." (no celebration).
 - 200 replay: if the result package is not the current one (CR-W9), say "This draft was already published as v2. v3 is current now." Never claim it is current.
-- Unconfirmed: "DECA Mark could not confirm whether this was published. Nothing is lost." Then automatically GET the draft. If its state is published, show that result. Otherwise offer "Try again", which reuses the same `request_id`.
+- Unconfirmed: "Activity Mapper could not confirm whether this was published. Nothing is lost." Then automatically GET the draft. If its state is published, show that result. Otherwise offer "Try again", which reuses the same `request_id`.
 - 422 issues: return to the problems list. 412: reload the draft and validate again.
 
 Amended 2026-10-13 (WEB-38), as built:
 
 - **Map:** the draft's zones are drawn over the base version's background, and zones whose boundary changed, or that are new, are hatched ("Hatched: a boundary changed since v1, or a new zone."). The base boundaries are not drawn under them; that overlay waits for the WEB-28 acceptance pass, with the 412 one.
-- **Readiness and changes:** the check runs half a second after the review opens, and again after each saved change to the note. Readiness and the changes list (DECA Mark's `zones[].change`, changed zones first) are for that revision only.
+- **Readiness and changes:** the check runs half a second after the review opens, and again after each saved change to the note. Readiness and the changes list (Activity Mapper's `zones[].change`, changed zones first) are for that revision only.
 - **Publish and its answers:**
     - The button reads "Publish v3" (current + 1). It is enabled only for a saved, checked, ready revision of a draft based on the current version, with the box ticked.
     - A 201 opens the Zones page with the toast. If the person left the review while it was publishing, the toast still says so and they stay where they went. The change note is read only while publishing, so nothing typed then is left behind.
@@ -453,7 +453,7 @@ Web copy must also pass the honesty scan's banned words (`e2e/support/scan.ts`):
 | `interior_overlap` | "North meadow and Slide overlap. Zones may share an edge but not area. Move the shared edge so they only touch." |
 | `duplicate_code` / `duplicate_zone_id` | "Two zones use code NM. Give one a different code." |
 | `identity_conflict` | "Zone NM's identity belongs to another site or code. Remove it and draw it as a new zone." |
-| `unsupported_extent` | "This site is too large or crosses the date line or a pole. DECA Mark supports sites up to 1° across." |
+| `unsupported_extent` | "This site is too large or crosses the date line or a pole. Activity Mapper supports sites up to 1° across." |
 | `too_complex` | "Too many points: at most 2,000 per zone and 20,000 per site." |
 | `empty_zone_set` | "Add at least one zone before publishing." |
 | `form_not_in_package` | "The inventory form cannot change in a zone edit. Keep the form this map uses." |
@@ -519,7 +519,7 @@ Amended 2026-10-13 (WEB-40): a package that loads but cannot be drawn as a plan 
 - **Coverage:** from `GET /v1/…/observations/summary?site_id=…`. Rows are recorded snapshots: the current version's zones first (zero rows from the current package zones), then "Recorded on earlier versions" (`v1 · North meadow`). Columns are the round types. Keep "Coverage is the records present, not completion."
 - **Field return:** the total from the summary; today and the last 7 days from the summary with date bounds.
 - **Panels with no server dimension** (observer, day, play type, last received): keep them, but compute them from the newest 500 with the existing note, until CR-W15 adds facets. Never mix exact and page-limited numbers without saying which is which.
-- **Reports:** zone and round from the summary. Observer and day follow the rule above. Amended 2026-10-13 (WEB-41): days are filters DECA Mark applies (they were applied in the browser to the newest 500), so every bar covers the same scope; when more match than the newest page holds, the sentence leaves out observers and days, and the observer, day and play type sections are titled "…, newest observations" under a note naming both counts.
+- **Reports:** zone and round from the summary. Observer and day follow the rule above. Amended 2026-10-13 (WEB-41): the API applies day filters (the browser used to apply them to the newest 500), so every bar covers the same scope; when more match than the newest page holds, the sentence leaves out observers and days, and the observer, day and play type sections are titled "…, newest observations" under a note naming both counts.
 - **Site page zone island:** counts "recorded on v2" from the summary filtered to the current package, plus "N on earlier versions".
 
 ### 7.6 Exports

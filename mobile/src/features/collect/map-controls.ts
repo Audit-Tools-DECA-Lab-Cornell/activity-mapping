@@ -8,7 +8,7 @@ export const CONTROLS_FIT = 340;
 
 /** How many columns the controls take in a map frame this tall; 1 until the frame has been measured. */
 export function controlColumns(frameHeight: number): 1 | 2 {
-  return frameHeight > 0 && frameHeight < CONTROLS_FIT ? 2 : 1;
+	return frameHeight > 0 && frameHeight < CONTROLS_FIT ? 2 : 1;
 }
 
 /** The width of one map control (`IconButton`'s "map" variant), which the Layers menu clears. */
@@ -24,10 +24,8 @@ export const LAYERS_MENU_WIDTH = 248;
  * `inset` the frame's own inset. Full width until the frame has been measured.
  */
 export function layersMenuBox(columns: 1 | 2, frameWidth: number, gap: number, inset: number) {
-  const right = columns * MAP_CONTROL + (columns - 1) * gap + inset * 2;
-  const width =
-    frameWidth > 0
-      ? Math.max(0, Math.min(LAYERS_MENU_WIDTH, frameWidth - right - inset))
-      : LAYERS_MENU_WIDTH;
-  return { right, width };
+	const right = columns * MAP_CONTROL + (columns - 1) * gap + inset * 2;
+	const width =
+		frameWidth > 0 ? Math.max(0, Math.min(LAYERS_MENU_WIDTH, frameWidth - right - inset)) : LAYERS_MENU_WIDTH;
+	return { right, width };
 }

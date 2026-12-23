@@ -1,6 +1,6 @@
 # Product workspace
 
-DECA Mark uses one Git repository and separate component toolchains. Central management means common entry-point commands, documentation, and coordinated changes; it does not require a shared React version or a combined JavaScript/Python dependency graph.
+Activity Mapper uses one Git repository and separate component toolchains. Central management means common entry-point commands, documentation, and coordinated changes; it does not require a shared React version or a combined JavaScript/Python dependency graph.
 
 Current roadmap: [position and next work](plan/current-state.md). Operations below are local tooling instructions, not evidence of hosted readiness. The [October 14 hosted diagnosis](reviews/ci-and-hosted-data-2026-10-14.md) records the last schema mismatch investigation; do not infer current deployment health from a local test.
 
@@ -14,7 +14,7 @@ Current roadmap: [position and next work](plan/current-state.md). Operations bel
 | `backend/`               | `pyproject.toml`, `uv.lock`                             | Python 3.13+, uv                      |
 | `database/`, `supabase/` | SQL and Docker/Supabase configuration                   | PostgreSQL/PostGIS                    |
 
-Each JavaScript folder has an empty pnpm workspace package list so pnpm treats it as an independent package root. The product root does not recursively install or hoist app dependencies. Mobile keeps its existing hoisted linker configuration; web keeps its existing linker and dependency versions. Root scripts use `pnpm --dir` to select the correct component.
+Each JavaScript folder has an empty pnpm workspace package list so pnpm treats it as an independent package root. The `activity-mapper` command package does not recursively install or hoist app dependencies. Mobile keeps its existing hoisted linker configuration; web keeps its existing linker and dependency versions. Root scripts use `pnpm --dir` to select the correct component.
 
 Run `pnpm setup:apps` to install both JavaScript apps with frozen lockfiles. Run `pnpm backend:setup` to install Python tools from the frozen uv lockfile. For one app, use `pnpm --dir web install --frozen-lockfile` or `pnpm --dir mobile install --frozen-lockfile`. Add dependencies inside the owning application, never at the product root.
 
@@ -69,6 +69,8 @@ not apply hosted migrations; check pending migrations before each release.
 The normal connected mobile development setup uses the local API on port 8000 with hosted Supabase Auth and PostGIS. `pnpm api:hosted:up` uses `database/compose.hosted.yaml`; its secret volume must already exist as described in [Supabase setup](Supabase-Setup.md). Credentials are not copied into root configuration.
 
 Local API development uses `pnpm db:start` and, from `backend/`, `uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src --port 8000`. Stop any API already on port 8000 first. The local API uses `config.local.json` and the generated `../database/.local/fieldmaps-api-password`; it connects to the local database, not hosted PostGIS. Its public identity-provider configuration is unchanged by DB-02; synthetic API tests inject their own JWT verifier.
+
+For study setup, `node scripts/bootstrap-study.mjs --help` lists the options. Use `AM_API_URL` for the intended API origin; as on the web, a nonblank `DECAMARK_API_URL` takes precedence for existing setups.
 
 `pnpm db:stop` stops local Supabase while preserving volumes. `pnpm db:reset` explicitly deletes local database contents and reapplies the canonical migrations and fictional seeds. Routine checks do not reset data. Hosted migration application is separate.
 

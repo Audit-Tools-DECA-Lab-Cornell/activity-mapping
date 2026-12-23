@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import type { Invitation, ProjectMember } from "../../lib/api/types";
+import type { Invitation, ProjectMember } from "@/lib/api/types";
+
 import type { InvitationLike, MemberLike } from "../people/types";
 
 /**
@@ -118,17 +119,17 @@ export function teamInvitations(list: readonly Invitation[]): InvitationLike<Tea
 	return list.flatMap(invitation =>
 		isTeamRole(invitation.role)
 			? [
-					{
-						id: invitation.id,
-						role: invitation.role,
-						email: invitation.email,
-						max_uses: invitation.max_uses,
-						use_count: invitation.use_count,
-						expires_at: invitation.expires_at,
-						revoked_at: invitation.revoked_at,
-						created_at: invitation.created_at
-					}
-				]
+				{
+					id: invitation.id,
+					role: invitation.role,
+					email: invitation.email,
+					max_uses: invitation.max_uses,
+					use_count: invitation.use_count,
+					expires_at: invitation.expires_at,
+					revoked_at: invitation.revoked_at,
+					created_at: invitation.created_at
+				}
+			]
 			: []
 	);
 }

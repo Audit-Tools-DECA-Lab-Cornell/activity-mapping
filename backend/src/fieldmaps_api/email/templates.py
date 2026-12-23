@@ -6,10 +6,13 @@ from dataclasses import dataclass
 from functools import lru_cache
 from html import escape
 from importlib.resources import files
-from typing import Literal
+from typing import Final, Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel
+
+type EmailBrand = Literal["Activity Mapper", "Activity Maps", "DECA Mark"]
+CURRENT_EMAIL_BRAND: Final = "Activity Mapper"
 
 
 class Palette(BaseModel):
@@ -60,11 +63,11 @@ class EmailContent:
     subject: str
     heading: str
     paragraphs: tuple[str, ...]
-    kicker: str = "ACTIVITY MAPS"
+    kicker: str = CURRENT_EMAIL_BRAND.upper()
     code: str | None = None
     action: str | None = None
     url: str | None = None
-    footnote: str = "This is a service email from Activity Maps."
+    footnote: str = f"This is a service email from {CURRENT_EMAIL_BRAND}."
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,7 +92,7 @@ def render(
     content: EmailContent,
     theme: Literal["day", "dusk"] = "day",
     *,
-    brand: Literal["Activity Maps", "DECA Mark"] = "Activity Maps",
+    brand: EmailBrand = CURRENT_EMAIL_BRAND,
 ) -> RenderedEmail:
     tokens = contour()
     colors = tokens.themes[theme]
@@ -149,40 +152,40 @@ def render(
 
 AUTH_CONTENT: dict[str, EmailContent] = {
     "confirmation": EmailContent(
-        "Your Activity Maps verification code",
+        "Your Activity Mapper verification code",
         "Verify your email",
         (
-            "Enter this six-digit code in the Activity Maps web or mobile app to finish creating your account.",
+            "Enter this six-digit code in the Activity Mapper web or mobile app to finish creating your account.",
         ),
         code="{{ .Token }}",
         footnote="If you did not create an account, you can ignore this email.",
     ),
     "recovery": EmailContent(
-        "Your Activity Maps password reset code",
+        "Your Activity Mapper password reset code",
         "Reset your password",
         (
-            "Enter this six-digit code in the Activity Maps web or mobile app, then choose a new password.",
+            "Enter this six-digit code in the Activity Mapper web or mobile app, then choose a new password.",
         ),
         code="{{ .Token }}",
         footnote="If you did not request a password reset, you can ignore this email.",
     ),
     "magic_link": EmailContent(
-        "Sign in to Activity Maps",
+        "Sign in to Activity Mapper",
         "Your sign-in link",
-        ("Use the link below to sign in to Activity Maps.",),
+        ("Use the link below to sign in to Activity Mapper.",),
         action="Sign in",
         url="https://placeholder.invalid",
         footnote="If you did not request this, you can ignore this email.",
     ),
     "invite": EmailContent(
-        "You are invited to Activity Maps",
-        "Join Activity Maps",
-        ("You have been invited to create an Activity Maps account.",),
+        "You are invited to Activity Mapper",
+        "Join Activity Mapper",
+        ("You have been invited to create an Activity Mapper account.",),
         action="Accept invitation",
         url="https://placeholder.invalid",
     ),
     "email_change": EmailContent(
-        "Confirm your Activity Maps email change",
+        "Confirm your Activity Mapper email change",
         "Confirm your email change",
         ("Use the link below to confirm the requested change to your sign-in email address.",),
         action="Confirm email change",
@@ -190,9 +193,9 @@ AUTH_CONTENT: dict[str, EmailContent] = {
         footnote="If you did not request this change, contact your organization administrator.",
     ),
     "reauthentication": EmailContent(
-        "Your Activity Maps security code",
+        "Your Activity Mapper security code",
         "Verify it is you",
-        ("Enter this code in Activity Maps to continue with your account change.",),
+        ("Enter this code in Activity Mapper to continue with your account change.",),
         code="{{ .Token }}",
     ),
 }
@@ -208,10 +211,10 @@ SECURITY_NOTIFICATIONS: dict[str, str] = {
 }
 for _kind, _heading in SECURITY_NOTIFICATIONS.items():
     AUTH_CONTENT[f"{_kind}_notification"] = EmailContent(
-        f"Activity Maps: {_heading.lower()}",
+        f"{CURRENT_EMAIL_BRAND}: {_heading.lower()}",
         _heading,
         (
             "This account change has been completed. If you did not make it, contact your organization administrator and secure your account.",
         ),
-        kicker="ACTIVITY MAPS · ACCOUNT SECURITY",
+        kicker=f"{CURRENT_EMAIL_BRAND.upper()} · ACCOUNT SECURITY",
     )

@@ -4,8 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 
-import type { Setup as MapSetupRead } from "../src/features/map-setup/schema";
-import type { PackageHistory } from "../src/lib/api/sites";
+import type { Setup as MapSetupRead } from "@/features/map-setup/schema";
+import type { PackageHistory } from "@/lib/api/sites";
+
 import { EMPTY_SITE, FRESH, signInToZones, ZONE_MANIFEST, zoneApi, type ZoneCall, zoneFixture } from "./support/zones";
 
 test.skip(!ZONE_MANIFEST, "Needs local synthetic zone project");
@@ -310,7 +311,7 @@ test("first map keeps an incomplete draft and draws its missing boundaries", asy
 	await page.getByRole("option").filter({ hasText: "Z1" }).click();
 	await expect(page.getByLabel("Code", { exact: true })).toBeEditable();
 	await expectNoViolations(page);
-	let releaseSave: () => void = () => {};
+	let releaseSave: () => void = () => { };
 	const heldSave = new Promise<void>(resolve => {
 		releaseSave = resolve;
 	});
@@ -718,7 +719,7 @@ test("an observer opening map setup directly is routed away without setup contro
 	await page.goto(`${fixture.path}/sites/${EMPTY_SITE}/map-setup`);
 
 	const main = page.getByRole("main");
-	await expect(main.getByRole("heading", { name: "Collect with the DECA Mark app", exact: true })).toBeVisible();
+	await expect(main.getByRole("heading", { name: "Collect with the Activity Mapper app", exact: true })).toBeVisible();
 	await expect(main).toContainText("Observers collect in the app. This site is for managers and viewers.");
 	await expect(main.getByLabel("QGIS project and its data files", { exact: true })).toHaveCount(0);
 	await expect(main.getByRole("button", { name: "Continue to site outline", exact: true })).toHaveCount(0);
@@ -884,7 +885,7 @@ test("a missing bare map-setups list shows setup capability as unavailable", asy
 
 	const main = page.getByRole("main");
 	await expect(main.getByText("Starting or resuming map setup is not available yet.", { exact: true })).toBeVisible();
-	await expect(main).toContainText("This Activity Maps release cannot load unfinished map setups.");
+	await expect(main).toContainText("This Activity Mapper release cannot load unfinished map setups.");
 	await expect(main).toContainText("Ask the operator to finish the map-setup update before choosing project files.");
 	await expect(main.getByLabel("QGIS project and its data files", { exact: true })).toHaveCount(0);
 	await expect(main.getByRole("button", { name: "Try again", exact: true })).toHaveCount(0);

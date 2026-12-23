@@ -1,7 +1,8 @@
 import { expect, type Locator, type Page, type Request, test } from "@playwright/test";
 
-import { blankDefinition } from "../src/features/forms/starter";
-import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
+import { blankDefinition } from "@/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "@/lib/forms/definition";
+
 import { api, getProject } from "./support/api";
 import { accessToken, authFile } from "./support/auth";
 import { loopbackOrigin, manifest, projectPath } from "./support/manifest";
@@ -14,7 +15,7 @@ import { signInToZones, ZONE_MANIFEST, zoneFixture } from "./support/zones";
  * fail, at desktop-1440 and phone-390:
  *
  * - an aborted POST, offline, and a reply lost after the server committed (`route.fetch()` then abort):
- *   Activity Maps cannot know whether the change landed;
+ *   Activity Mapper cannot know whether the change landed;
  * - cleared cookies (the proxy stops the POST) and a bogus action id (a page older than the server's
  *   build): the action did not run.
  *
@@ -29,11 +30,11 @@ test.use({ storageState: authFile("manager") });
 
 const ORIGINAL = "Notes";
 const COULD_NOT_CONFIRM =
-	"Activity Maps could not confirm the save. Your wording is still here. Save again when you are connected.";
+	"Activity Mapper could not confirm the save. Your wording is still here. Save again when you are connected.";
 const UPDATED =
-	"Activity Maps was updated while this page was open. Nothing was saved. Copy your wording, reload, then paste and save.";
+	"Activity Mapper was updated while this page was open. Nothing was saved. Copy your wording, reload, then paste and save.";
 const SIGNED_OUT =
-	"You were signed out. Nothing was saved. Your wording is still here. Open Activity Maps in another tab, sign in, then save here.";
+	"You were signed out. Nothing was saved. Your wording is still here. Open Activity Mapper in another tab, sign in, then save here.";
 
 const isAction = (request: Request) => request.method() === "POST" && request.headers()["next-action"] !== undefined;
 
@@ -74,8 +75,8 @@ const FAILURES: Failure[] = [
 			page.route("**/*", route =>
 				isAction(route.request())
 					? route.continue({
-							headers: { ...route.request().headers(), "next-action": `40${"ab".repeat(20)}` }
-						})
+						headers: { ...route.request().headers(), "next-action": `40${"ab".repeat(20)}` }
+					})
 					: route.continue()
 			),
 		disarm: page => page.unroute("**/*")
@@ -395,7 +396,7 @@ test.describe("Show the next observations", () => {
 		await test.step("a bogus action id", async () => {
 			await page.goto(address);
 			await FAILURES[3]!.arm(page);
-			await pressUntilNoted("Nothing more was loaded. Activity Maps was updated while this page was open.");
+			await pressUntilNoted("Nothing more was loaded. Activity Mapper was updated while this page was open.");
 			await page.unroute("**/*");
 		});
 		await test.step("cleared cookies", async () => {

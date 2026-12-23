@@ -26,7 +26,7 @@ function unanswered(error: unknown): Failure {
 	// The call never came back (offline, signed out, an older page): the draft and its edits stay.
 	const cause = causeOf(error);
 	const message = rejectionCopy(cause, "read", "").replace(/\s+/g, " ").trim();
-	// A page older than Activity Maps needs a reload, so trying again here cannot help.
+	// A page older than Activity Mapper needs a reload, so trying again here cannot help.
 	return { code: "unknown", kind: cause === "updated" ? "rejected" : "retry", message };
 }
 

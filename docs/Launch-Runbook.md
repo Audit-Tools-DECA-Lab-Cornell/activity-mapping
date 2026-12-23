@@ -89,7 +89,7 @@ Check: sign in at `https://decamark.vercel.app/sign-in` with your account. Befor
 From the repository, signed in as your own account:
 
 ```sh
-DECAMARK_API_URL=https://<service>.onrender.com \
+AM_API_URL=https://<service>.onrender.com \
 SUPABASE_URL=https://lezmqhuucfwqknspgcdy.supabase.co \
 SUPABASE_PUBLISHABLE_KEY=<publishable key> \
 MANAGER_EMAIL=<your email> \
@@ -98,11 +98,11 @@ node scripts/bootstrap-study.mjs --invite <janet's email>:manager --join-code ob
 
 It creates the DECA Lab organization and the Play Study project, publishes Janet's behaviour-mapping and zone-inventory forms, creates the Fall Creek site with its map package (outline, surfaces, equipment, tree canopies, one zone covering the playground), and prints Janet's invitation code and an observer join code once. Run it again and it changes nothing that exists. `--help` lists the options, including `--package <folder>` for another site's QGIS export (`ground`, `zones`, and optionally `trees` and `paths` as GeoJSON). Zones come only from the export: no zone is drawn that the site's own drawings do not have.
 
-The account that runs the script owns DECA Lab. Owners and admins add more people from **Organization members** (`/o/deca-lab/members`), and project managers add observers and viewers from the project's **Team** tab. An invitation gives a link and a code, shown once. DECA Mark does not send email: copy the link or the code and send it yourself.
+The account that runs the script owns DECA Lab. Owners and admins add more people from **Organization members** (`/o/deca-lab/members`), and project managers add observers and viewers from the project's **Team** tab. An invitation gives a link and a code, shown once. If email delivery isn't available, copy the link or code and share it yourself.
 
 ## 6. The collector on Janet's device (you)
 
-Set `apiUrl` in `mobile/config/staging.json` to the Render URL, then build the `preview` profile (staging configuration, bundle `com.fieldmaps.collector.dev`):
+Set `apiUrl` in `mobile/config/staging.json` to the Render URL, then build the `preview` profile (staging configuration, native ID `com.decalab.activitymapper.dev`). Check the linked EAS slug and signing first. Follow the [collector cutover notes](Activity-Mapping-Cutover.md#what-depends-on-the-old-host) before replacing any installed build:
 
 - **Android**: `eas build --profile preview --platform android` gives an APK link to install directly.
 - **iPhone or iPad**: an internal build needs an Apple Developer membership and Janet's device registered first: `eas device:create` sends her a link, then `eas build --profile preview --platform ios`. TestFlight is the alternative (`eas build --profile production` and `eas submit`) and needs an App Store Connect record.

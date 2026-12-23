@@ -1,8 +1,8 @@
-# API plan (`backend/`)
+# Activity Mapper API plan (`backend/`)
 
 Reconciled 2026-10-15: [current roadmap](../docs/plan/current-state.md). BE-22 is the authoritative current zone API implementation. BE-17’s bounded-array handoff and BE-18 to BE-20’s `/v2`/feature-flag evidence are historical; their active contract has been superseded. Broader BE-13 Storage, BE-14 viewport/domain analysis and BE-15 live GIS access work remain separate.
 
-This file is part of the [DECA Mark production plan](../docs/plan/README.md) and defines the `BE-*` tasks.
+This file is part of the [Activity Mapper production plan](../docs/plan/README.md) and defines the `BE-*` tasks.
 - The [historical web flow proposal](WEB-FLOW-PLAN.md) records the 2026-10-08 scope; [the current web handoff](WEB-FLOW-HANDOFF.md) points to BE-22’s replacement contract. Task status remains in the owning plans.
 - **Endpoint shapes and the error envelope** are owned by [contracts.md](../docs/plan/contracts.md). Implement them as written there; if one must change, change contracts.md first.
 - **Database objects** these tasks rely on are `DB-*` tasks in [supabase/PLAN.md](../supabase/PLAN.md).

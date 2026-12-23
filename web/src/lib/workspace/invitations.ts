@@ -1,7 +1,7 @@
 /**
  * Invitations as the team pages list them. The API's list keeps revoked, expired and used-up invitations;
- * only the ones that can still be redeemed are pending. Activity Maps never sends email: the person who made
- * an invitation shares its link or join code themselves.
+ * only the ones that can still be redeemed are pending. The person who made an invitation can share its link
+ * or join code directly.
  */
 
 export type InvitationLike = {

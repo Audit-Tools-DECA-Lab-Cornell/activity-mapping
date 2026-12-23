@@ -68,7 +68,7 @@ API envelopes use snake_case, with canonical question settings retaining their e
   "settings": {
     "label": "Tree interaction", "exportColumn": "Tree_Interaction",
     "kind": "one", "options": [{"code":"yes","label":"Yes"},{"code":"no","label":"No"}],
-    "required": false, "source": "Added in DECA Mark"
+    "required": false, "source": "Added in Activity Mapper"
   },
   "revision": 1, "etag": "\"library-variable:<uuid>:1\"",
   "created_at": "<UTC timestamp>", "updated_at": "<UTC timestamp>"

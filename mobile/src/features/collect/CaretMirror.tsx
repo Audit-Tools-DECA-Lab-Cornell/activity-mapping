@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { useTheme } from "../../ui";
+import { useTheme } from "@/ui";
 import type { MeasuredLine } from "./caret-line";
 
 /**
@@ -11,30 +11,30 @@ import type { MeasuredLine } from "./caret-line";
  * or what is read aloud.
  */
 export function CaretMirror({
-  text,
-  onLines,
+	text,
+	onLines,
 }: {
-  readonly text: string;
-  readonly onLines: (lines: readonly MeasuredLine[]) => void;
+	readonly text: string;
+	readonly onLines: (lines: readonly MeasuredLine[]) => void;
 }) {
-  const theme = useTheme();
-  // The same inset as `TextInput`: its border, then the field's horizontal padding.
-  const inset = theme.size.tileBorder + theme.space.s4;
-  return (
-    <View
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ position: "absolute", top: 0, left: inset, right: inset, opacity: 0 }}
-    >
-      <Text
-        accessible={false}
-        maxFontSizeMultiplier={1.8}
-        style={[theme.type.answer, { color: "transparent" }]}
-        onTextLayout={(event) => onLines(event.nativeEvent.lines)}
-      >
-        {text}
-      </Text>
-    </View>
-  );
+	const theme = useTheme();
+	// The same inset as `TextInput`: its border, then the field's horizontal padding.
+	const inset = theme.size.tileBorder + theme.space.s4;
+	return (
+		<View
+			pointerEvents="none"
+			accessibilityElementsHidden
+			importantForAccessibility="no-hide-descendants"
+			style={{ position: "absolute", top: 0, left: inset, right: inset, opacity: 0 }}
+		>
+			<Text
+				accessible={false}
+				maxFontSizeMultiplier={1.8}
+				style={[theme.type.answer, { color: "transparent" }]}
+				onTextLayout={(event) => onLines(event.nativeEvent.lines)}
+			>
+				{text}
+			</Text>
+		</View>
+	);
 }

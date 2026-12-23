@@ -1,8 +1,9 @@
 import { expect, type Locator, type Page, type Request, test } from "@playwright/test";
 
-import type { RawDefinition, RawQuestion } from "../src/features/forms/raw";
-import { blankDefinition } from "../src/features/forms/starter";
-import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
+import type { RawDefinition, RawQuestion } from "@/features/forms/raw";
+import { blankDefinition } from "@/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "@/lib/forms/definition";
+
 import { api } from "./support/api";
 import { authFile } from "./support/auth";
 import {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** FieldMaps mobile capture: no credentials, app resets, mocks, or hosted API calls. */
+/** Activity Mapper mobile capture: no credentials, app resets, mocks, or hosted API calls. */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -119,7 +119,7 @@ function argsParse(args) {
 }
 function help() {
   process.stdout.write(
-    `FieldMaps native screenshot capture\n\nUsage:\n  node scripts/screenshots-mobile.mjs --list\n  node scripts/screenshots-mobile.mjs --platform ios --mode protected --theme day\n  node scripts/screenshots-mobile.mjs --platform android --mode manual --theme dusk\n  node scripts/screenshots-mobile.mjs --platform ios --device <UDID> --mode public\n\nOptions:\n  --platform ios|android\n  --device <simulator UDID / Android serial> (auto if exactly one connected)\n  --mode public|protected|manual\n  --theme day|dusk   Metadata ONLY: set the APP'S screen preference beforehand\n  --only a,b,c       Comma-separated target IDs from --list\n  --output PATH      Override output directory\n  --settle-ms N      Automatic wait after opening a deep link (default 3500)\n  --yes              Noninteractive; screenshot identity remains unverified\n  --dry-run          Show plan without requiring a device\n\nNever logs in, deletes data, resets storage, or changes the product theme.\n`,
+    `Activity Mapper native screenshot capture\n\nUsage:\n  node scripts/screenshots-mobile.mjs --list\n  node scripts/screenshots-mobile.mjs --platform ios --mode protected --theme day\n  node scripts/screenshots-mobile.mjs --platform android --mode manual --theme dusk\n  node scripts/screenshots-mobile.mjs --platform ios --device <UDID> --mode public\n\nOptions:\n  --platform ios|android\n  --device <simulator UDID / Android serial> (auto if exactly one connected)\n  --mode public|protected|manual\n  --theme day|dusk   Metadata ONLY: set the APP'S screen preference beforehand\n  --only a,b,c       Comma-separated target IDs from --list\n  --output PATH      Override output directory\n  --settle-ms N      Automatic wait after opening a deep link (default 3500)\n  --yes              Noninteractive; screenshot identity remains unverified\n  --dry-run          Show plan without requiring a device\n\nNever logs in, deletes data, resets storage, or changes the product theme.\n`,
   );
 }
 function run(command, args, opts = {}) {
@@ -189,7 +189,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function openRoute(options, device, route) {
   if (route === null) return;
   // Expo Router removes layout-group parentheses from external paths.
-  const deepLink = `decamark:///${route.replace(/^\/+/, "")}`;
+  const deepLink = `activitymapper:///${route.replace(/^\/+/, "")}`;
   if (options.platform === "ios")
     run("xcrun", ["simctl", "openurl", device.id, deepLink]);
   else

@@ -64,7 +64,7 @@ test("retains recognized codes on auth and server responses", () => {
 });
 
 test("maps an HTML 200 body to a retry error instead of leaking a JSON parse exception", async () => {
-	const { apiRequestError } = await import("../src/lib/api/errors.ts");
+	const { apiRequestError } = await import("@/lib/api/errors.ts");
 	const response = new Response("<html>upstream unavailable</html>", {
 		status: 200,
 		headers: { "content-type": "text/html" }
@@ -76,11 +76,11 @@ test("maps an HTML 200 body to a retry error instead of leaking a JSON parse exc
 });
 
 test("maps a form schema refusal through its stable code", async () => {
-	const { UnknownSchemaVersionError } = await import("../src/lib/forms/definition.ts");
+	const { UnknownSchemaVersionError } = await import("@/lib/forms/definition.ts");
 	const error = apiRequestError(new UnknownSchemaVersionError(3));
 	assert.equal(error.code, "unknown_schema_version");
 	assert.equal(error.kind, "rejected");
-	assert.equal(error.message, "Update Activity Maps to use this form");
+	assert.equal(error.message, "Update Activity Mapper to use this form");
 });
 
 test("a refused change says nothing changed, then why", () => {
@@ -104,7 +104,7 @@ test("a refused change says nothing changed, then why", () => {
 	);
 });
 
-test("a change Activity Maps failed on, or did not answer, is not reported as not made", async () => {
+test("a change Activity Mapper failed on, or did not answer, is not reported as not made", async () => {
 	const unanswered = [
 		apiRequestError(new TypeError("fetch failed")),
 		apiRequestError(new DOMException("timed out", "TimeoutError")),

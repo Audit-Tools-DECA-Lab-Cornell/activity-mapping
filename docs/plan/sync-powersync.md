@@ -1,6 +1,6 @@
 # Mobile sync with PowerSync
 
-This file is part of the [DECA Mark production plan](README.md) and defines the `SYNC-*` tasks. It is the gated target design for D2. D27 moved hosted sites/forms onto the existing SQLite outbox first; PowerSync has not replaced that transport. Finish MOB-29 and QA-07 without introducing a new engine. SYNC-01 remains the gate before the later PowerSync lane. The implementation is spread across components, and this file lists those tasks in order.
+This file is part of the [Activity Mapper production plan](README.md) and defines the `SYNC-*` tasks. It is the gated target design for D2. D27 moved hosted sites/forms onto the existing SQLite outbox first; PowerSync has not replaced that transport. Finish MOB-29 and QA-07 without introducing a new engine. SYNC-01 remains the gate before the later PowerSync lane. The implementation is spread across components, and this file lists those tasks in order.
 
 | Order | Task | Where | What |
 |---|---|---|---|

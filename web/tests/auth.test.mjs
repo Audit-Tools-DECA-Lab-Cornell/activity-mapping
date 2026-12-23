@@ -1,9 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import vm from "node:vm";
 import test from "node:test";
-import { safeNext } from "../src/lib/auth/navigation.ts";
-import { identitySchema } from "../src/lib/api/identity.ts";
+import vm from "node:vm";
+
+import { load } from "./unit/support.mjs";
+
+const { safeNext } = await load("lib/auth/navigation.ts");
+const { identitySchema } = await load("lib/api/identity.ts");
+const { PRODUCT_NAME, COLLECTOR_APP_NAME } = await load("lib/brand.ts");
+const { policy } = await load("app/(legal)/policy.ts");
+
+test("the web, collector and legal pages share the display name without changing the policy facts", () => {
+	assert.equal(PRODUCT_NAME, "Activity Mapper");
+	assert.equal(COLLECTOR_APP_NAME, PRODUCT_NAME);
+	assert.equal(policy.appName, PRODUCT_NAME);
+	assert.equal(policy.operator, "DECA Lab at Cornell University");
+	assert.equal(policy.effectiveDate, "October 15, 2026");
+});
 
 for (const destination of [
 	"https://evil.example",

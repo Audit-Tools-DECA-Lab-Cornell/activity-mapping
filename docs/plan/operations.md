@@ -1,6 +1,6 @@
 # Operations: hosted settings, CI, deploys, monitoring, releases
 
-This file is part of the [DECA Mark production plan](README.md) and defines the `OPS-*` tasks.
+This file is part of the [Activity Mapper production plan](README.md) and defines the `OPS-*` tasks.
 
 Most tasks here change hosted services, and **every one of those needs the user's explicit authorization**. The steps below say `Needs user:` for those. An agent may prepare files, checklists and scripts, but must not apply dashboard changes, deploy, or buy anything on its own.
 
@@ -26,7 +26,7 @@ Do:
    - email OTP length 6, expiry 3600 s;
    - minimum password length 8;
    - Site URL is the staging web origin;
-   - Redirect URLs: the web origins plus `decamark://auth/callback`;
+   - Redirect URLs: approved web origins; if a flow uses a native Auth redirect, allow `activitymapper://auth/callback` and retain `decamark://auth/callback` for older builds;
    - anonymous sign-ins OFF.
 2. After the user applies it, update `docs/Supabase-Setup.md`: sign-up is ON, the settings above, and the date.
 
@@ -51,7 +51,7 @@ Needs user: paste the templates into the Supabase dashboard (staging, and later 
 Read first: <https://supabase.com/docs/guides/auth/auth-email-templates>.
 Do:
 1. Verify the existing generated `supabase/templates/` templates against the Contour contract; do not recreate a second template set. The local code flows are recorded under WEB-04.
-   - Each shows `{{ .Token }}` prominently: "Your DECA Mark code is 123456".
+   - Each code template shows `{{ .Token }}` prominently: "Your Activity Mapper code is 123456".
    - They carry **codes only**, with no link (decision D3). A `{{ .TokenHash }}` link would need a confirm route the web does not have, and would put a one-time token in a URL.
    - Use plain HTML in Contour's Day colours (`DESIGN.md`), with inline styles and no tracking pixels.
 2. Reconcile the explicitly authorized hosted template settings with those files, then record real-inbox evidence. Local Mailpit does not establish hosted template installation.

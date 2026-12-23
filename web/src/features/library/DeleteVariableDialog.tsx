@@ -8,13 +8,13 @@ import { Dialog, DialogClose } from "@/components/contour/Dialog";
 import { Mono } from "@/components/contour/Mono";
 import { TextLink } from "@/components/contour/TextLink";
 import { useToast } from "@/components/contour/Toast";
+import { ActionNote } from "@/features/forms/ActionNote";
+import type { FormActionFailure } from "@/features/forms/result";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import { UNCONFIRMED_CHANGE_COPY } from "@/lib/api/errors";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { useHere } from "@/lib/useHere";
 
-import { ActionNote } from "../forms/ActionNote";
-import type { FormActionFailure } from "../forms/result";
 import { checkVariableAction, deleteVariableAction, type DeleteVariableResult } from "./actions";
 import type { Level, LibrarySite } from "./schema";
 import { templatePageHref } from "./template";
@@ -108,7 +108,7 @@ export function DeleteVariableDialog({
 				result = await deleteVariableAction({ ...address, level: variable.level, etag: variable.etag });
 			} catch (error) {
 				const cause = causeOf(error);
-				// Known not to have run: Activity Maps was updated, or the sign-in had ended.
+				// Known not to have run: Activity Mapper was updated, or the sign-in had ended.
 				if (cause !== "unknown")
 					return setShown({
 						kind: "failed",

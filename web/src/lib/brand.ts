@@ -1,22 +1,16 @@
 /**
- * The names people see. Every page title, the header wordmark, the install manifest and the help text read
- * them from here, so a rename is one edit.
+ * The display names used by the workspace and the installed collector. Page titles, the header wordmark,
+ * the install manifest and handoff instructions read them from here.
  *
- * Only display text lives here. Package names, cookie and cache names, environment variables, API routes and
- * database identifiers keep their historical `decamark` / `fieldmaps` names on purpose: renaming them would
- * sign people out, orphan caches or break deployed clients.
+ * Deployment and persistence identifiers are separate. Existing hosts, routes, environment variables,
+ * browser storage keys, cookies, cache names and database identifiers stay compatible across display renames.
  */
 
-/** The product, as the web workspace names itself. */
-export const PRODUCT_NAME = "Activity Maps";
+/** The shared product name. */
+export const PRODUCT_NAME = "Activity Mapper";
 
-/**
- * The installed phone collector, as it appears on observers' home screens and in the stores. It keeps its
- * current name until a collector build carrying the new name ships, so instructions such as "Open the …
- * app" match what observers see on their phones. Set it to `PRODUCT_NAME` in the same change that ships
- * that build. The privacy pages (`app/(legal)/policy.ts`) describe that store listing and use this name too.
- */
-export const COLLECTOR_APP_NAME = "DECA Mark";
+/** The name used for the installed collector in handoff instructions and privacy pages. */
+export const COLLECTOR_APP_NAME = PRODUCT_NAME;
 
 /** The short line under the name, used on the home page title and in the eyebrow of the sign-in pages. */
 export const PRODUCT_TAGLINE = "Offline field collection for research teams";
