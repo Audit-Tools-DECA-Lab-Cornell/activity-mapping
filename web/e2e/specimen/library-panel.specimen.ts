@@ -312,7 +312,7 @@ test.describe("on a desktop", () => {
 		await expect(groups.nth(0)).toContainText("From the Universal library · Age1");
 		await expect(groups.nth(0).getByRole("link", { name: /^Age1/ })).toHaveAttribute(
 			"href",
-			"/o/specimen/p/specimen/library?variable=7e750000-0000-4000-8000-000000000001"
+			"/o/specimen/p/specimen/library/variables/7e750000-0000-4000-8000-000000000001"
 		);
 		await expect(groups.nth(0)).toContainText("Used in 2 saved forms in this project.");
 		// The link's name carries ", open it in the library" for screen readers, between the code and the note.

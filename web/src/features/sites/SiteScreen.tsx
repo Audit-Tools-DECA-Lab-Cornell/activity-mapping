@@ -41,7 +41,8 @@ export function SiteScreen({
 	planFailure,
 	zoneRows,
 	countsFailure,
-	zoneEntry
+	zoneEntry,
+	libraryLink = null
 }: {
 	org: string;
 	project: string;
@@ -56,6 +57,8 @@ export function SiteScreen({
 	/** Why the observations could not be counted, when they could not: the zones show without counts. */
 	countsFailure: Failure | null;
 	zoneEntry: ZoneEntry;
+	/** "Site variables (n)": this site's variables in the project library (LIBRARY-UI.md section 3). */
+	libraryLink?: ReactNode;
 }) {
 	const sitesHref = projectHref(org, project, "sites");
 	const base = `${sitesHref}/${site.code}`;
@@ -69,12 +72,15 @@ export function SiteScreen({
 				title={site.name}
 				lead={`${current ? site.zonesLabel : "No map package yet"} · ${site.observationsLabel}`}
 				actions={
-					<ButtonLink
-						href={`${dataHref}?site=${encodeURIComponent(site.code)}`}
-						variant="outline"
-						iconRight="arrow-right">
-						See observations
-					</ButtonLink>
+					<>
+						{libraryLink}
+						<ButtonLink
+							href={`${dataHref}?site=${encodeURIComponent(site.code)}`}
+							variant="outline"
+							iconRight="arrow-right">
+							See observations
+						</ButtonLink>
+					</>
 				}
 			/>
 

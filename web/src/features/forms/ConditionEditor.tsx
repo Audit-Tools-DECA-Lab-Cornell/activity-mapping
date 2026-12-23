@@ -9,7 +9,7 @@ import { TextInput } from "@/components/contour/TextInput";
 import type { Condition } from "@/lib/forms";
 
 import { conditionSummary } from "./condition-summary";
-import { ConditionRuleEditor } from "./ConditionRuleEditor";
+import { ConditionRuleEditor, FORM_NAMING, type RuleNaming } from "./ConditionRuleEditor";
 import type { QuestionPatch } from "./QuestionSettings";
 import type { RawQuestion } from "./raw";
 
@@ -18,19 +18,27 @@ export function ConditionNode({
 	earlier,
 	readOnly,
 	onChange,
-	onRemove
+	onRemove,
+	naming = FORM_NAMING
 }: {
 	value: Condition;
 	earlier: readonly RawQuestion[];
 	readOnly: boolean;
 	onChange: (condition: Condition) => void;
 	onRemove: () => void;
+	naming?: RuleNaming;
 }) {
 	const id = useId();
 	if (value.kind !== "all" && value.kind !== "any")
 		return (
 			<div className="flex min-w-0 flex-col gap-3 border-l-2 border-line pl-4">
-				<ConditionRuleEditor value={value} earlier={earlier} readOnly={readOnly} onChange={onChange} />
+				<ConditionRuleEditor
+					value={value}
+					earlier={earlier}
+					readOnly={readOnly}
+					onChange={onChange}
+					naming={naming}
+				/>
 				{!readOnly && (
 					<div>
 						<Button variant="outline" onClick={onRemove}>
@@ -61,6 +69,7 @@ export function ConditionNode({
 					value={child}
 					earlier={earlier}
 					readOnly={readOnly}
+					naming={naming}
 					onChange={next =>
 						onChange({ ...value, of: value.of.map((part, at) => (at === index ? next : part)) })
 					}
@@ -113,12 +122,15 @@ export function ConditionEditor({
 	question,
 	earlier,
 	readOnly,
-	onChange
+	onChange,
+	naming = FORM_NAMING
 }: {
 	question: RawQuestion;
 	earlier: readonly RawQuestion[];
 	readOnly: boolean;
 	onChange: (patch: QuestionPatch) => void;
+	/** How the rule names what it depends on; a form's earlier questions by default. */
+	naming?: RuleNaming;
 }) {
 	const id = useId();
 	return (
@@ -144,9 +156,7 @@ export function ConditionEditor({
 					</Select>
 				)}
 			</Field>
-			{!readOnly && earlier.length === 0 && (
-				<p className="type-small text-ink-2">Conditions can refer to questions earlier in this form.</p>
-			)}
+			{!readOnly && earlier.length === 0 && <p className="type-small text-ink-2">{naming.none}</p>}
 			{question.dependsOn && (
 				<>
 					<p className="type-small text-ink-2">Show when {conditionSummary(question.dependsOn, earlier)}.</p>
@@ -154,6 +164,7 @@ export function ConditionEditor({
 						value={question.dependsOn}
 						earlier={earlier}
 						readOnly={readOnly}
+						naming={naming}
 						onChange={dependsOn => onChange({ dependsOn })}
 						onRemove={() => onChange({ dependsOn: undefined, openedBy: undefined })}
 					/>
