@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Dialog, DialogClose } from "@/components/contour/Dialog";
@@ -8,6 +8,7 @@ import { TextLink } from "@/components/contour/TextLink";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import { UNCONFIRMED_CHANGE_COPY } from "@/lib/api/errors";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { useHere } from "@/lib/useHere";
 
 import { ActionNote } from "../forms/ActionNote";
 import type { FormActionFailure } from "../forms/result";
@@ -45,7 +46,9 @@ export function DeleteTemplateDialog({
 }) {
 	const [open, setOpen] = useState(false);
 	const [shown, setShown] = useState<Shown>({ kind: "ask" });
-	const [pending, start] = useTransition();
+	// Its own state and no transition: React holds every navigation until a transition's request is answered.
+	const [pending, setPending] = useState(false);
+	const here = useHere();
 
 	function show(result: TemplateDeleteResult) {
 		switch (result.status) {
@@ -67,23 +70,34 @@ export function DeleteTemplateDialog({
 		}
 	}
 
-	function remove() {
-		start(async () => {
+	async function remove() {
+		setPending(true);
+		try {
 			let result: TemplateDeleteResult;
 			try {
 				result = await deleteTemplateAction({ org, template: template.id, etag: template.etag });
 			} catch (error) {
 				const cause = causeOf(error);
-				if (cause !== "unknown")
-					return setShown({
-						kind: "failed",
-						failure: { status: "failed", message: rejectionCopy(cause, "reload", NOTHING) }
-					});
+				if (cause !== "unknown") {
+					if (here.current)
+						setShown({
+							kind: "failed",
+							failure: { status: "failed", message: rejectionCopy(cause, "reload", NOTHING) }
+						});
+					return;
+				}
 				result = { status: "unconfirmed" };
 			}
-			if (result.status === "unconfirmed") return setShown(await afterLostCall());
-			show(result);
-		});
+			// An answer that arrives after the person left never takes them anywhere.
+			if (result.status === "unconfirmed") {
+				const known = await afterLostCall();
+				if (here.current) setShown(known);
+				return;
+			}
+			if (here.current) show(result);
+		} finally {
+			setPending(false);
+		}
 	}
 
 	/** The delete's own answer never came back: only the library can say whether it landed. */
@@ -144,7 +158,7 @@ export function DeleteTemplateDialog({
 							icon="trash-2"
 							busy={pending}
 							busyLabel="Deleting…"
-							onClick={remove}>
+							onClick={() => void remove()}>
 							Delete template
 						</Button>
 					</>

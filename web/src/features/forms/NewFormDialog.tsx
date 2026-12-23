@@ -80,10 +80,16 @@ export function NewFormDialog({
 		initialTemplate === null || templates.status === "failed"
 			? null
 			: listed.some(template => template.id === initialTemplate);
-	const firstChoice = (initialTemplate !== null && chosenLink ? initialTemplate : options[0]?.value) ?? BLANK;
 	const [open, setOpen] = useState(initialTemplate !== null);
-	const [linkGone, setLinkGone] = useState(chosenLink === false);
-	const [start, setStart] = useState<string>(firstChoice);
+	// A link's template is offered until the dialog is closed once; after that New form starts as it always does.
+	const [linkUsed, setLinkUsed] = useState(false);
+	// What the person picked. Until they pick, the choice follows the list as it is read now, so a list read
+	// again after a failure still opens on the template a link chose.
+	const [picked, setPicked] = useState<string | null>(null);
+	const firstChoice =
+		(initialTemplate !== null && !linkUsed && chosenLink ? initialTemplate : options[0]?.value) ?? BLANK;
+	const start = picked !== null && options.some(option => option.value === picked) ? picked : firstChoice;
+	const linkGone = !linkUsed && chosenLink === false;
 	const [name, setName] = useState("");
 	const [code, setCode] = useState("");
 	const [codeTouched, setCodeTouched] = useState(false);
@@ -101,8 +107,8 @@ export function NewFormDialog({
 		setCodeTouched(false);
 		setErrors({});
 		setFailure(null);
-		setStart(options[0]?.value ?? BLANK);
-		setLinkGone(false);
+		setPicked(null);
+		setLinkUsed(true);
 		// A "Start a form from this" address opens the dialog once; closing it leaves the plain Forms address.
 		if (initialTemplate !== null) window.history.replaceState(window.history.state, "", pathname);
 	}
@@ -196,7 +202,7 @@ export function NewFormDialog({
 						another, or start blank.
 					</Note>
 				)}
-				<RadioRows label="Start from" value={start} onValueChange={setStart} options={options} />
+				<RadioRows label="Start from" value={start} onValueChange={setPicked} options={options} />
 				{chosen && (
 					<p className="type-small text-ink-2">
 						The draft copies the template&apos;s variables as the library holds them when you create the

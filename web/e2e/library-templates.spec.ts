@@ -366,6 +366,83 @@ test.describe("an organization owner", () => {
 		await expect(page.getByRole("status").filter({ hasText: "All changes saved" })).toBeVisible();
 	});
 
+	test("after a create that answered while more was typed, Reload opens the saved template's latest version", async ({
+		page
+	}) => {
+		const name = `Synthetic typed ${run}`;
+		await page.goto(orgPath("library/templates/new"));
+		await page.getByLabel("Name", { exact: true }).fill(name);
+		await addFromLibrary(page, [PLAIN.id], "Add 1 variable");
+
+		// The create lands, and its answer is held until more has been typed.
+		let release = () => {};
+		const held = new Promise<void>(resolve => {
+			release = resolve;
+		});
+		let caught = false;
+		await page.route(
+			url => url.pathname === orgPath("library/templates/new"),
+			async route => {
+				const request = route.request();
+				if (request.method() !== "POST" || !request.headers()["next-action"] || caught) return route.fallback();
+				caught = true;
+				const response = await route.fetch();
+				await held;
+				await route.fulfill({ response });
+			}
+		);
+		await page.getByRole("button", { name: "Save template", exact: true }).click();
+		await expect.poll(() => storedTemplate(name)?.id ?? null).not.toBeNull();
+		await page.getByLabel(/^Description/).fill("Typed while it saved.");
+		release();
+		await expect(
+			page.getByText("What you changed while it saved is still here. Save changes to keep it.", { exact: true })
+		).toBeVisible();
+		await expect(page).toHaveURL(url => url.pathname === orgPath("library/templates/new"));
+
+		// Another owner changes it first; the next save here is stale, and Reload shows theirs.
+		const created = storedTemplate(name);
+		const org = manifest().organizationId;
+		const theirs = await api<{ etag: string }>("admin", "GET", `/v1/orgs/${org}/library/templates/${created?.id}`);
+		await api(
+			"admin",
+			"PUT",
+			`/v1/orgs/${org}/library/templates/${created?.id}`,
+			{ name, description: "Changed by an admin.", round: "standard", variable_ids: [PLAIN.id] },
+			theirs.etag
+		);
+		await page.getByRole("button", { name: "Save changes", exact: true }).click();
+		await expect(main(page)).toContainText("This template changed since you opened it. Reload to see the latest.");
+		await main(page).getByRole("button", { name: "Reload", exact: true }).click();
+		await expect(page).toHaveURL(url => url.pathname === orgPath(`library/templates/${created?.id}`));
+		await expect(page.getByLabel(/^Description/)).toHaveValue("Changed by an admin.");
+	});
+
+	test("a save that is never answered does not keep the owner from leaving", async ({ page }) => {
+		const name = `Synthetic stalled ${run}`;
+		const templateId = id(62);
+		putTemplate({ id: templateId, name, description: "", variableIds: [PLAIN.id] });
+		await page.goto(orgPath(`library/templates/${templateId}`));
+		await page.getByLabel(/^Description/).fill("Never answered.");
+		// The save is sent and its answer never comes.
+		await page.route(
+			url => url.pathname === orgPath(`library/templates/${templateId}`),
+			async route => {
+				const request = route.request();
+				if (request.method() === "POST" && request.headers()["next-action"]) return;
+				await route.fallback();
+			}
+		);
+		await page.getByRole("button", { name: "Save changes", exact: true }).click();
+		await expect(main(page).getByRole("button", { name: /^Saving/ })).toBeVisible();
+		await main(page).getByRole("link", { name: "Form templates", exact: true }).click();
+		const leave = page.getByRole("dialog", { name: "Leave this page?" });
+		await expect(leave).toContainText("Your save is still on its way, and may go through after you leave.");
+		await leave.getByRole("button", { name: "Leave this page", exact: true }).click();
+		await expect(page).toHaveURL(url => url.pathname === orgPath("library/templates"));
+		await expect(templatesIsland(page)).toBeVisible();
+	});
+
 	test("a variable a template lists names it in its usage and cannot be deleted", async ({ page }) => {
 		await page.goto(orgPath(`library/variables/${PARENT.id}`));
 		const usage = page.getByRole("region", { name: "Usage" });

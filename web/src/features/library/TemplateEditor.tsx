@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/contour/Button";
 import { Dialog, DialogClose } from "@/components/contour/Dialog";
@@ -18,6 +18,7 @@ import { useToast } from "@/components/contour/Toast";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { plural } from "@/lib/labels";
+import { useHere } from "@/lib/useHere";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 import { ActionNote } from "../forms/ActionNote";
@@ -172,7 +173,9 @@ export function TemplateEditor({
 	);
 	const [errors, setErrors] = useState<{ name?: string; description?: string; variables?: string }>({});
 	const [result, setResult] = useState<Result | null>(null);
-	const [saving, startSaving] = useTransition();
+	// Its own state and no transition: React holds every navigation until a transition's request is answered, so a
+	// save that is never answered would keep the person on this page.
+	const [saving, setSaving] = useState(false);
 	const [preview, setPreview] = useState<"hidden" | "loading" | "shown">("hidden");
 	const [previewNote, setPreviewNote] = useState<string | undefined>(undefined);
 
@@ -182,6 +185,12 @@ export function TemplateEditor({
 
 	const dirty = !sameContent(content, saved);
 	const guard = useLeaveGuard(dirty);
+	const here = useHere();
+	// The leave guard as it stands now, for a save that answers after the person asked to leave.
+	const latestGuard = useRef(guard);
+	useEffect(() => {
+		latestGuard.current = guard;
+	});
 	const copies = useMemo(() => templateCopies(content.ids, byId, content.name), [content.ids, byId, content.name]);
 	const problems = useMemo(() => templateProblems(content.ids, byId), [content.ids, byId]);
 	const problemsAt = useMemo(() => {
@@ -300,13 +309,18 @@ export function TemplateEditor({
 		const typedSince = !sameContent(latest.current, sent);
 		toast({
 			title: `${stored.name} is saved`,
-			description: typedSince
-				? TYPED_SINCE
-				: "Forms started from it from now on copy these variables. Forms already started keep their questions.",
+			description:
+				typedSince && here.current
+					? TYPED_SINCE
+					: "Forms started from it from now on copy these variables. Forms already started keep their questions.",
 			tone: "saved"
 		});
-		if (created && !typedSince) guard.go(templatePageHref(place, stored.id));
-		else router.refresh();
+		// An answer that arrives after the person left never takes them back.
+		if (!here.current) return;
+		// Someone already asked to go elsewhere, and nothing is unsaved now: go there.
+		if (!typedSince && latestGuard.current.leavingTo !== null) return latestGuard.current.leave();
+		if (created && !typedSince) return latestGuard.current.go(templatePageHref(place, stored.id));
+		router.refresh();
 	}
 
 	async function afterLostSave(sent: Content): Promise<Result | null> {
@@ -407,55 +421,62 @@ export function TemplateEditor({
 		if (problems.length > 0)
 			return setResult({ kind: "invalid", sentences: problems.map(problem => problem.sentence) });
 		const body = bodyOf(sent);
-		startSaving(async () => {
-			let answer: TemplateSaveResult;
-			try {
-				answer = base
-					? await replaceTemplateAction({
-							org,
-							template: base.id,
-							etag: base.etag,
-							...body,
-							variable_ids: [...body.variable_ids]
-						})
-					: await createTemplateAction({ org, ...body, variable_ids: [...body.variable_ids] });
-			} catch (error) {
-				const cause = causeOf(error);
-				if (cause !== "unknown")
-					return setResult({
-						kind: "failed",
-						failure: { status: "failed", message: rejectionCopy(cause, "kept", "Nothing was saved.") }
-					});
-				answer = { status: "unconfirmed" };
+		setSaving(true);
+		void send(sent, body).finally(() => setSaving(false));
+	}
+
+	/** Sends the whole template and shows what the library answered. */
+	async function send(sent: Content, body: TemplateBody) {
+		let answer: TemplateSaveResult;
+		try {
+			answer = base
+				? await replaceTemplateAction({
+						org,
+						template: base.id,
+						etag: base.etag,
+						...body,
+						variable_ids: [...body.variable_ids]
+					})
+				: await createTemplateAction({ org, ...body, variable_ids: [...body.variable_ids] });
+		} catch (error) {
+			const cause = causeOf(error);
+			if (cause !== "unknown")
+				return setResult({
+					kind: "failed",
+					failure: { status: "failed", message: rejectionCopy(cause, "kept", "Nothing was saved.") }
+				});
+			answer = { status: "unconfirmed" };
+		}
+		switch (answer.status) {
+			case "saved":
+				return landed(sent, answer.template, base === null);
+			case "stale":
+				return setResult({
+					kind: "failed",
+					failure: { status: "failed", message: answer.message, conflict: true }
+				});
+			case "gone":
+				return setResult({ kind: "failed", failure: { status: "failed", message: answer.message } });
+			case "invalid":
+				return setResult({
+					kind: "invalid",
+					sentences: templateIssueSentences(answer.issues, sent.ids, byId)
+				});
+			case "failed":
+				return setResult({ kind: "failed", failure: { status: "failed", message: answer.message } });
+			case "unconfirmed": {
+				const outcome = await afterLostSave(sent);
+				if (outcome) setResult(outcome);
+				return;
 			}
-			switch (answer.status) {
-				case "saved":
-					return landed(sent, answer.template, base === null);
-				case "stale":
-					return setResult({
-						kind: "failed",
-						failure: { status: "failed", message: answer.message, conflict: true }
-					});
-				case "gone":
-					return setResult({ kind: "failed", failure: { status: "failed", message: answer.message } });
-				case "invalid":
-					return setResult({
-						kind: "invalid",
-						sentences: templateIssueSentences(answer.issues, sent.ids, byId)
-					});
-				case "failed":
-					return setResult({ kind: "failed", failure: { status: "failed", message: answer.message } });
-				case "unconfirmed": {
-					const outcome = await afterLostSave(sent);
-					if (outcome) setResult(outcome);
-					return;
-				}
-			}
-		});
+		}
 	}
 
 	const isNew = base === null;
 	const title = isNew ? "New form template" : saved.name;
+	// Reload starts again from the latest stored version. On New template, after a create that answered while more
+	// was typed, that version is the created template's own page; reading this page again would keep its old ETag.
+	const reload = template === null && base !== null ? () => guard.go(templatePageHref(place, base.id)) : onReload;
 	const libraryBeside = panelOpen && wide;
 
 	return (
@@ -641,7 +662,7 @@ export function TemplateEditor({
 				)}
 				{result?.kind === "failed" && (
 					<div className="flex flex-col gap-2">
-						<ActionNote failure={result.failure} onReload={onReload} />
+						<ActionNote failure={result.failure} onReload={reload} />
 						{result.inspect && (
 							<TextLink href={result.inspect.href} arrow="right">
 								{result.inspect.label}
@@ -682,7 +703,7 @@ export function TemplateEditor({
 							org={org}
 							template={{ id: base.id, name: saved.name, etag: base.etag }}
 							templatesHref={templatesHref(place)}
-							onReload={onReload}
+							onReload={reload}
 							onDeleted={message => {
 								toast({
 									title: message,
@@ -718,11 +739,13 @@ export function TemplateEditor({
 				onOpenChange={open => {
 					if (!open) guard.stay();
 				}}
-				title="Leave without saving?"
+				title={saving ? "Leave this page?" : "Leave without saving?"}
 				description={
-					isNew
-						? "This template is not saved. If you leave, it is lost."
-						: "This template has changes that are not saved. If you leave, they are lost and the library keeps the template as it was."
+					saving
+						? `Your save is still on its way, and may go through after you leave. ${isNew ? "What you typed since is lost. Check the form templates before you make this one again." : "What you changed since is lost."}`
+						: isNew
+							? "This template is not saved. If you leave, it is lost."
+							: "This template has changes that are not saved. If you leave, they are lost and the library keeps the template as it was."
 				}
 				footer={
 					<>
@@ -730,7 +753,7 @@ export function TemplateEditor({
 							<Button variant="outline">Keep editing</Button>
 						</DialogClose>
 						<Button variant="danger-solid" icon="arrow-right" onClick={guard.leave}>
-							Leave without saving
+							{saving ? "Leave this page" : "Leave without saving"}
 						</Button>
 					</>
 				}
