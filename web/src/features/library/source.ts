@@ -38,11 +38,11 @@ export type SourceState =
 	| { readonly kind: "unchecked"; readonly failure: Failure };
 
 /**
- * The project library row that opens a variable. The variable page is not built yet (WEB-63), so the link
- * opens the variable's row in place on the Library page.
+ * A variable's own page in the project's library (WEB-63), where its settings, usage and delete live. The
+ * Library page still opens `?variable=<id>` in place for links made before the page existed.
  */
 export function variableHref(org: string, project: string, variableId: string): string {
-	return projectHref(org, project, `library?variable=${encodeURIComponent(variableId)}`);
+	return projectHref(org, project, `library/variables/${encodeURIComponent(variableId)}`);
 }
 
 export function sourceState(tag: LibrarySource, load: LibraryLoad, org: string, project: string): SourceState {
@@ -50,7 +50,13 @@ export function sourceState(tag: LibrarySource, load: LibraryLoad, org: string, 
 	if (load.status !== "done") return { kind: "checking" };
 	// By identity only: a same-code variable on another level is a different variable.
 	const entry = load.library.variables.find(candidate => candidate.variable.id === tag.variableId);
-	if (!entry) return { kind: "gone" };
+	if (!entry) {
+		// Not in the list on screen while it is being read again (a variable saved a moment ago), or after that
+		// read failed, is not yet known to be gone: only a good read that lacks it says so.
+		if (load.refreshing) return { kind: "checking" };
+		if (load.refreshFailure) return { kind: "unchecked", failure: load.refreshFailure };
+		return { kind: "gone" };
+	}
 	return { kind: "found", entry, href: variableHref(org, project, entry.variable.id) };
 }
 
@@ -63,17 +69,24 @@ export function sourceLevel(tag: LibrarySource, state: SourceState, sites: reado
 	return LEVEL_LABEL[tag.level];
 }
 
-/** The tracked usage in this project, from the read: saved forms only, never this page's unsaved edits. */
-export function usageText(count: number, reach: UsageReach = "project"): string {
+/**
+ * The tracked usage, from the read: saved forms only, never this page's unsaved edits. A project's pages count
+ * its forms; the organization's Library pages count every project's (LIBRARY-UI.md 4.3).
+ */
+export function usageText(count: number, reach: UsageReach = "project", scope: UsageScope = "project"): string {
+	const place = scope === "organization" ? "this organization" : "this project";
 	if (reach === "open") {
-		if (count === 0) return "No form you can open in this project uses it yet.";
+		if (count === 0) return `No form you can open in ${place} uses it yet.`;
 		return count === 1
-			? "Used in 1 form you can open in this project."
-			: `Used in ${count} forms you can open in this project.`;
+			? `Used in 1 form you can open in ${place}.`
+			: `Used in ${count} forms you can open in ${place}.`;
 	}
-	if (count === 0) return "No saved form in this project uses it yet.";
-	return count === 1 ? "Used in 1 saved form in this project." : `Used in ${count} saved forms in this project.`;
+	if (count === 0) return `No saved form in ${place} uses it yet.`;
+	return count === 1 ? `Used in 1 saved form in ${place}.` : `Used in ${count} saved forms in ${place}.`;
 }
+
+/** Where the counted forms are: one project's, or the whole organization's. */
+export type UsageScope = "project" | "organization";
 
 /**
  * Whose count it is. The library counts the forms the person can read: a manager reads every saved draft and

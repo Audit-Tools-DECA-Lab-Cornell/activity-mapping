@@ -466,7 +466,7 @@ test.describe("a project manager", () => {
 		await expect(source).toContainText(sourceLine("Universal", "Age1"));
 		await expect(source.getByRole("link", { name: /^Age1\b/ })).toHaveAttribute(
 			"href",
-			projectPath(`library?variable=${age1}`)
+			projectPath(`library/variables/${age1}`)
 		);
 		await expect(source).toContainText(
 			`${usageSentence(usedBefore)} Saved forms only; edits here count once saved.`
@@ -534,16 +534,14 @@ test.describe("a project manager", () => {
 		await expectReads(READS, before, 3);
 		await expectAxeClean(page, "a saved copy's source line");
 
-		// The code opens the variable's row on the Library page, expanded and focused, with the same count.
+		// The code opens the variable's own page (WEB-63), which counts the same saved forms and lists this one.
 		await source.getByRole("link", { name: /^Age1\b/ }).click();
-		await expect(page).toHaveURL(url => url.pathname === projectPath("library"));
-		const toggle = libraryToggle(page, age1);
-		await expect(toggle).toHaveAttribute("aria-expanded", "true");
-		await expect(toggle).toBeFocused();
-		await expect(page.locator(`#${await toggle.getAttribute("aria-controls")}`)).toContainText("Child_AgeRange");
-		await expect(page.locator("tr:visible, li:visible").filter({ has: toggle })).toContainText(
-			formsCount(usedBefore + 1)
-		);
+		await expect(page).toHaveURL(url => url.pathname === projectPath(`library/variables/${age1}`));
+		const main = page.getByRole("main");
+		await expect(main.getByRole("heading", { level: 1 })).toHaveText("Age1");
+		const usedIn = main.getByRole("region", { name: "Where it is used" });
+		await expect(usedIn).toContainText(usageSentence(usedBefore + 1));
+		await expect(usedIn.getByRole("link", { name: version, exact: true })).toBeVisible();
 		await expectReads(READS, before, 4);
 
 		// A stale save keeps the unsaved copy on screen, writes nothing, and reads nothing.
@@ -934,7 +932,7 @@ test.describe("a project manager", () => {
 		await expect(preview).toContainText("Still reviewing this answer");
 	});
 
-	test("the source address survives the search debounce and reload until the row closes or filters change", async ({
+	test("the ?variable address survives the search debounce and reload until the row closes or filters change", async ({
 		page
 	}) => {
 		const age1 = universalIdOf("Age1");
@@ -1139,7 +1137,7 @@ test.describe("a project manager", () => {
 		const source = sourceOf(page);
 		const link = source.getByRole("link", { name: new RegExp(`^${GONE.code}\\b`) });
 		await expect(source).toContainText(sourceLine("Project", GONE.code));
-		await expect(link).toHaveAttribute("href", projectPath(`library?variable=${GONE.id}`));
+		await expect(link).toHaveAttribute("href", projectPath(`library/variables/${GONE.id}`));
 		await saveDraft(page);
 		expect(await savedIds(version)).toEqual([GONE.column, "notes"]);
 
@@ -1181,7 +1179,7 @@ test.describe("a project manager", () => {
 		// The variable is back under the same identity: Try again links the copy to it again.
 		putVariables([goneRow()]);
 		await source.getByRole("button", { name: "Try again", exact: true }).click();
-		await expect(link).toHaveAttribute("href", projectPath(`library?variable=${GONE.id}`));
+		await expect(link).toHaveAttribute("href", projectPath(`library/variables/${GONE.id}`));
 		await expect(source).not.toContainText("no longer in the library");
 		await expect(source).not.toContainText("Couldn't check");
 		await expect(source).toContainText(/Used in \d+ saved forms? in this project\./);
@@ -1196,7 +1194,7 @@ test.describe("a project manager", () => {
 			await saveDraft(page);
 			await expect(source).toContainText("Couldn't check how many saved forms use it now.");
 			await expect(source).toContainText(sourceLine("Project", GONE.code, "edited in this form"));
-			await expect(link).toHaveAttribute("href", projectPath(`library?variable=${GONE.id}`));
+			await expect(link).toHaveAttribute("href", projectPath(`library/variables/${GONE.id}`));
 			await expect(source).not.toContainText("no longer in the library");
 			await expect(source).not.toContainText("Couldn't check the library");
 			await expect(source).not.toContainText("Used in");
@@ -1209,7 +1207,7 @@ test.describe("a project manager", () => {
 		await source.getByRole("button", { name: "Try again", exact: true }).click();
 		await expect(source).toContainText(usageSentence(counted));
 		await expect(source).not.toContainText("Couldn't check");
-		await expect(link).toHaveAttribute("href", projectPath(`library?variable=${GONE.id}`));
+		await expect(link).toHaveAttribute("href", projectPath(`library/variables/${GONE.id}`));
 		expect((await stored(version)).definition.questions[0]?.librarySource).toMatchObject({
 			variableId: GONE.id,
 			edited: true
@@ -1344,7 +1342,7 @@ test.describe("a project viewer", () => {
 			await expect(source).toContainText(sourceLine("Universal", "Age1"));
 			await expect(source.getByRole("link", { name: /^Age1\b/ })).toHaveAttribute(
 				"href",
-				projectPath(`library?variable=${age1}`)
+				projectPath(`library/variables/${age1}`)
 			);
 			const open = openFormsUsing(age1);
 			expect(open, "this form's published version is among them").toBeGreaterThanOrEqual(1);

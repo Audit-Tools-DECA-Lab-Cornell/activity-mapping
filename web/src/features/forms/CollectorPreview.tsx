@@ -236,7 +236,8 @@ export function CollectorPreview({
 							{round}
 						</p>
 					</div>
-					<div className="shrink-0 text-right font-mono text-xs leading-4 text-ink-2">
+					{/* A long version code wraps beside the place rather than widen the page. */}
+					<div className="max-w-3/5 shrink-0 text-right font-mono text-xs leading-4 [overflow-wrap:anywhere] text-ink-2">
 						<p>{mapVersion ? `MAP ${mapVersion}` : "NO MAP YET"}</p>
 						<p>{versionLabel}</p>
 					</div>
@@ -446,7 +447,9 @@ function AskingPanel({
 					</p>
 					<p>{question.required ? "Required" : "Optional"}</p>
 				</div>
-				<h3 className="mt-2 text-2xl leading-7 font-semibold tracking-[-0.012em] text-ink">{question.label}</h3>
+				<h3 className="mt-2 text-2xl leading-7 [overflow-wrap:anywhere] font-semibold tracking-[-0.012em] text-ink">
+					{question.label}
+				</h3>
 				{question.hint && <p className="mt-2 type-small text-ink-2">{question.hint}</p>}
 				{question.openedBy && (
 					<p className="mt-3 inline-flex items-start gap-2 type-small text-ink-2">

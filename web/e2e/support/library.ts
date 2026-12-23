@@ -8,10 +8,11 @@ import { expect, type Page, test } from "@playwright/test";
 import { manifest, SEED } from "./manifest";
 
 /**
- * Synthetic library variables for the library specs (WEB-62, WEB-73). The library has no write endpoint
- * yet (DB-23), so a run writes its own Organization, Project and Site rows straight into the local
- * database, the container `pnpm db:start` runs, and removes them afterwards. Universal rows and the
- * workbook's held rows are never touched. Local stack only: there is no hosted counterpart.
+ * Synthetic library variables for the library specs (WEB-62, WEB-63, WEB-66, WEB-73). Fixtures a test only
+ * reads are written straight into the local database, the container `pnpm db:start` runs, so a spec does not
+ * depend on the screens it is checking; what the web itself creates, changes or deletes goes through the
+ * page. Both are removed afterwards. Universal rows and the workbook's held rows are never touched. Local
+ * stack only: there is no hosted counterpart.
  */
 
 const DATABASE_CONTAINER = "supabase_db_field-maps";
@@ -127,21 +128,87 @@ export function removeVariables(ids: readonly string[]): void {
 	sql(`DELETE FROM fieldmaps.library_variables WHERE id IN (${list}) AND level <> 'universal'`);
 }
 
+/** A stored library variable, or null once it is gone: what a write through the page left behind. */
+export type StoredVariable = {
+	id: string;
+	level: string;
+	siteId: string | null;
+	code: string;
+	group: string;
+	section: string;
+	revision: number;
+	settings: Record<string, unknown>;
+};
+
+function storedRows(where: string): StoredVariable[] {
+	return sql(
+		`SELECT json_build_object('id', id, 'level', level, 'siteId', site_id, 'code', code, 'group', group_name,
+			'section', section, 'revision', revision, 'settings', settings)::text
+		FROM fieldmaps.library_variables WHERE ${where} ORDER BY code, id`
+	).map(([row = "{}"]) => JSON.parse(row) as StoredVariable);
+}
+
+export function storedVariable(id: string): StoredVariable | null {
+	return storedRows(`id = '${checkedUuid(id)}'`)[0] ?? null;
+}
+
+/** This organization's variables (never Universal) with exactly this code, at any level. */
+export function variablesByCode(code: string): StoredVariable[] {
+	const org = checkedUuid(manifest().organizationId);
+	return storedRows(`organization_id = '${org}' AND level <> 'universal' AND code = ${literal(code)}`);
+}
+
+/**
+ * Removes this organization's non-Universal variables whose code starts with the prefix, so a run's own rows
+ * go even when a test stopped part-way. The guard on deleting a variable another one needs lives in the API,
+ * not the table, so one statement removes parents and children together. The prefix must be a run's own
+ * (a letter, then letters, digits, `_` or `-`, at least four characters), never a code a seed uses.
+ */
+export function removeVariablesByCodePrefix(prefix: string): void {
+	if (!/^[A-Za-z][A-Za-z0-9_-]{3,}$/.test(prefix)) throw new Error(`Not a run prefix: ${prefix}`);
+	const org = checkedUuid(manifest().organizationId);
+	sql(
+		`DELETE FROM fieldmaps.library_variables
+		WHERE organization_id = '${org}' AND level <> 'universal' AND starts_with(code, ${literal(prefix)})`
+	);
+}
+
 export function universalCount(): number {
 	const [[count = "0"] = []] = sql("SELECT count(*) FROM fieldmaps.library_variables WHERE level = 'universal'");
 	return Number(count);
 }
 
-/** The log scripts/e2e-local.sh writes when it starts the API: one JSON line per request. */
-const API_LOG = fileURLToPath(new URL("../../../database/.local/e2e/api.log", import.meta.url));
+/**
+ * The log scripts/e2e-local.sh writes when it starts the API: one JSON line per request. Set `E2E_API_LOG` when
+ * the API on :8001 was started another way, or from another checkout, and writes its log elsewhere: a log it no
+ * longer writes to would make every count here wrong.
+ */
+const API_LOG =
+	process.env.E2E_API_LOG ?? fileURLToPath(new URL("../../../database/.local/e2e/api.log", import.meta.url));
 
-export type LibraryRead = "listProjectLibraryVariables" | "listOrgLibraryVariables";
+/** The library's operations, as the API names them in its request log. */
+export type LibraryOperation =
+	| "listProjectLibraryVariables"
+	| "listOrgLibraryVariables"
+	| "getProjectLibraryVariable"
+	| "getOrgLibraryVariable"
+	| "getProjectLibraryVariableUsage"
+	| "getOrgLibraryVariableUsage"
+	| "createProjectLibraryVariables"
+	| "createOrgLibraryVariables"
+	| "replaceProjectLibraryVariable"
+	| "replaceOrgLibraryVariable"
+	| "deleteProjectLibraryVariable"
+	| "deleteOrgLibraryVariable";
+/** The two list reads, as the earlier specs count them. */
+export type LibraryRead = Extract<LibraryOperation, `list${string}`>;
 
 /**
- * How many library reads the local API has answered, by status: `null` when this run did not start the
- * API (another process owns it and its log), so a spec can say it could not check rather than pass.
+ * How many requests for a library operation the local API has answered (any 2xx: a read's 200, a create's
+ * 201, a delete's 204) and refused (anything else): `null` when this run did not start the API (another
+ * process owns it and its log), so a spec can say it could not check rather than pass.
  */
-export function libraryReads(operation: LibraryRead): { answered: number; refused: number } | null {
+export function libraryReads(operation: LibraryOperation): { answered: number; refused: number } | null {
 	if (!existsSync(API_LOG)) return null;
 	let answered = 0;
 	let refused = 0;
@@ -149,7 +216,7 @@ export function libraryReads(operation: LibraryRead): { answered: number; refuse
 		if (!line.includes(`"operation":"${operation}"`)) continue;
 		try {
 			const entry = JSON.parse(line) as { status?: number };
-			if (entry.status === 200) answered += 1;
+			if (entry.status !== undefined && entry.status >= 200 && entry.status < 300) answered += 1;
 			else refused += 1;
 		} catch {
 			// A line cut short while the API writes it is counted on the next read.
@@ -179,7 +246,7 @@ export function universalSettingsOf(code: string): Record<string, unknown> {
 export type Reads = ReturnType<typeof libraryReads>;
 
 /** The library reads so far; when this run did not start the API, says so once, and checks nothing. */
-export function readsNow(operation: LibraryRead): Reads {
+export function readsNow(operation: LibraryOperation): Reads {
 	const reads = libraryReads(operation);
 	if (!reads)
 		test.info().annotations.push({
@@ -191,7 +258,7 @@ export function readsNow(operation: LibraryRead): Reads {
 }
 
 /** Waits until `added` more reads were answered since `before`, and checks none was refused. */
-export async function expectReads(operation: LibraryRead, before: Reads, added: number, refused = 0) {
+export async function expectReads(operation: LibraryOperation, before: Reads, added: number, refused = 0) {
 	if (!before) return;
 	await expect
 		.poll(() => libraryReads(operation)?.answered, { message: `${operation} answered` })

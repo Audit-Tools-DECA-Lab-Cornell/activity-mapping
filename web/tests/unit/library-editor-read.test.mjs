@@ -123,6 +123,33 @@ test("a failed read again keeps the variables, says the counts are unknown, and 
 	await editor.close();
 });
 
+test("variables this page just created join the list on screen, and the read again keeps them", async () => {
+	const editor = await editorRead();
+	// Before the first read there is no list to add to; the read lists them anyway.
+	await editor.run(library => library.adopt([AGE2]));
+	assert.deepEqual(editor.library.load, { status: "idle" });
+	await editor.run(library => library.ensure());
+	await editor.answer(calls[0], { status: "done", library: FIRST });
+
+	await editor.run(library => {
+		library.adopt([AGE2, AGE1]);
+		library.refresh();
+	});
+	// Each once, unused, ready for its source line; one already listed is left as it is.
+	assert.deepEqual(editor.library.load, {
+		status: "done",
+		library: { ...FIRST, variables: [...FIRST.variables, { variable: AGE2, used_in_forms: 0, can_edit: true }] },
+		refreshing: true
+	});
+	// A read again that fails keeps them; one that answers replaces the list with the library's own.
+	await editor.answer(calls[1], { status: "failed", failure: FAILURE });
+	assert.equal(editor.library.load.library.variables.length, 2);
+	await editor.run(library => library.refresh());
+	await editor.answer(calls[2], { status: "done", library: THIRD });
+	assert.deepEqual(editor.library.load, { status: "done", library: THIRD });
+	await editor.close();
+});
+
 test("an answer that predates a newer read never overwrites it, whichever comes back first", async () => {
 	const editor = await editorRead();
 	await editor.run(library => library.ensure());

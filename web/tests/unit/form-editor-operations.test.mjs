@@ -4,7 +4,7 @@ import test from "node:test";
 import { load } from "./support.mjs";
 
 const { moveQuestion, renameQuestion, questionIdColumns } = await load("features/forms/operations.ts");
-const { updateQuestion } = await load("features/forms/raw.ts");
+const { tagQuestion, updateQuestion } = await load("features/forms/raw.ts");
 const { formDefinitionSchema } = await load("lib/forms/index.ts");
 const { blankDefinition } = await load("features/forms/starter.ts");
 const question = (id, extra = {}) => ({
@@ -183,4 +183,37 @@ test("source tags survive JSON persistence and the canonical form parser after e
 	const reloaded = formDefinitionSchema.parse(JSON.parse(JSON.stringify(edited)));
 	assert.deepEqual(reloaded.questions[0].librarySource, { ...provenance, edited: true });
 	assert.deepEqual(reloaded.questions[1].librarySource, provenance);
+});
+
+test("saving to the library replaces a question's tag outright, which an ordinary edit never does", () => {
+	const raw = updateQuestion(tagged(), "parent", { label: "New" });
+	assert.equal(raw.questions[0].librarySource.edited, true);
+	const before = structuredClone(raw);
+	const saved = {
+		variableId: "20000000-0000-4000-8000-000000000002",
+		level: "project",
+		code: "Parent1",
+		copiedRevision: 1,
+		copiedAt: "2026-12-19T09:30:00.000Z",
+		edited: false
+	};
+	const next = tagQuestion(raw, "parent", saved);
+	assert.deepEqual(next.questions[0].librarySource, saved);
+	// The rest of the question, and every other question, stay exactly as they were.
+	assert.deepEqual(
+		{ ...next.questions[0], librarySource: undefined },
+		{ ...raw.questions[0], librarySource: undefined }
+	);
+	assert.deepEqual(next.questions.slice(1), raw.questions.slice(1));
+	assert.deepEqual(raw, before);
+	// An ordinary edit with the same tag keeps the old one and marks it edited instead.
+	const edited = updateQuestion(raw, "parent", { librarySource: saved });
+	assert.deepEqual(edited.questions[0].librarySource, raw.questions[0].librarySource);
+
+	// An untagged question takes the tag, the result passes the form's own parser, and an unknown ID changes nothing.
+	const plain = tagQuestion(fixture(), "child", saved);
+	assert.deepEqual(plain.questions[1].librarySource, saved);
+	assert.equal(plain.questions[0].librarySource, undefined);
+	assert.deepEqual(formDefinitionSchema.parse(JSON.parse(JSON.stringify(plain))).questions[1].librarySource, saved);
+	assert.deepEqual(tagQuestion(fixture(), "missing", saved), fixture());
 });

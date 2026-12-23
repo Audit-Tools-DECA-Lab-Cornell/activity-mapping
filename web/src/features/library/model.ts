@@ -52,7 +52,7 @@ export const LEVEL_LABEL: Record<Level, string> = {
 	site: "Site"
 };
 
-const LEVEL_RANK: Record<Level, number> = { universal: 0, organization: 1, project: 2, site: 3 };
+export const LEVEL_RANK: Record<Level, number> = { universal: 0, organization: 1, project: 2, site: 3 };
 
 /** Answer formats in the form editor's own words. */
 export function formatLabel(format: Format): string {
@@ -289,19 +289,35 @@ export function levelLabel(
 	return site ? `Site · ${site.name}` : LEVEL_LABEL.site;
 }
 
-export const ADDING_NOT_YET = "Adding variables to the library is not available yet.";
-
-/** What an empty level says (LIBRARY-UI.md 4.2). Writes come later, so none of them offers one. */
+/**
+ * What an empty level says (LIBRARY-UI.md 4.2), naming who can add to it. `canAdd`: this page offers "New
+ * variable" to this person, so the sentence can point at it. Only the organization's own page adds
+ * Organization variables from an empty Organization level; a project's page adds them through New variable.
+ */
 export function emptyLevelText(
 	level: LevelFilter,
-	scope: LibraryScope
+	scope: LibraryScope,
+	canAdd = false
 ): { readonly title: string; readonly body: string } {
-	if (level.startsWith("site-")) return { title: "No variables belong to this site", body: ADDING_NOT_YET };
+	if (level.startsWith("site-"))
+		return {
+			title: "No variables belong to this site",
+			body: canAdd ? "Create one here." : "Project managers can add them."
+		};
 	switch (level) {
 		case "project":
-			return { title: "This project has no variables of its own", body: ADDING_NOT_YET };
+			return {
+				title: "This project has no variables of its own",
+				body: canAdd ? "Save one from a form question, or create one here." : "Project managers can add them."
+			};
 		case "organization":
-			return { title: "This organization has no variables of its own", body: ADDING_NOT_YET };
+			return {
+				title: "This organization has no variables of its own",
+				body:
+					canAdd && scope === "organization"
+						? "Organization owners and admins can add them. Create one here."
+						: "Organization owners and admins can add them."
+			};
 		case "universal":
 			return {
 				title: "No Universal variables yet",
@@ -312,8 +328,8 @@ export function emptyLevelText(
 				title: "No variables yet",
 				body:
 					scope === "project"
-						? `This project can use no variables yet. ${ADDING_NOT_YET}`
-						: `This organization can use no variables yet. ${ADDING_NOT_YET}`
+						? `This project can use no variables yet.${canAdd ? " Save one from a form question, or create one here." : ""}`
+						: `This organization can use no variables yet.${canAdd ? " Create one here." : ""}`
 			};
 	}
 }

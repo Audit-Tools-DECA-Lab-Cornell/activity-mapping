@@ -47,12 +47,18 @@ export function LibraryLoading() {
 export async function LibraryCatalog({
 	scope,
 	scopeId,
-	query
+	query,
+	variablesHref,
+	canAdd = false
 }: {
 	scope: LibraryScope;
 	/** The project's id on a project's page, the organization's on its own. */
 	scopeId: string;
 	query: Readonly<Record<string, string | string[] | undefined>>;
+	/** Where each variable's own page lives: `…/library/variables`. */
+	variablesHref: string;
+	/** The page offers this person "New variable" (LIBRARY-UI.md 4.2). */
+	canAdd?: boolean;
 }) {
 	const read = await settle(scope === "project" ? readProjectLibrary(scopeId) : readOrgLibrary(scopeId));
 	if (!read.ok)
@@ -77,8 +83,9 @@ export async function LibraryCatalog({
 			key={`${search}#${opened ?? ""}`}
 			scope={scope}
 			library={read.data}
-			search={search}
 			opened={opened}
+			variablesHref={variablesHref}
+			canAdd={canAdd}
 		/>
 	);
 }

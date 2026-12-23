@@ -10,7 +10,7 @@ import { readOrg } from "@/features/org/read";
 import { resolveOrg, resolveProject } from "@/lib/api/workspace";
 import { stateOf } from "@/lib/contour";
 import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
-import type { OrgRef, ProjectRef } from "@/lib/workspace/types";
+import type { OrgRef, OrgRole, ProjectRef } from "@/lib/workspace/types";
 
 /**
  * Who may open each library page (LIBRARY-UI.md section 3). A page renders its gate first and puts its
@@ -53,6 +53,18 @@ function ProjectNoAccess({ title, message, noAccess }: { title: string; message:
 }
 
 /**
+ * What a project's library page knows about the person once the gate lets them in. `mayChange`: they may add
+ * Project and Site variables (project managers, and the organization's owners and admins). `mayChangeOrganization`:
+ * they may also add Organization variables. Whether one variable can be changed comes from the API (`can_edit`).
+ */
+export type ProjectLibraryAccess = {
+	readonly ref: ProjectRef;
+	readonly orgRole: OrgRole | null;
+	readonly mayChange: boolean;
+	readonly mayChangeOrganization: boolean;
+};
+
+/**
  * A project's library pages. Project managers and viewers may read them, as the API allows (the project
  * layout has already sent observers to the collect page). `change` is for pages that add to the library:
  * project managers, and the organization's owners and admins.
@@ -69,7 +81,7 @@ export async function ProjectLibraryGate({
 	needs?: "read" | "change";
 	/** The page's name, shown above the no-access state. */
 	title: string;
-	children: Gated<ProjectRef>;
+	children: Gated<ProjectLibraryAccess>;
 }) {
 	const [ref, orgRef] = await Promise.all([resolveProject(org, project), resolveOrg(org)]);
 	if (!ref) notFound();
@@ -82,7 +94,8 @@ export async function ProjectLibraryGate({
 				noAccess="Only project managers and viewers can open the project library."
 			/>
 		);
-	const mayChange = projectAbilities(ref.role).manage || orgAbilities(orgRef?.role ?? null).manage;
+	const mayChangeOrganization = orgAbilities(orgRef?.role ?? null).manage;
+	const mayChange = projectAbilities(ref.role).manage || mayChangeOrganization;
 	if (needs === "change" && !mayChange)
 		return (
 			<ProjectNoAccess
@@ -91,5 +104,5 @@ export async function ProjectLibraryGate({
 				noAccess="Only project managers can add variables to the library."
 			/>
 		);
-	return content(children, ref);
+	return content(children, { ref, orgRole: orgRef?.role ?? null, mayChange, mayChangeOrganization });
 }

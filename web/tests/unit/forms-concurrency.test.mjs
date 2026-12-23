@@ -57,7 +57,9 @@ const visuals = {
 	"features/forms/ProtocolNotes.tsx": ["ProtocolNotes"],
 	"components/shell/LoadFailure.tsx": ["LoadFailure"],
 	"features/library/LibraryPanel.tsx": ["LibraryPanel"],
-	"features/library/SourceDetails.tsx": ["SourceDetails"]
+	"features/library/SourceDetails.tsx": ["SourceDetails"],
+	// Save to library sends its own Server Action; these tests keep to the draft's.
+	"features/library/SaveToLibraryDialog.tsx": ["SaveToLibraryDialog"]
 };
 // The pure helpers DraftEditorScreen takes from QuestionSettings, beside its stubbed component.
 const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemovable=()=>false;";

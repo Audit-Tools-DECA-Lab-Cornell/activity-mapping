@@ -1,5 +1,11 @@
 import "server-only";
 
+import {
+	createdSchema,
+	type CreatedVariables,
+	type VariableDetail,
+	variableDetailSchema
+} from "@/features/library/schema";
 import { FORM_SCHEMA_VERSION } from "@/lib/forms";
 import type { OrgRole, ProjectRole } from "@/lib/workspace/types";
 import type { DraftZone } from "@/lib/zones/geometry";
@@ -7,6 +13,7 @@ import { type ZoneDraft, zoneDraftSchema } from "@/lib/zones/schemas";
 
 import { call, callEmpty } from "./client";
 import { ApiError } from "./errors";
+import type { components } from "./schema";
 import { siteSchema } from "./sites";
 import type {
 	FormVersionDetail,
@@ -280,4 +287,89 @@ export async function replaceZoneDraftZones(
 	const parsed = zoneDraftSchema.safeParse(data);
 	if (!parsed.success) throw new ApiError("unknown", "retry");
 	return parsed.data;
+}
+
+/* ── Library variables ────────────────────────────────────────────────────── */
+
+/**
+ * Which library a write goes to. The project's route also takes Organization variables from the
+ * organization's owners and admins; the organization's route takes nothing else.
+ */
+export type LibraryTarget =
+	| { readonly kind: "project"; readonly projectId: string }
+	| { readonly kind: "organization"; readonly orgId: string };
+
+export type LibraryVariableCreate = components["schemas"]["VariableCreate"];
+export type LibraryVariableReplace = components["schemas"]["VariableReplace"];
+
+/**
+ * One variable, or a question and the parent its display rule needs, saved together or not at all. No
+ * If-Match: the answer carries each new variable's ETag. Settings name a parent by its UUID, or by
+ * `new:<client_key>` for the other item; 409 when a code is taken on that level.
+ */
+export async function createLibraryVariables(
+	target: LibraryTarget,
+	items: readonly LibraryVariableCreate[]
+): Promise<CreatedVariables> {
+	const body = { items: [...items] };
+	const data = await call<unknown>(api =>
+		target.kind === "project"
+			? api.POST("/v1/projects/{project_id}/library/variables", {
+					params: { path: { project_id: target.projectId } },
+					body
+				})
+			: api.POST("/v1/orgs/{org_id}/library/variables", { params: { path: { org_id: target.orgId } }, body })
+	);
+	const parsed = createdSchema.safeParse(data);
+	if (!parsed.success) throw new ApiError("unknown", "retry");
+	return parsed.data;
+}
+
+/**
+ * Replaces a variable's group, form section and settings, if it is still at `etag`; its code and level never
+ * change. 412 when it changed since it was read; 409 when another variable's display rule needs what it
+ * removes. Every save is a new revision, so the answer's ETag replaces the one sent.
+ */
+export async function replaceLibraryVariable(
+	target: LibraryTarget,
+	variableId: string,
+	body: LibraryVariableReplace,
+	etag: string
+): Promise<VariableDetail> {
+	const data = await call<unknown>(api =>
+		target.kind === "project"
+			? api.PUT("/v1/projects/{project_id}/library/variables/{variable_id}", {
+					params: {
+						path: { project_id: target.projectId, variable_id: variableId },
+						header: { "if-match": etag }
+					},
+					body
+				})
+			: api.PUT("/v1/orgs/{org_id}/library/variables/{variable_id}", {
+					params: { path: { org_id: target.orgId, variable_id: variableId }, header: { "if-match": etag } },
+					body
+				})
+	);
+	const parsed = variableDetailSchema.safeParse(data);
+	if (!parsed.success) throw new ApiError("unknown", "retry");
+	return parsed.data;
+}
+
+/**
+ * Deletes a variable, if it is still at `etag`. Sends no body, which the API refuses. 409 while another
+ * variable's display rule or answers need it; forms that copied it keep their copy.
+ */
+export function deleteLibraryVariable(target: LibraryTarget, variableId: string, etag: string): Promise<void> {
+	return callEmpty(api =>
+		target.kind === "project"
+			? api.DELETE("/v1/projects/{project_id}/library/variables/{variable_id}", {
+					params: {
+						path: { project_id: target.projectId, variable_id: variableId },
+						header: { "if-match": etag }
+					}
+				})
+			: api.DELETE("/v1/orgs/{org_id}/library/variables/{variable_id}", {
+					params: { path: { org_id: target.orgId, variable_id: variableId }, header: { "if-match": etag } }
+				})
+	);
 }

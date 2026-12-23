@@ -43,7 +43,11 @@ export function PageHeader({
 						<h1
 							id={PAGE_TITLE_ID}
 							tabIndex={-1}
-							className={cx("min-w-0 text-ink", titleMono ? "type-mono-title" : "type-page")}>
+							// A code has no spaces to break at: a long one wraps anywhere rather than widen a phone's page.
+							className={cx(
+								"min-w-0 text-ink",
+								titleMono ? "type-mono-title [overflow-wrap:anywhere]" : "type-page"
+							)}>
 							{title}
 						</h1>
 						{/* Plain spaces between the parts keep the title, the lead and the actions apart when read as text. */}{" "}
@@ -51,7 +55,9 @@ export function PageHeader({
 							<div className="flex flex-wrap items-center gap-x-4 gap-y-1">{titleAddon}</div>
 						)}
 					</div>{" "}
-					{lead != null && <div className="mt-2 type-body text-ink-2 lg:type-lead">{lead}</div>}
+					{lead != null && (
+						<div className="mt-2 type-body text-ink-2 [overflow-wrap:anywhere] lg:type-lead">{lead}</div>
+					)}
 				</div>{" "}
 				{actions != null && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
 			</div>

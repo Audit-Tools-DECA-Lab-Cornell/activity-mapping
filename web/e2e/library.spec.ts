@@ -13,38 +13,38 @@ import {
 	universalCount
 } from "./support/library";
 import { manifest, orgPath, projectPath, SEED } from "./support/manifest";
+import { hydrated } from "./support/page";
 import { scanRoute } from "./support/scan";
 import { orgTabs, projectTabs } from "./support/ui";
 
 /**
  * Plans WEB-61 and WEB-62: the Library tab and its addresses (LIBRARY-UI.md section 3), and the variables
  * the project and organization Library pages list (4.2), with how many saved forms use each and the
- * `?variable=<id>` address a copied question's source line links to (5.2). Local stack only.
+ * `?variable=<id>` address that opens one in place. Each variable's own page is WEB-63
+ * (library-variable.spec.ts). Local stack only.
  *
- * The library has no write endpoint yet, so this file writes three synthetic variables straight into the
- * local database for its run, and removes them after: one Organization variable, a Project `Age1` beside
- * the Universal one, and a Site variable on Fall Creek. The seed's empty site keeps none. A failed read
- * uses a malformed row in the other organization, so no other page is affected.
+ * So that it does not depend on the pages that add variables, this file writes three synthetic variables
+ * straight into the local database for its run, and removes them after: one Organization variable, a Project
+ * `Age1` beside the Universal one, and a Site variable on Fall Creek. The seed's empty site keeps none. A
+ * failed read uses a malformed row in the other organization, so no other page is affected.
  */
 
 const ORG_ONLY = "Only organization owners and admins can open the organization library.";
 const MANAGERS_ONLY = "Only project managers can add variables to the library.";
-const LATER = {
-	templates: "Starting forms from templates is not available yet.",
-	newVariable: "Adding a variable is not available yet.",
-	variable: "The variable page is not available yet."
-};
+const LATER = { templates: "Starting forms from templates is not available yet." };
+/** A variable page whose variable this library does not have. */
+const NOT_IN_LIBRARY = "This variable is not in the library";
 const SOME_ID = "3f0c1a52-6a55-4a37-9d57-1c5c7c2f9a10";
 
 const ORG_PAGES: [string, string][] = [
-	["library/variables/new", LATER.newVariable],
-	[`library/variables/${SOME_ID}`, LATER.variable],
+	["library/variables/new", "Every project in this organization can use it."],
+	[`library/variables/${SOME_ID}`, NOT_IN_LIBRARY],
 	["library/templates", LATER.templates],
 	["library/templates/new", LATER.templates],
 	[`library/templates/${SOME_ID}`, LATER.templates]
 ];
 const PROJECT_PAGES: [string, string][] = [
-	[`library/variables/${SOME_ID}`, LATER.variable],
+	[`library/variables/${SOME_ID}`, NOT_IN_LIBRARY],
 	["library/templates", LATER.templates]
 ];
 
@@ -227,7 +227,10 @@ test.describe("a project manager who is not an owner or admin", () => {
 		const response = await page.goto(projectPath("library"));
 		expect(response?.status()).toBe(200);
 		await expect(variables(page)).toBeVisible();
-		for (const [rest, note] of [...PROJECT_PAGES, ["library/variables/new", LATER.newVariable]]) {
+		for (const [rest, note] of [
+			...PROJECT_PAGES,
+			["library/variables/new", "Choose a level to see the rest of the settings."]
+		]) {
 			const each = await page.goto(projectPath(rest));
 			expect(each?.status(), rest).toBe(200);
 			await expect(page.getByRole("main"), rest).toContainText(note);
@@ -290,7 +293,8 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await chip(page, /Empty test site/).click();
 		await expect(page).toHaveURL(url => url.searchParams.get("level") === `site-${siteIdOf(SEED.sites.empty)}`);
 		await expect(variables(page)).toContainText("No variables belong to this site");
-		await expect(variables(page)).toContainText("Adding variables to the library is not available yet.");
+		// A manager is offered New variable, so the empty site points at it.
+		await expect(variables(page)).toContainText("Create one here.");
 		await expectAxeClean(page, "the empty site");
 
 		await chip(page, /Fall Creek test site/).click();
@@ -366,6 +370,35 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await expect.poll(async () => (await shownLabels(page)).length).toBe(universalCount() + 3);
 	});
 
+	test("a link followed right after typing still opens, and Back returns to the search", async ({ page }) => {
+		const search = page.getByRole("searchbox", { name: "Search variables" });
+		const links = [
+			{
+				link: variables(page).getByRole("link", { name: /Age1/ }).locator("visible=true").first(),
+				to: /\/library\/variables\/[0-9a-f-]{36}$/
+			},
+			{
+				link: page.getByRole("main").getByRole("link", { name: "New variable", exact: true }),
+				to: /\/library\/variables\/new$/
+			},
+			{ link: projectTabs(page).getByRole("link", { name: "Forms", exact: true }), to: /\/forms$/ }
+		];
+		for (const { link, to } of links) {
+			await page.goto(projectPath("library"));
+			await hydrated(search);
+			await chip(page, /^Universal/).click();
+			await search.fill("age1");
+			// At once: the search reaches the address 300 ms after typing stops, which must not cancel the link.
+			await link.click();
+			await expect(page).toHaveURL(url => to.test(url.pathname));
+			await page.goBack();
+			await expect(search).toHaveValue("age1");
+			await expect(chip(page, /^Universal/)).toHaveAttribute("aria-pressed", "true");
+			await expect(page).toHaveURL(url => url.search === "?level=universal&q=age1");
+			expect(await shownLabels(page)).toContain(UNIVERSAL_AGE1);
+		}
+	});
+
 	test("opens a shared filtered address as it was shared", async ({ page }) => {
 		await page.goto(projectPath("library?level=project&q=synthetic"));
 		await expect(chip(page, /^Project/)).toHaveAttribute("aria-pressed", "true");
@@ -439,7 +472,7 @@ test.describe("a viewer", () => {
 
 		await page.goto(projectPath("library/variables/new"));
 		await expect(page.getByRole("main")).toContainText(MANAGERS_ONLY);
-		await expect(page.getByRole("main")).not.toContainText(LATER.newVariable);
+		await expect(page.getByRole("main")).not.toContainText("not available yet");
 	});
 });
 

@@ -549,7 +549,7 @@ test("a found source links its code to the variable and counts the saved forms t
 	assert.equal(group.props["aria-label"], "Library source");
 	assert.equal(group.props["aria-busy"], false);
 	const [link] = links(tree);
-	assert.equal(link.props.href, `/o/org/p/proj/library?variable=${AGE1.id}`);
+	assert.equal(link.props.href, `/o/org/p/proj/library/variables/${AGE1.id}`);
 	assert.equal(text(link), "Age1 , open it in the library");
 	const words = text(tree.toJSON());
 	assert.match(words, /From the Universal library · Age1/);

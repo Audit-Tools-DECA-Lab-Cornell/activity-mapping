@@ -29,10 +29,11 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
 				{items.map((item, index) => {
 					const last = index === items.length - 1;
 					return (
-						<li key={`${index}:${item.label}`} className="flex items-center gap-2">
+						<li key={`${index}:${item.label}`} className="flex min-w-0 items-center gap-2">
 							{index > 0 && <Icon name="chevron-right" size={16} className="shrink-0 text-ink-2" />}
 							{last ? (
-								<span aria-current="page" className="text-ink">
+								// A long current label (a variable's code) wraps rather than widen the page.
+								<span aria-current="page" className="min-w-0 text-ink [overflow-wrap:anywhere]">
 									{item.label}
 								</span>
 							) : item.href ? (

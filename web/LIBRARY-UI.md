@@ -138,6 +138,15 @@ Behaviour:
 - **A stale save is refused:** "This variable changed since you opened it. Reload to see the latest." The manager's edits stay on screen. Nothing is merged.
 - **Read-only** (Universal, or no permission): the same page with facts instead of inputs and one line: "Universal variables are the same for every organization and cannot be changed here." No disabled buttons.
 
+As built (WEB-63). These points were not in the design above:
+
+- **Preview** is titled "What observers see". A question with a display rule shows the variables it needs first, so the rule can be tried.
+- **Code** is asked once, on a new variable, and is fixed afterwards. A taken code is said on the field: "Age1 is already a code in the Project library. Choose another code."
+- **Read-only lines for the other levels:** "Only organization owners and admins can change Organization variables." and "Only project managers can change this variable."
+- **Usage lists the variables that need this one,** each linked when this library lists it. An empty list is not proof that the variable can be deleted, because a variable in another project may need it. The API decides, and a refusal names it: "Shade2 uses this variable. Change Shade2 first. It is in another project."
+- **A lost reply is read back, never sent again.** A save that landed says "Saved. Activity Maps confirmed it after the connection dropped." A new variable that may have landed is shown to check, and is opened only when the manager asks.
+- **Form templates** do not appear in the usage column or in refusals yet. That wording arrives with reference templates (WEB-68 to WEB-70).
+
 ## 5. Form editor
 
 Today the draft editor has three columns: Questions, Question settings, Preview. Under the question list is one button, "Add a question".
@@ -202,6 +211,12 @@ Limits (C4):
 - **A parent on a lower level is refused.** A rule may point only at a variable on the same level or a higher one (4.1). Saving to Organization a question whose parent lives in the Project library says so and offers the Project level instead.
 
 On success the question gains its source tag and a toast links to the variable. The tag is stored by the next ordinary draft save, so the draft shows as unsaved. The form is otherwise unchanged.
+
+As built (WEB-66). These points were not in the design above:
+
+- **Saving with a parent is one request.** Both variables are saved or neither is.
+- **A shared data column is refused before sending.** The question and every variable its rule needs must have different data columns. The dialog names the clash and offers to save without the rule when that resolves it.
+- **A lost reply never links the question by itself.** The library is read again. If a variable with that code is there, the manager chooses "Link the question to Shade1". If the question changed in the meantime, the link is marked as edited in this form.
 
 ## 6. Form templates
 

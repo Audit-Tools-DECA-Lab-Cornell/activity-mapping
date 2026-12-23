@@ -88,7 +88,9 @@ const visuals = {
 	"features/forms/QuestionList.tsx": ["QuestionList"],
 	"features/forms/QuestionSettings.tsx": ["QuestionSettings"],
 	"features/library/LibraryPanel.tsx": ["LibraryPanel"],
-	"features/library/SourceDetails.tsx": ["SourceDetails"]
+	"features/library/SourceDetails.tsx": ["SourceDetails"],
+	// Save to library sends its own Server Action; these tests keep to the draft's.
+	"features/library/SaveToLibraryDialog.tsx": ["SaveToLibraryDialog"]
 };
 // The pure helpers DraftEditorScreen takes from QuestionSettings, beside its stubbed component.
 const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemovable=()=>false;";
@@ -96,7 +98,7 @@ const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemo
 // recorded, not sent, and the panel's width follows a desktop window.
 const PANEL_HELPERS = "export const usePickerState=()=>({state:{},update(){},reset(){}});";
 const LIBRARY_READ =
-	'export const useEditorLibrary=()=>{const calls=(globalThis.__libraryReads??={ensure:0,refresh:0,refreshIfRead:0});return {load:{status:"idle"},ensure(){calls.ensure++},refresh(){calls.refresh++},refreshIfRead(){calls.refreshIfRead++}}};';
+	'export const useEditorLibrary=()=>{const calls=(globalThis.__libraryReads??={ensure:0,refresh:0,refreshIfRead:0});return {load:{status:"idle"},ensure(){calls.ensure++},refresh(){calls.refresh++},refreshIfRead(){calls.refreshIfRead++},adopt(variables){(globalThis.__libraryAdopted??=[]).push(variables)}}};';
 for (const [path, names] of Object.entries(visuals)) {
 	mocks.set(
 		path,
@@ -502,5 +504,38 @@ test("saving a draft with no library copy reads no library", async () => {
 	await save();
 	assert.equal(lost.toasts.at(-1).title, "Draft saved");
 	assert.deepEqual(libraryReads(), { ensure: 0, refresh: 0, refreshIfRead: 0 });
+	await act(async () => editor.unmount());
+});
+
+test("Save to library is offered for an unlinked question, and its answer links it and leaves the draft unsaved", async () => {
+	const { editor, save, unsaved } = await openEditor();
+	const settings = () => find(editor, "QuestionSettings");
+	const slot = settings().props.saveToLibrary;
+	assert.ok(slot, "an unlinked question in an editable draft can be saved to the library");
+	assert.equal(slot.props.question.id, settings().props.question.id);
+	globalThis.__libraryAdopted = [];
+	const created = { id: SOURCE_TAG.variableId, code: SOURCE_TAG.code, level: SOURCE_TAG.level, revision: 1 };
+	await act(async () =>
+		slot.props.onSaved([{ questionId: settings().props.question.id, source: SOURCE_TAG }], [created])
+	);
+	assert.deepEqual(
+		globalThis.__libraryAdopted,
+		[[created]],
+		"the new variable joins the read on screen before the read again answers"
+	);
+	assert.deepEqual(settings().props.question.librarySource, SOURCE_TAG);
+	assert.ok(unsaved(), "the tag waits for the next Save draft");
+	assert.equal(libraryReads().refresh, 1, "the library is read again, so the new source line finds its variable");
+	assert.equal(settings().props.saveToLibrary, undefined, "a linked, unedited question offers no second save");
+	await save();
+	assert.deepEqual(lost.server.definition.questions[0].librarySource, SOURCE_TAG, "Save draft stores the tag");
+	await act(async () => editor.unmount());
+});
+
+test("a library copy is offered Save to library only once it is edited", async () => {
+	const { editor, edit } = await openEditor({ copied: true });
+	assert.equal(find(editor, "QuestionSettings").props.saveToLibrary, undefined);
+	await edit("My wording");
+	assert.ok(find(editor, "QuestionSettings").props.saveToLibrary);
 	await act(async () => editor.unmount());
 });

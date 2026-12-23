@@ -2,8 +2,11 @@ import { type Crumb } from "@/components/contour/Breadcrumbs";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { NotAvailable } from "@/components/shell/NotAvailable";
 
-/** The library pages that are not built yet. The Library page itself lists variables (WEB-62). */
-export type LibraryLater = "templates" | "new-variable" | "variable";
+/**
+ * The library pages that are not built yet. The Library page lists variables (WEB-62) and each variable has
+ * its own page (WEB-63); form templates come later.
+ */
+export type LibraryLater = "templates";
 
 export type LibraryNotYetProps = {
 	title: string;
@@ -20,14 +23,6 @@ const LATER: Record<LibraryLater, { title: string; reason: string }> = {
 	templates: {
 		title: "Starting forms from templates",
 		reason: "Named lists of library variables that start a new form are still being built."
-	},
-	"new-variable": {
-		title: "Adding a variable",
-		reason: "The Library page lists every variable, but new ones cannot be added here yet."
-	},
-	variable: {
-		title: "The variable page",
-		reason: "Each variable's settings open from its row on the Library page."
 	}
 };
 
@@ -44,11 +39,9 @@ export function LibraryNotYet({ title, lead, breadcrumbs, place, feature }: Libr
 				title={later.title}
 				reason={later.reason}
 				instead={
-					feature === "variable"
-						? undefined
-						: place === "project"
-							? "Until then, add questions to a form on the Forms tab."
-							: "Until then, each project builds its forms on its own Forms tab."
+					place === "project"
+						? "Until then, add questions to a form on the Forms tab."
+						: "Until then, each project builds its forms on its own Forms tab."
 				}
 			/>
 		</div>

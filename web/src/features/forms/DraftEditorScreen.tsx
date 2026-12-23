@@ -15,6 +15,8 @@ import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
 import { type Added, LibraryPanel, usePickerState } from "@/features/library/LibraryPanel";
 import { removalRefusal } from "@/features/library/pick";
+import { type SavedTag, SaveToLibraryDialog } from "@/features/library/SaveToLibraryDialog";
+import type { LibraryVariable } from "@/features/library/schema";
 import { hasSourceTags, sourceState } from "@/features/library/source";
 import { SourceDetails } from "@/features/library/SourceDetails";
 import { useEditorLibrary } from "@/features/library/useEditorLibrary";
@@ -43,6 +45,7 @@ import {
 	type RawDefinition,
 	type RawQuestion,
 	removeQuestion,
+	tagQuestion,
 	updateQuestion
 } from "./raw";
 import type { FormActionFailure } from "./result";
@@ -89,6 +92,7 @@ export function DraftEditorScreen({
 	base,
 	baseProblem,
 	canManage,
+	canManageOrganization,
 	collector
 }: {
 	org: string;
@@ -100,6 +104,8 @@ export function DraftEditorScreen({
 	/** Why the version before could not be read, when it could not. */
 	baseProblem: string | null;
 	canManage: boolean;
+	/** An owner or admin of the organization, who may also save questions to its Organization library. */
+	canManageOrganization: boolean;
 	collector: CollectorContext;
 }) {
 	const router = useRouter();
@@ -139,6 +145,8 @@ export function DraftEditorScreen({
 	const panelId = useId();
 	const opener = useRef<HTMLButtonElement>(null);
 	const returnFocus = useRef(false);
+	// Save to library links the question, which takes its trigger away: focus goes to the new source line.
+	const sourceLine = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		// The sheet returns focus itself as it closes; the panel in the grid is simply gone.
 		if (panelOpen || !returnFocus.current) return;
@@ -375,6 +383,22 @@ export function DraftEditorScreen({
 		});
 	}
 
+	/**
+	 * Save to library answered: each saved question now carries its variable's source tag. Only the tags change,
+	 * so the draft shows unsaved edits and the next Save draft stores them (LIBRARY-UI.md 5.3).
+	 */
+	function applySaved(tags: readonly SavedTag[], variables: readonly LibraryVariable[]) {
+		setRaw(current => tags.reduce((next, tag) => tagQuestion(next, tag.questionId, tag.source), current));
+		// The read on screen does not list the new variables yet: add them, so their source lines find them and the
+		// next Save to library knows they are saved, then read the library again for the counts.
+		library.adopt(variables);
+		library.refresh();
+	}
+
+	function focusSourceLine() {
+		sourceLine.current?.querySelector<HTMLElement>('[role="group"]')?.focus();
+	}
+
 	function remove(id: string) {
 		// The settings show why instead of the button; this keeps a stale click from changing the round.
 		if (removalRefusal(raw, id) !== null) return;
@@ -584,14 +608,32 @@ export function DraftEditorScreen({
 							copiedFromLibrary={copied.has(selected.id)}
 							source={
 								selected.librarySource ? (
-									<SourceDetails
-										tag={selected.librarySource}
-										state={sourceState(selected.librarySource, library.load, org, project)}
-										load={library.load}
+									<div ref={sourceLine}>
+										<SourceDetails
+											tag={selected.librarySource}
+											state={sourceState(selected.librarySource, library.load, org, project)}
+											load={library.load}
+											timeZone={collector.timeZone ?? "UTC"}
+											editable={editable}
+											seesDrafts={canManage}
+											onRetry={library.refresh}
+										/>
+									</div>
+								) : undefined
+							}
+							saveToLibrary={
+								// A question not linked to a variable, or a copy changed in this form, can become one.
+								editable && (!selected.librarySource || selected.librarySource.edited) ? (
+									<SaveToLibraryDialog
+										org={org}
+										project={project}
+										raw={raw}
+										question={selected}
+										library={library}
+										canManageOrganization={canManageOrganization}
 										timeZone={collector.timeZone ?? "UTC"}
-										editable={editable}
-										seesDrafts={canManage}
-										onRetry={library.refresh}
+										onSaved={applySaved}
+										focusAfterSave={focusSourceLine}
 									/>
 								) : undefined
 							}

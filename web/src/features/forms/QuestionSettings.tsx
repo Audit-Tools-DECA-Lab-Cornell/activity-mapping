@@ -115,6 +115,7 @@ export function QuestionSettings({
 	copiedFromLibrary = false,
 	removeRefusal = null,
 	source,
+	saveToLibrary,
 	onChange,
 	onRename,
 	onRemove
@@ -135,6 +136,8 @@ export function QuestionSettings({
 	 * saved source tag is shown as words only.
 	 */
 	source?: ReactNode;
+	/** "Save to library" for an editable draft (`SaveToLibraryDialog`), shown beside "Remove question". */
+	saveToLibrary?: ReactNode;
 	onChange: (patch: QuestionPatch) => void;
 	onRename: (nextId: string) => string | null;
 	onRemove?: () => void;
@@ -142,6 +145,8 @@ export function QuestionSettings({
 	const id = useId();
 	const added = !readOnly && isOpenQuestion(question, base);
 	const removable = !readOnly && isRemovable(question, base, copiedFromLibrary);
+	// Nothing is saved to the library from a version that cannot change.
+	const saves = !readOnly && saveToLibrary != null;
 	const wording = questionChanges(question, base).filter(
 		change =>
 			change.field === "Question Text" ||
@@ -305,25 +310,28 @@ export function QuestionSettings({
 					))}
 				</Note>
 			)}
-			{removable && onRemove && (
-				<div className="border-t border-rule pt-6">
-					{removeRefusal ? (
-						<p className="type-small text-ink">
-							<span className="font-semibold">Cannot be removed now. </span>
-							{removeRefusal}
-						</p>
-					) : (
-						<>
-							<Button variant="danger" icon="trash-2" onClick={onRemove}>
-								Remove question
-							</Button>
-							<p className="mt-2 type-small text-ink-2">
-								{added
-									? "Only a question added in this draft can be removed. It leaves the draft when you save."
-									: "You added this question from the library on this page, so it can be removed until you leave the page. It leaves the draft when you save."}
+			{(saves || (removable && onRemove)) && (
+				<div className="flex flex-col gap-6 border-t border-rule pt-6">
+					{saves && <div>{saveToLibrary}</div>}
+					{removable &&
+						onRemove &&
+						(removeRefusal ? (
+							<p className="type-small text-ink">
+								<span className="font-semibold">Cannot be removed now. </span>
+								{removeRefusal}
 							</p>
-						</>
-					)}
+						) : (
+							<div>
+								<Button variant="danger" icon="trash-2" onClick={onRemove}>
+									Remove question
+								</Button>
+								<p className="mt-2 type-small text-ink-2">
+									{added
+										? "Only a question added in this draft can be removed. It leaves the draft when you save."
+										: "You added this question from the library on this page, so it can be removed until you leave the page. It leaves the draft when you save."}
+								</p>
+							</div>
+						))}
 				</div>
 			)}
 		</div>

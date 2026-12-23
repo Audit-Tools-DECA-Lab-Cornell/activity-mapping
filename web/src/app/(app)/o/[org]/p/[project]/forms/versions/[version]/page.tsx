@@ -18,12 +18,13 @@ import {
 	getSitePlan,
 	listForms,
 	listSites,
+	resolveOrg,
 	resolveProject
 } from "@/lib/api/workspace";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { isUnknownSchemaVersion, parseServedDefinition } from "@/lib/forms";
 import { readDefinition } from "@/lib/observations/answers";
-import { projectAbilities } from "@/lib/workspace/access";
+import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
 import { isNotFound, settle } from "@/lib/workspace/result";
 
 type Params = { org: string; project: string; version: string };
@@ -119,11 +120,13 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 			/>
 		);
 
-	const [formList, siteList, projectInfo, identity] = await Promise.all([
+	const [formList, siteList, projectInfo, identity, orgRef] = await Promise.all([
 		settle(listForms(ref.id)),
 		settle(listSites(ref.id)),
 		settle(getProject(ref.id)),
-		settle(getMe())
+		settle(getMe()),
+		// The same workspace read that found the project, so it answers alike.
+		resolveOrg(org)
 	]);
 	if (!projectInfo.ok) return <LoadFailure failure={projectInfo.failure} what="this project's form settings" />;
 
@@ -186,6 +189,8 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 			base={base}
 			baseProblem={baseProblem}
 			canManage={projectAbilities(ref.role).manage}
+			// Owners and admins may also save a question to the organization's library (LIBRARY-UI.md 5.3).
+			canManageOrganization={orgAbilities(orgRef?.role ?? null).manage}
 			collector={collector}
 		/>
 	);

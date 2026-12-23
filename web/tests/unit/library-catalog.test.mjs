@@ -355,12 +355,35 @@ test("the search reads the code, name, data column and option labels, every word
 	assert.deepEqual(search("  "), codes(all));
 });
 
-test("an empty level says what is missing and offers nothing that cannot be done yet", () => {
-	assert.equal(emptyLevelText(`site-${EMPTY_SITE.id}`, "project").title, "No variables belong to this site");
+test("an empty level says what is missing, who can add to it, and offers to create one only to them", () => {
+	const site = `site-${EMPTY_SITE.id}`;
+	assert.equal(emptyLevelText(site, "project").title, "No variables belong to this site");
 	assert.equal(emptyLevelText("project", "project").title, "This project has no variables of its own");
 	assert.equal(emptyLevelText("organization", "organization").title, "This organization has no variables of its own");
-	for (const level of ["project", "organization", `site-${EMPTY_SITE.id}`, "all"])
-		assert.match(emptyLevelText(level, "project").body, /not available yet/);
+
+	// A viewer is told who can add, and never offered what this page will not let them do.
+	assert.equal(emptyLevelText("project", "project").body, "Project managers can add them.");
+	assert.equal(emptyLevelText(site, "project").body, "Project managers can add them.");
+	assert.equal(emptyLevelText("organization", "project").body, "Organization owners and admins can add them.");
+	assert.equal(emptyLevelText("all", "project").body, "This project can use no variables yet.");
+	assert.equal(emptyLevelText("all", "organization").body, "This organization can use no variables yet.");
+
+	// Someone the page offers "New variable" is pointed at it.
+	assert.equal(emptyLevelText("project", "project", true).body, "Save one from a form question, or create one here.");
+	assert.equal(emptyLevelText(site, "project", true).body, "Create one here.");
+	assert.equal(
+		emptyLevelText("organization", "organization", true).body,
+		"Organization owners and admins can add them. Create one here."
+	);
+	// A project's page adds Organization variables through New variable, not from the empty level.
+	assert.equal(emptyLevelText("organization", "project", true).body, "Organization owners and admins can add them.");
+	assert.equal(
+		emptyLevelText("all", "project", true).body,
+		"This project can use no variables yet. Save one from a form question, or create one here."
+	);
+	for (const level of ["project", "organization", site, "all", "universal"])
+		for (const canAdd of [false, true])
+			assert.doesNotMatch(emptyLevelText(level, "project", canAdd).body, /not available yet/);
 });
 
 test("a display rule reads in words and names the variables it needs by code", () => {
@@ -422,6 +445,7 @@ test("the read is checked: nulls for absent settings pass, a malformed variable 
 					...UNIVERSAL_AGE1.variable,
 					etag: '"x"',
 					created_at: "2026-11-14T00:00:00Z",
+					archived_by: "someone",
 					settings: { ...UNIVERSAL_AGE1.variable.settings, hint: null, dependsOn: null }
 				}
 			},
@@ -432,7 +456,14 @@ test("the read is checked: nulls for absent settings pass, a malformed variable 
 	const parsed = librarySchema.safeParse(response);
 	assert.ok(parsed.success, parsed.error?.message);
 	assert.equal(parsed.data.variables[0].variable.settings.hint, null);
-	assert.equal("etag" in parsed.data.variables[0].variable, false, "keys the web does not use are dropped");
+	assert.equal("archived_by" in parsed.data.variables[0].variable, false, "keys the web does not use are dropped");
+	// The list's revision and creation time are kept: a variable page and a lost create's inspection read them.
+	assert.equal(parsed.data.variables[0].variable.etag, '"x"');
+	assert.equal(parsed.data.variables[0].variable.created_at, "2026-11-14T00:00:00Z");
+	const bare = structuredClone(response);
+	delete bare.variables[0].variable.etag;
+	delete bare.variables[0].variable.created_at;
+	assert.ok(librarySchema.safeParse(bare).success, "a row written before them still parses");
 
 	const noLabel = structuredClone(response);
 	delete noLabel.variables[0].variable.settings.label;

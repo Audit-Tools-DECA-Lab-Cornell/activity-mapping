@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { Fragment, type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/contour/Button";
@@ -11,6 +12,7 @@ import { ScreenState } from "@/components/contour/ScreenState";
 import { Select } from "@/components/contour/Select";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/contour/Table";
 import { TextInput } from "@/components/contour/TextInput";
+import { TextLink } from "@/components/contour/TextLink";
 import { cx } from "@/lib/cx";
 import { plural } from "@/lib/labels";
 
@@ -39,26 +41,32 @@ const SEARCH_DEBOUNCE_MS = 300;
 export type LibraryScreenProps = {
 	scope: LibraryScope;
 	library: Library;
-	/** The address's filters on the first render: "level=project&q=age". */
-	search: string;
 	/** A variable to open and show on the first render, from `?variable=<id>`; null for none. */
 	opened?: string | null;
+	/** Where each variable's own page lives: `…/library/variables`, to which the code links add its id. */
+	variablesHref: string;
+	/** This person is offered "New variable" here, so an empty level can say to create one. */
+	canAdd?: boolean;
 };
 
 /**
  * The Library page's variables (LIBRARY-UI.md 4.2): level chips with counts, group and format filters,
  * a search, and the table. Everything loaded once; every filter runs here and is written to the address,
- * so a filtered view survives a reload and can be shared. Read-only: a row opens its settings in place.
+ * so a filtered view survives a reload and can be shared. A row's code opens the variable's own page; its
+ * name opens its settings in place, as the `?variable=<id>` links made before that page existed expect.
  */
-export function LibraryScreen({ scope, library, search, opened = null }: LibraryScreenProps) {
+export function LibraryScreen({ scope, library, opened = null, variablesHref, canAdd = false }: LibraryScreenProps) {
 	const sites = useMemo(() => sortedSites(library.sites), [library.sites]);
 	const entries = useMemo(() => sortedEntries(library.variables, sites), [library.variables, sites]);
 	const groups = useMemo(() => libraryGroups(entries), [entries]);
 	const chips = useMemo(() => levelChips(entries, sites, scope), [entries, sites, scope]);
 	const byId = useMemo(() => new Map(entries.map(({ variable }) => [variable.id, variable])), [entries]);
 
+	// Read from the address, not passed by the page: Back shows the page as it was first sent, and the filters
+	// written since are only in the address.
+	const address = useSearchParams();
 	const [view, setView] = useState<LibraryView>(() =>
-		parseLibraryView(new URLSearchParams(search), { scope, sites, groups })
+		parseLibraryView(new URLSearchParams(address.toString()), { scope, sites, groups })
 	);
 	const [query, setQuery] = useState(view.q);
 	const deferredQuery = useDeferredValue(query);
@@ -79,9 +87,23 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 	}, [opened]);
 
 	// The address follows the view: at once for a chip or a select, a moment after typing stops for the search.
+	// A link followed before then writes it first, whichever link it is: written later, it would replace the
+	// address under the navigation and cancel it. Capture runs before the link's own handler.
 	useEffect(() => {
-		const timer = window.setTimeout(() => writeAddress({ ...view, q: query }, target), SEARCH_DEBOUNCE_MS);
-		return () => window.clearTimeout(timer);
+		const settle = () => {
+			stop();
+			writeAddress({ ...view, q: query }, target);
+		};
+		const follow = (event: MouseEvent) => {
+			if (event.target instanceof Element && event.target.closest("a[href]")) settle();
+		};
+		const timer = window.setTimeout(settle, SEARCH_DEBOUNCE_MS);
+		document.addEventListener("click", follow, true);
+		function stop() {
+			window.clearTimeout(timer);
+			document.removeEventListener("click", follow, true);
+		}
+		return stop;
 	}, [view, query, target]);
 
 	function change(patch: Partial<Omit<LibraryView, "q">>) {
@@ -117,7 +139,7 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 
 	let body: ReactNode;
 	if (levelCount(entries, view.level) === 0) {
-		const empty = emptyLevelText(view.level, scope);
+		const empty = emptyLevelText(view.level, scope, canAdd);
 		body = (
 			<ScreenState
 				kind="empty"
@@ -160,6 +182,7 @@ export function LibraryScreen({ scope, library, search, opened = null }: Library
 				sites={sites}
 				byId={byId}
 				open={open}
+				variablesHref={variablesHref}
 				onToggle={toggle}
 			/>
 		);
@@ -280,11 +303,12 @@ type RowsProps = {
 	sites: readonly LibrarySite[];
 	byId: ReadonlyMap<string, LibraryVariable>;
 	open: ReadonlySet<string>;
+	variablesHref: string;
 	onToggle: (id: string) => void;
 };
 
 /** The table, and below 640 px one card per variable. A variable's settings open under its row. */
-function VariableRows({ caption, usedIn, entries, sites, byId, open, onToggle }: RowsProps) {
+function VariableRows({ caption, usedIn, entries, sites, byId, open, variablesHref, onToggle }: RowsProps) {
 	return (
 		<>
 			<div className="hidden border-t border-rule sm:block">
@@ -307,7 +331,7 @@ function VariableRows({ caption, usedIn, entries, sites, byId, open, onToggle }:
 								<Fragment key={variable.id}>
 									<Tr selected={expanded}>
 										<Td mono nowrap>
-											{variable.code}
+											<CodeLink href={`${variablesHref}/${variable.id}`} code={variable.code} />
 										</Td>
 										<Td>
 											<Disclosure
@@ -356,7 +380,7 @@ function VariableRows({ caption, usedIn, entries, sites, byId, open, onToggle }:
 							/>
 							<dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1">
 								<CardFact label="Code" mono>
-									{variable.code}
+									<CodeLink href={`${variablesHref}/${variable.id}`} code={variable.code} />
 								</CardFact>
 								<CardFact label="Group">{variable.group}</CardFact>
 								<CardFact label="Format">{formatLabel(variable.settings.kind)}</CardFact>
@@ -375,6 +399,16 @@ function VariableRows({ caption, usedIn, entries, sites, byId, open, onToggle }:
 				})}
 			</ul>
 		</>
+	);
+}
+
+/** A variable's code, opening its own page. Two variables may share a code, so the link names its id. */
+function CodeLink({ href, code }: { href: string; code: string }) {
+	return (
+		<TextLink tone="ink" href={href} className="type-mono-data">
+			{code}
+			<span className="sr-only">, open its page</span>
+		</TextLink>
 	);
 }
 
