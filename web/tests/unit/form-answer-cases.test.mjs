@@ -10,7 +10,9 @@ const read = (name, directory) => JSON.parse(readFileSync(new URL(name, director
 const { parseFormDefinition } = await load("lib/forms/definition.ts");
 const { pruneAnswers, reviewProblems, visibleQuestions } = await load("lib/forms/engine.ts");
 
-for (const name of readdirSync(cases).filter(file => file.endsWith(".cases.json")).sort()) {
+for (const name of readdirSync(cases)
+	.filter(file => file.endsWith(".cases.json"))
+	.sort()) {
 	const suite = read(name, cases);
 	const canonical = read(`${suite.formVersion}.json`, forms);
 	for (const scenario of suite.cases) {
@@ -22,12 +24,24 @@ for (const name of readdirSync(cases).filter(file => file.endsWith(".cases.json"
 				const visible = visibleQuestions(form, answers);
 				const problems = reviewProblems(form, answers);
 				const pruned = pruneAnswers(form, answers);
-				assert.deepEqual(visible.map(({ id }) => id), expected.visible);
-				assert.deepEqual(problems.map(({ question, reason }) => ({ id: question.id, reason })), expected.problems);
+				assert.deepEqual(
+					visible.map(({ id }) => id),
+					expected.visible
+				);
+				assert.deepEqual(
+					problems.map(({ question, reason }) => ({ id: question.id, reason })),
+					expected.problems
+				);
 				assert.deepEqual(pruned.answers, expected.answers);
-				assert.deepEqual(pruned.dropped.map(({ id }) => id), expected.dropped);
+				assert.deepEqual(
+					pruned.dropped.map(({ id }) => id),
+					expected.dropped
+				);
 				for (const [id, codes] of Object.entries(expected.options ?? {})) {
-					assert.deepEqual(visible.find(question => question.id === id)?.options.map(option => option.code), codes);
+					assert.deepEqual(
+						visible.find(question => question.id === id)?.options.map(option => option.code),
+						codes
+					);
 				}
 				for (const [id, label] of Object.entries(expected.labels ?? {})) {
 					assert.equal(visible.find(question => question.id === id)?.label, label);

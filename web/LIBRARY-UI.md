@@ -15,7 +15,7 @@ A manager building a form stops retyping questions. They open a panel beside the
 
 The feature is not done until both parts work. Type-ahead suggestions come after both (WEB-72).
 
-**Words.** A *variable* is an item in a library. A *question* is what it becomes inside a form. A *form template* is a list of variables. The interface uses these three words and no others for them.
+**Words.** A _variable_ is an item in a library. A _question_ is what it becomes inside a form. A _form template_ is a list of variables. The interface uses these three words and no others for them.
 
 ## 2. Decisions
 
@@ -115,9 +115,9 @@ Variables view:
 - **Filters:** level chips with counts (All, Universal, Organization, Project, then one chip per site), a group select, a format select and a search box. Search matches code, name, data column and option labels.
 - **Table:** Code, Variable, Group, Format, Level, Used in. Universal rows carry a lock. A row opens its detail page. "Used in" counts forms in this project; on the organization page it counts forms in this organization. The column header says which.
 - **Empty states, one per level:**
-  - Project: "This project has no variables of its own. Save one from a form question, or create one here."
-  - Site: "No variables belong to this site."
-  - Organization: the same pattern, naming who can add them.
+    - Project: "This project has no variables of its own. Save one from a form question, or create one here."
+    - Site: "No variables belong to this site."
+    - Organization: the same pattern, naming who can add them.
 - **Loading and failure:** the page's existing skeleton and "We could not load the library" with Try again. Nothing is shown from memory.
 
 ### 4.3 Variable page
@@ -260,20 +260,24 @@ Two consequences for the library:
 ## 7. Flows
 
 **Build a form from the library (the main flow).**
+
 1. Forms, New form, choose Standard Short Form, name it. A draft opens with the template's questions, each tagged.
 2. Add from library, search "wildlife", tick Wildlife2. The panel says it also adds Wildlife1. Add 2 questions.
 3. Add a question for one custom item. Save the draft. Publish as today.
 
 **Keep a question for next time.**
+
 1. In a draft, select the custom question. Save to library, level Project, group "Site specifics". Save.
 2. In any other form of the project, Add from library shows it under Project.
 
 **Set up an organization's standard.**
+
 1. Organization, Library, New variable, "Org account ID", level Organization.
 2. Form templates, New template, add Universal variables and the new one, save.
 3. In every project, New form now lists that template.
 
 **Change a variable.**
+
 1. Library, open the variable, edit the options, Save. The note says which forms keep their copy and which templates will use the new version.
 
 ## 8. Frontend structure
