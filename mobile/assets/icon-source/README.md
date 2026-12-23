@@ -35,4 +35,20 @@ tokens changes, until the icon files are rebuilt.
 python3 assets/icon-source/generate.py
 ```
 
+## Google Play feature graphic
+
+`play-feature.svg` → `../store/play-feature-1024x500.png`: 1024×500, 24-bit PNG, no alpha, as the Play
+Console asks. It opens the mark up into a whole site plan, because Play asks for a graphic that extends
+the icon and does not repeat it. The words are outlines (Geologica 600 and 400), so no font is needed.
+Its colours are the same Day tokens, but they are written in the file: `generate.py` does not build it.
+Keep the words and the large marker inside the middle three quarters, since Play crops the edges.
+
+```bash
+inkscape assets/icon-source/play-feature.svg --export-type=png --export-filename=feature.tmp.png -w 1024
+magick feature.tmp.png -background '#132019' -alpha remove -alpha off PNG24:assets/store/play-feature-1024x500.png
+rm feature.tmp.png
+```
+
+## Installing a new icon
+
 A new icon reaches a device only after `EXPO_NO_DOTENV=1 pnpm exec expo prebuild` and a rebuild.
