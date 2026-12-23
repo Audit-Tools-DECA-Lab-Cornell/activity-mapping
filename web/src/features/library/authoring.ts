@@ -302,6 +302,17 @@ export function replaceBody(draft: VariableDraft): {
 	};
 }
 
+/** One item of a create request, as the contract names its fields. Site variables alone carry `site_id`. */
+export type CreateItem = {
+	readonly client_key: string;
+	readonly level: WritableLevel;
+	readonly site_id?: string;
+	readonly code: string;
+	readonly group: string;
+	readonly section: Section;
+	readonly settings: Record<string, unknown>;
+};
+
 /**
  * One item of `POST {P|O}/variables`. A rule that names a variable created in the same request names it as
  * `new:<client_key>` (contract "Endpoints"); `renames` maps the editor's temporary IDs to those markers.
@@ -310,12 +321,12 @@ export function createItem(
 	draft: VariableDraft,
 	clientKey: string,
 	renames: ReadonlyMap<string, string> = new Map()
-): Record<string, unknown> {
+): CreateItem {
 	const question = renames.size === 0 ? draft.question : renamed(draft.question, renames);
 	return {
 		client_key: clientKey,
 		level: draft.level,
-		...(draft.level === "site" ? { site_id: draft.siteId } : {}),
+		...(draft.level === "site" && draft.siteId ? { site_id: draft.siteId } : {}),
 		code: draft.code.trim(),
 		group: draft.group.trim(),
 		section: draft.section,

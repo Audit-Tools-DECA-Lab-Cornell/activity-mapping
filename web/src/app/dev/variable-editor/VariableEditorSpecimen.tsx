@@ -7,7 +7,14 @@ import { Island } from "@/components/contour/Island";
 import { Mono } from "@/components/contour/Mono";
 import { ToastProvider } from "@/components/contour/Toast";
 import type { RawDefinition, RawQuestion } from "@/features/forms/raw";
-import { blankDraft, draftOf, levelChoices, saveRefusal, type VariableDraft } from "@/features/library/authoring";
+import {
+	blankDraft,
+	type CreateItem,
+	draftOf,
+	levelChoices,
+	saveRefusal,
+	type VariableDraft
+} from "@/features/library/authoring";
 import { type CreateOutcome, SaveToLibraryDialog } from "@/features/library/SaveToLibraryDialog";
 import type { LibraryVariable } from "@/features/library/schema";
 import { VariableEditor, type VariableSaveOutcome } from "@/features/library/VariableEditor";
@@ -201,7 +208,7 @@ function Specimen({ answer }: { answer: SpecimenAnswer }) {
 	const [tags, setTags] = useState<ReadonlyMap<string, LibrarySource>>(new Map());
 	const openers = useRef(new Map<string, HTMLButtonElement | null>());
 
-	async function create(items: Record<string, unknown>[]): Promise<CreateOutcome> {
+	async function create(items: CreateItem[]): Promise<CreateOutcome> {
 		await wait();
 		if (answer === "lost") throw new TypeError("Failed to fetch");
 		if (answer === "unconfirmed") return { status: "unconfirmed" };

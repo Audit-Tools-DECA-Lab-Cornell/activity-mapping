@@ -1,7 +1,14 @@
 import type { Condition, LibrarySource } from "@/lib/forms";
 
 import type { RawDefinition, RawQuestion } from "../forms/raw";
-import { type LevelChoice, mayName, settingsOf, type VariableDraft, type WritableLevel } from "./authoring";
+import {
+	type CreateItem,
+	type LevelChoice,
+	mayName,
+	settingsOf,
+	type VariableDraft,
+	type WritableLevel
+} from "./authoring";
 import { LEVEL_LABEL } from "./model";
 import { conditionParents } from "./pick";
 import type { LibraryVariable } from "./schema";
@@ -195,15 +202,11 @@ export type SaveChoice = {
  * the question. The variable's data column is the question's ID (C1). Returns null for a plan that cannot be
  * saved with its rule, unless the choice drops the rule.
  */
-export function saveItems(
-	question: RawQuestion,
-	plan: ParentPlan,
-	choice: SaveChoice
-): Record<string, unknown>[] | null {
-	const item = (clientKey: string, code: string, source: RawQuestion) => ({
+export function saveItems(question: RawQuestion, plan: ParentPlan, choice: SaveChoice): CreateItem[] | null {
+	const item = (clientKey: string, code: string, source: RawQuestion): CreateItem => ({
 		client_key: clientKey,
 		level: choice.target.level,
-		...(choice.target.level === "site" ? { site_id: choice.target.siteId } : {}),
+		...(choice.target.level === "site" && choice.target.siteId ? { site_id: choice.target.siteId } : {}),
 		code: code.trim(),
 		group: choice.group.trim(),
 		section: source.act,
@@ -270,4 +273,14 @@ export function adoptionCandidates(
 			(target.level !== "site" || variable.site_id === target.siteId) &&
 			wanted.has(variable.code)
 	);
+}
+
+/** The draft with each tagged question carrying its new source tag. The draft's next ordinary save stores them. */
+export function tagQuestions(raw: RawDefinition, tags: ReadonlyMap<string, LibrarySource>): RawDefinition {
+	return {
+		...raw,
+		questions: raw.questions.map(question =>
+			tags.has(question.id) ? { ...question, librarySource: tags.get(question.id) } : question
+		)
+	};
 }

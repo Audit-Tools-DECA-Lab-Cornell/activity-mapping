@@ -351,8 +351,16 @@ test("an empty level says what is missing and offers nothing that cannot be done
 	assert.equal(emptyLevelText(`site-${EMPTY_SITE.id}`, "project").title, "No variables belong to this site");
 	assert.equal(emptyLevelText("project", "project").title, "This project has no variables of its own");
 	assert.equal(emptyLevelText("organization", "organization").title, "This organization has no variables of its own");
+	// Someone who may not add a variable is told who may; the Library page and the editor's panel say how.
+	assert.equal(emptyLevelText("project", "project").body, "Project managers can add them.");
+	assert.equal(emptyLevelText("organization", "organization").body, "Organization owners and admins can add them.");
+	assert.match(emptyLevelText(`site-${EMPTY_SITE.id}`, "project", "here").body, /^Add one with New variable, or save a question/);
+	assert.equal(emptyLevelText("organization", "project", "here").body, "Add one with New variable.");
+	assert.match(emptyLevelText("project", "project", "elsewhere").body, /^Add one on the Library page/);
+	assert.equal(emptyLevelText("all", "organization", "no").body, "This organization can use no variables yet. Organization owners and admins can add them.");
 	for (const level of ["project", "organization", `site-${EMPTY_SITE.id}`, "all"])
-		assert.match(emptyLevelText(level, "project").body, /not available yet/);
+		for (const adding of ["here", "elsewhere", "no"])
+			assert.doesNotMatch(emptyLevelText(level, "project", adding).body, /not available yet/);
 });
 
 test("a display rule reads in words and names the variables it needs by code", () => {

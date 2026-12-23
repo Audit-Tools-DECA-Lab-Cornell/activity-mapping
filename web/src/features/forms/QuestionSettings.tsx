@@ -115,6 +115,7 @@ export function QuestionSettings({
 	copiedFromLibrary = false,
 	removeRefusal = null,
 	source,
+	libraryAction,
 	onChange,
 	onRename,
 	onRemove
@@ -135,6 +136,8 @@ export function QuestionSettings({
 	 * saved source tag is shown as words only.
 	 */
 	source?: ReactNode;
+	/** "Save to library", offered for a question that is not a library copy (LIBRARY-UI.md 5.3). */
+	libraryAction?: ReactNode;
 	onChange: (patch: QuestionPatch) => void;
 	onRename: (nextId: string) => string | null;
 	onRemove?: () => void;
@@ -159,6 +162,7 @@ export function QuestionSettings({
 	return (
 		<div className="flex min-w-0 flex-col gap-6">
 			{question.librarySource && source}
+			{!question.librarySource && libraryAction}
 			{question.librarySource && !source && (
 				<div role="group" aria-label="Library source">
 					<p className="type-small text-ink-2">

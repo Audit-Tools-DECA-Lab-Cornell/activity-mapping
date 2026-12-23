@@ -35,6 +35,14 @@ export function variablePageHref(place: LibraryPlace, variableId: string): strin
 	return place.scope === "project" ? projectHref(place.org, place.project, segment) : orgHref(place.org, segment);
 }
 
+/** New variable in this place, preselecting the level of the filter shown, when it is one a variable can be added to. */
+export function newVariableHref(place: LibraryPlace, level: string): string {
+	const base = variablePageHref(place, "new");
+	return level === "project" || level === "organization" || level.startsWith("site-")
+		? `${base}?level=${encodeURIComponent(level)}`
+		: base;
+}
+
 /** A version of a form that uses the variable, at its editor or history page. */
 export function versionHref(form: UsageForm, version: UsageVersion): string {
 	return projectHref(

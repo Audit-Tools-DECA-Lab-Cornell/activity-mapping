@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button } from "@/components/contour/Button";
+import { Button, ButtonLink } from "@/components/contour/Button";
 import { buttonClasses } from "@/components/contour/buttonClasses";
 import { Field } from "@/components/contour/Field";
 import { Icon } from "@/components/contour/Icon";
@@ -33,7 +33,7 @@ import {
 	sortedSites
 } from "./model";
 import { FORMATS, type Library, type LibraryEntry, type LibrarySite } from "./schema";
-import { type LibraryPlace, variablePageHref } from "./variable";
+import { type LibraryPlace, newVariableHref, variablePageHref } from "./variable";
 import { LevelText } from "./VariableDetails";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -44,6 +44,8 @@ export type LibraryScreenProps = {
 	library: Library;
 	/** The address's filters on the first render: "level=project&q=age". */
 	search: string;
+	/** Whether the person may add a variable at some level shown. */
+	canAdd?: boolean;
 };
 
 /**
@@ -51,7 +53,7 @@ export type LibraryScreenProps = {
  * a search, and the table. Everything loaded once; every filter runs here and is written to the address,
  * so a filtered view survives a reload and can be shared. A row opens the variable's page (4.3).
  */
-export function LibraryScreen({ place, library, search }: LibraryScreenProps) {
+export function LibraryScreen({ place, library, search, canAdd = false }: LibraryScreenProps) {
 	const scope: LibraryScope = place.scope;
 	const sites = useMemo(() => sortedSites(library.sites), [library.sites]);
 	const entries = useMemo(() => sortedEntries(library.variables, sites), [library.variables, sites]);
@@ -109,7 +111,7 @@ export function LibraryScreen({ place, library, search }: LibraryScreenProps) {
 
 	let body: ReactNode;
 	if (levelCount(entries, view.level) === 0) {
-		const empty = emptyLevelText(view.level, scope);
+		const empty = emptyLevelText(view.level, scope, canAdd ? "here" : "no");
 		body = (
 			<ScreenState
 				kind="empty"
@@ -161,6 +163,13 @@ export function LibraryScreen({ place, library, search }: LibraryScreenProps) {
 			flush
 			divided={false}
 			title="Variables"
+			actions={
+				canAdd && view.level !== "universal" ? (
+					<ButtonLink variant="primary" icon="plus" href={newVariableHref(place, view.level)}>
+						New variable
+					</ButtonLink>
+				) : undefined
+			}
 			footnote={`${scope === "project" ? "Used in this project" : "Used in this organization"} counts the forms whose saved versions hold a copy of the variable, among the forms you can open.`}>
 			<div className="flex flex-col gap-4 px-island-pad pb-5">
 				<div

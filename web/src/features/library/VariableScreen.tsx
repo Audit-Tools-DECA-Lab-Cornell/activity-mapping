@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { FactsList } from "@/components/contour/FactsList";
 import { Icon } from "@/components/contour/Icon";
@@ -10,10 +11,11 @@ import { Note } from "@/components/contour/Note";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { StateBadge } from "@/components/contour/StateBadge";
 import { TextLink } from "@/components/contour/TextLink";
-import { NotAvailable } from "@/components/shell/NotAvailable";
 
 import { CollectorPreview } from "../forms/CollectorPreview";
 import { isZoneForm, toForm } from "../forms/model";
+import { replaceVariableAction } from "./actions";
+import { draftOf, replaceBody, saveRefusal, type VariableDraft } from "./authoring";
 import { DeleteVariableDialog } from "./DeleteVariableDialog";
 import { formatLabel, LEVEL_LABEL, levelLabel } from "./model";
 import type { Library, LibraryVariable, VariableDetail, VariableUsage } from "./schema";
@@ -34,6 +36,7 @@ import {
 	versionLabel
 } from "./variable";
 import { LevelText, VariableDetails } from "./VariableDetails";
+import { VariableEditor, type VariableSaveOutcome } from "./VariableEditor";
 
 export type VariableScreenProps = {
 	place: LibraryPlace;
@@ -45,15 +48,30 @@ export type VariableScreenProps = {
 	usage: VariableUsage;
 	/** The scope's whole library, read once: it names the variables a display rule needs, and the sites. */
 	library: Library;
+	/** The project's time zone, for a date or time a variable asks for; UTC on the organization's page. */
+	timeZone: string;
 };
 
 /**
  * One variable (LIBRARY-UI.md 4.3): its settings, the collector preview of this one question, and where it is
  * used. Three columns on wide screens, stacked on narrow ones. Read-only for Universal variables and for anyone
- * the library would refuse, with one line saying why and no disabled buttons. Deleting is offered to those who
- * may change it. Changing its settings is not wired on this page yet, and the page says so.
+ * the library would refuse, with one line saying why and no disabled buttons. Those who may change it edit its
+ * settings in place, save them whole with the ETag the page read, or delete it. A stale save keeps the edits on
+ * screen; Reload replaces them with the latest, at the person's choice.
  */
-export function VariableScreen({ place, projectId, placeName, detail, usage, library }: VariableScreenProps) {
+export function VariableScreen({ place, projectId, placeName, detail, usage, library, timeZone }: VariableScreenProps) {
+	const router = useRouter();
+	// The newest version the page knows: what this page saved, until a read again brings a newer one.
+	const [saved, setSaved] = useState<{ etag: string; revision: number } | null>(null);
+	const etag = saved && saved.revision >= detail.revision ? saved.etag : detail.etag;
+	// Reload after a stale save starts the editor again from the latest, once the page has read it.
+	const [editorKey, setEditorKey] = useState(0);
+	const reloadWanted = useRef(false);
+	useEffect(() => {
+		if (!reloadWanted.current) return;
+		reloadWanted.current = false;
+		setEditorKey(key => key + 1);
+	}, [detail.etag]);
 	const byId = useMemo(() => {
 		const map = new Map<string, LibraryVariable>(
 			library.variables.map(entry => [entry.variable.id, entry.variable])
@@ -67,6 +85,30 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 	const access = editAccess(detail, usage);
 	const sites = library.sites;
 	const site = detail.level === "site" ? sites.find(candidate => candidate.id === detail.site_id) : undefined;
+
+	/** Saves the whole variable at the ETag the page holds; what the library answered, in the editor's terms. */
+	async function save(draft: VariableDraft): Promise<VariableSaveOutcome> {
+		const result = await replaceVariableAction({
+			org: place.org,
+			...(place.scope === "project" ? { project: place.project } : {}),
+			variable: detail.id,
+			level: detail.level,
+			etag,
+			body: replaceBody(draft)
+		});
+		switch (result.status) {
+			case "saved":
+				setSaved({ etag: result.variable.etag, revision: result.variable.revision });
+				return { status: "saved", variable: result.variable };
+			case "refused":
+				return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
+			case "stale":
+				return { status: "stale" };
+			case "gone":
+			case "failed":
+				return { status: "failed", message: result.message };
+		}
+	}
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -86,7 +128,7 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 						<DeleteVariableDialog
 							place={place}
 							projectId={projectId}
-							variable={detail}
+							variable={{ ...detail, etag }}
 							sites={sites}
 							known={{ templates: usage.templates, variables: usage.dependent_variables }}
 						/>
@@ -94,35 +136,47 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 				}
 			/>
 
-			{access.kind === "read-only" ? (
+			{access.kind === "read-only" && (
 				<p className="flex items-start gap-2 type-body text-ink-2">
 					<Icon name="lock" size={16} className="mt-1 shrink-0" />
 					{access.reason}
 				</p>
-			) : (
-				<NotAvailable
-					title="Changing a variable's settings"
-					reason="Saving changes to a variable from this page is still being built."
-					instead="Until then, a form's copy of this variable can be changed in that form's draft."
-				/>
 			)}
 
 			<div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1fr)]">
-				<Island title="Settings" divided={false}>
-					<div className="flex flex-col gap-5">
-						<FactsList
-							labelWidth="minmax(7rem, 11rem)"
-							className="[&_dd]:[overflow-wrap:anywhere]"
-							items={[
-								{ label: "Code", value: detail.code, mono: true },
-								{ label: "Level", value: levelLabel(detail, sites) },
-								{ label: "Group", value: detail.group },
-								{ label: "Answer format", value: formatLabel(detail.settings.kind) }
-							]}
-						/>
-						<VariableDetails variable={detail} byId={byId} universalNote={false} />
-					</div>
-				</Island>
+				{access.kind === "edit" ? (
+					<VariableEditor
+						key={editorKey}
+						mode="edit"
+						initial={draftOf(detail)}
+						levelText={levelLabel(detail, sites)}
+						variables={library.variables.map(entry => entry.variable)}
+						templates={usage.templates}
+						timeZone={timeZone}
+						save={save}
+						onReload={() => {
+							reloadWanted.current = true;
+							router.refresh();
+						}}
+						onSaved={() => router.refresh()}
+					/>
+				) : (
+					<Island title="Settings" divided={false}>
+						<div className="flex flex-col gap-5">
+							<FactsList
+								labelWidth="minmax(7rem, 11rem)"
+								className="[&_dd]:[overflow-wrap:anywhere]"
+								items={[
+									{ label: "Code", value: detail.code, mono: true },
+									{ label: "Level", value: levelLabel(detail, sites) },
+									{ label: "Group", value: detail.group },
+									{ label: "Answer format", value: formatLabel(detail.settings.kind) }
+								]}
+							/>
+							<VariableDetails variable={detail} byId={byId} universalNote={false} />
+						</div>
+					</Island>
+				)}
 
 				<section aria-labelledby="variable-preview" className="flex min-w-0 flex-col gap-4">
 					<h2 id="variable-preview" className="type-mono-label text-ink-2">

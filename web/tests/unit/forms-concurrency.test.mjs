@@ -57,7 +57,8 @@ const visuals = {
 	"features/forms/ProtocolNotes.tsx": ["ProtocolNotes"],
 	"components/shell/LoadFailure.tsx": ["LoadFailure"],
 	"features/library/LibraryPanel.tsx": ["LibraryPanel"],
-	"features/library/SourceDetails.tsx": ["SourceDetails"]
+	"features/library/SourceDetails.tsx": ["SourceDetails"],
+	"features/library/SaveToLibraryEntry.tsx": ["SaveToLibraryEntry"]
 };
 // The pure helpers DraftEditorScreen takes from QuestionSettings, beside its stubbed component.
 const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemovable=()=>false;";

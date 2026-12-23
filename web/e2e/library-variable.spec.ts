@@ -22,8 +22,8 @@ import { loopbackOrigin, manifest, orgPath, projectPath, SEED } from "./support/
  *
  * The page reads the variable with its ETag, its usage and the scope's library, all through the API as the
  * signed-in person. This file writes synthetic Project, Site and Organization variables straight into the
- * local database for its run and removes them after, so the run does not depend on the create screens, which are
- * not wired yet.
+ * local database for its run and removes them after, so the run does not depend on the create screens
+ * (`library-authoring.spec.ts`).
  * A form of its own holds a tagged copy of one of them, so usage has a saved form to list; forms cannot be
  * deleted, so later runs find and reuse it.
  *
@@ -270,7 +270,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 			.getByRole("link", { name: new RegExp(CHILD.code) })
 			.click();
 		await expect(page).toHaveURL(url => url.pathname === projectVariable(CHILD.id));
-		await expect(settings(page)).toContainText(`Shown when ${PARENT.code} (${PARENT.label}) is “Yes”`);
+		await expect(settings(page)).toContainText(`Show when “${PARENT.code} · ${PARENT.label}” is “Yes”.`);
 		await expect(collector(page)).toContainText(PARENT.label);
 		await expect(main(page)).toContainText(
 			`Observers answer ${PARENT.code} first, because this question depends on it.`
@@ -289,7 +289,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 		page
 	}) => {
 		await page.goto(projectVariable(PARENT.id));
-		await expect(main(page)).toContainText("Changing a variable's settings is not available yet.");
+		await expect(settings(page).getByRole("button", { name: "Save changes" })).toBeVisible();
 		await deleteButton(page).focus();
 		await page.keyboard.press("Enter");
 		await expect(dialog(page)).toBeVisible();

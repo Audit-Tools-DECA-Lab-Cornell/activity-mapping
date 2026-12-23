@@ -31,7 +31,7 @@ export default async function VariableEditorSpecimenPage({
 			<PageHeader
 				breadcrumbs={[{ label: "Dev tools" }, { label: "Variable editor" }]}
 				title="Variable editor"
-				lead="New variable, a variable's settings and Save to library on made-up library rows, before they are wired to the library's saves. Nothing here reads or saves anything; every answer is made up."
+				lead="New variable, a variable's settings and Save to library on made-up library rows, to see every answer the library can give. Nothing here reads or saves anything; every answer is made up."
 			/>
 			<VariableEditorSpecimen answer={chosen} />
 		</main>

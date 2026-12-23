@@ -5,6 +5,7 @@ import { Island } from "@/components/contour/Island";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { ScreenState } from "@/components/contour/ScreenState";
 import { LoadFailure } from "@/components/shell/LoadFailure";
+import { getProject } from "@/lib/api/workspace";
 import { settle } from "@/lib/workspace/result";
 
 import { readLibrary, readVariable, readVariableUsage } from "./read";
@@ -83,10 +84,11 @@ export async function VariablePage({
 }) {
 	const id = variableId.toLowerCase();
 	if (!UUID.test(id)) return <VariableMissing place={place} />;
-	const [detail, usage, library] = await Promise.all([
+	const [detail, usage, library, project] = await Promise.all([
 		settle(readVariable(place.scope, scopeId, id)),
 		settle(readVariableUsage(place.scope, scopeId, id)),
-		settle(readLibrary(place.scope, scopeId))
+		settle(readLibrary(place.scope, scopeId)),
+		projectId ? settle(getProject(projectId)) : null
 	]);
 	const failed = !detail.ok ? detail.failure : !usage.ok ? usage.failure : !library.ok ? library.failure : null;
 	if (failed?.code === "not_found") return <VariableMissing place={place} />;
@@ -108,6 +110,7 @@ export async function VariablePage({
 			detail={detail.data}
 			usage={usage.data}
 			library={library.data}
+			timeZone={project?.ok ? project.data.timezone : "UTC"}
 		/>
 	);
 }

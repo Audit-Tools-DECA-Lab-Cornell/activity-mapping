@@ -3,7 +3,8 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /**
  * The variable editor and "Save to library" on the dev-only specimen (`/dev/variable-editor`): made-up library
- * rows, no API and no sign-in, before they are wired to the library's create and replace. Each save
+ * rows, no API and no sign-in, so every answer the library can give is seen, including ones the local stack cannot
+ * produce on demand. Each save
  * gets the answer `?answer=` names. Covers the checks before sending, a stale save that keeps the edits, a
  * refusal that names what it would break, a taken code beside the code, a lost call, Discard, the parent a saved
  * question may bring, and a create whose reply was lost, with keyboard use and axe in Day and Dusk. When the
