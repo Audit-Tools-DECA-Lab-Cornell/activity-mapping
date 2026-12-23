@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 import { Button, ButtonLink } from "@/components/contour/Button";
@@ -19,6 +20,7 @@ import type { Result } from "@/lib/workspace/types";
 
 import { CollectorPreview } from "../forms/CollectorPreview";
 import { FORMAT_LABEL, isZoneForm, toForm } from "../forms/model";
+import { guardedPush } from "../shell/navigationGuard";
 import { useLeaveGuard } from "../shell/useLeaveGuard";
 import {
 	createVariablesAction,
@@ -140,7 +142,16 @@ type Notice =
 	| { readonly kind: "rejected"; readonly message: string }
 	| { readonly kind: "reload-failed"; readonly message: string }
 	| { readonly kind: "not-found"; readonly message: string; readonly check: () => void }
-	| { readonly kind: "candidate"; readonly entry: LibraryEntry; readonly library: Library };
+	| {
+			readonly kind: "candidate";
+			readonly entry: LibraryEntry;
+			readonly library: Library;
+			/** What was sent, to tell what was typed since. */
+			readonly sent: VariableDraft;
+	  };
+
+/** A new variable that was saved while more was typed, so the page did not leave for its own page. */
+type Added = { readonly code: string; readonly level: string; readonly id: string; readonly sent: VariableDraft };
 
 const LANDED = `Saved. ${PRODUCT_NAME} confirmed it after the connection dropped.`;
 const UNCHANGED = `${PRODUCT_NAME} could not confirm the save. This variable is unchanged in the library. Your edits are still here. Save again when you are connected.`;
@@ -182,6 +193,18 @@ function useFocusAfter(selector: string): {
 		if (turn.n > 0) ref.current?.querySelector<HTMLElement>(turn.selector)?.focus();
 	}, [turn]);
 	return { ref, focus: other => setTurn(current => ({ n: current.n + 1, selector: other ?? selector })) };
+}
+
+/** Whether this page is still on screen, for an answer that arrives after the person has gone elsewhere. */
+function useHere(): RefObject<boolean> {
+	const here = useRef(true);
+	useEffect(() => {
+		here.current = true;
+		return () => {
+			here.current = false;
+		};
+	}, []);
+	return here;
 }
 
 const INVALID = '[aria-invalid="true"]';
@@ -241,7 +264,8 @@ function NoticeNote({
 	timeZone: string;
 	busy: boolean;
 	onReload?: () => void;
-	onOpen?: (entry: LibraryEntry) => void;
+	/** Opens a variable's own page by its id. */
+	onOpen?: (id: string) => void;
 }) {
 	if (!notice || notice.kind === "fields") return null;
 	switch (notice.kind) {
@@ -337,6 +361,24 @@ function NoticeNote({
 	}
 }
 
+/** Stays until the page leaves, whatever the next save says: the variable is in the library from now on. */
+function AddedNote({ added, onOpen }: { added: Added; onOpen: () => void }) {
+	return (
+		<div className="flex flex-col gap-3">
+			<Note tone="waiting" live="polite">
+				<span className="[overflow-wrap:anywhere]">
+					{added.code} is in the {added.level} library. What you typed after you saved is not in it.
+				</span>
+			</Note>
+			<div>
+				<Button variant="ink" icon="arrow-right" onClick={onOpen}>
+					Open {added.code}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
 /** A variable a lost create may have made, shown for the person to check, never adopted without their click. */
 function Candidate({
 	entry,
@@ -347,7 +389,7 @@ function Candidate({
 	entry: LibraryEntry;
 	library: Library;
 	timeZone: string;
-	onOpen?: (entry: LibraryEntry) => void;
+	onOpen?: (id: string) => void;
 }) {
 	const { variable } = entry;
 	return (
@@ -371,7 +413,7 @@ function Candidate({
 			/>
 			{onOpen && (
 				<div>
-					<Button variant="ink" icon="arrow-right" onClick={() => onOpen(entry)}>
+					<Button variant="ink" icon="arrow-right" onClick={() => onOpen(variable.id)}>
 						Open {variable.code}
 					</Button>
 				</div>
@@ -535,10 +577,19 @@ function EditVariable({
 	}
 
 	// What an answer that arrives later compares with: the page as it is then, not as it was when sent.
-	const latest = useRef({ dirty, loaded });
+	const latest = useRef({ dirty, loaded, draft, guard });
 	useEffect(() => {
-		latest.current = { dirty, loaded };
+		latest.current = { dirty, loaded, draft, guard };
 	});
+	const here = useHere();
+	// "Leave without saving" puts the fields back, which is not newer typing for a save that still lands.
+	const dropped = useRef(false);
+
+	/** Everything typed is saved: goes on to where the person is asking to go now, if they still are. */
+	function leaveIfAsked(sent: VariableDraft) {
+		const now = latest.current;
+		if (now.guard.leavingTo !== null && sameDraft(now.draft, sent)) now.guard.leave();
+	}
 
 	/**
 	 * The variable and its usage, read again. A newer revision replaces the page's only while nothing is unsaved.
@@ -598,15 +649,17 @@ function EditVariable({
 		setEditing(fresh);
 		setDraft(current => (sameDraft(current, sent) ? fresh.base : current));
 		setNotice({ kind: "landed" });
+		leaveIfAsked(sent);
 	}
 
-	function save(after?: () => void) {
+	function save() {
 		if (problem) {
 			setNotice({ kind: "problem", message: problem });
 			problemFocus.focus(problemTarget(problems));
 			return guard.stay();
 		}
 		const sent = draft;
+		dropped.current = false;
 		const base = loaded;
 		const body = replaceBody(sent, references);
 		setNotice(null);
@@ -616,21 +669,26 @@ function EditVariable({
 				result = await replaceVariableAction({ scope, variable: base.id, etag: base.etag, body });
 			} catch (error) {
 				const cause = causeOf(error);
+				// What happened is said on the page, so the question about leaving makes way for it.
+				guard.stay();
 				if (cause === "unknown") return readBack(body, base, sent);
-				setNotice({ kind: "rejected", message: rejectionCopy(cause, "kept", "Nothing was saved.") });
-				return guard.stay();
+				return setNotice({ kind: "rejected", message: rejectionCopy(cause, "kept", "Nothing was saved.") });
 			}
 			if (result.status === "done") {
 				const fresh = editingOf(result.detail, library);
 				setEditing(fresh);
 				// Typing that went on while the save was on its way stays on screen as unsaved.
 				setDraft(current => (sameDraft(current, sent) ? fresh.base : current));
+				const newer = !dropped.current && !sameDraft(latest.current.draft, sent);
 				toast({
 					title: `${base.code} is saved`,
-					description: "Forms that already use this variable keep their copy.",
-					tone: "saved"
+					description: newer
+						? "Your newer edits are not saved yet."
+						: "Forms that already use this variable keep their copy.",
+					tone: newer ? "waiting" : "saved"
 				});
-				return after?.();
+				// Read now, not when Save was pressed: Keep editing may have been chosen, or more typed, since.
+				return leaveIfAsked(sent);
 			}
 			guard.stay();
 			if (result.outcome === "unconfirmed") return readBack(body, base, sent);
@@ -735,7 +793,7 @@ function EditVariable({
 											icon="check"
 											busy={saving}
 											busyLabel="Saving"
-											onClick={() => save()}>
+											onClick={save}>
 											Save
 										</Button>
 									)}
@@ -762,7 +820,8 @@ function EditVariable({
 										description: "Forms that used it keep their copy.",
 										tone: "saved"
 									});
-									guard.go(libraryHref);
+									// Gone elsewhere meanwhile (the browser's Back button): that page is not taken away.
+									if (here.current) guard.go(libraryHref);
 								}}
 								onGone={() => {
 									setNotice({ kind: "gone" });
@@ -826,6 +885,7 @@ function EditVariable({
 							variant="outline"
 							icon="arrow-right"
 							onClick={() => {
+								dropped.current = true;
 								setDraft(editing.base);
 								guard.leave();
 							}}>
@@ -833,12 +893,7 @@ function EditVariable({
 						</Button>
 						{/* Hidden rather than disabled while saving could not succeed. */}
 						{!problem && !gone && !stale && (
-							<Button
-								variant="ink"
-								icon="check"
-								busy={saving}
-								busyLabel="Saving"
-								onClick={() => save(() => guard.leave())}>
+							<Button variant="ink" icon="check" busy={saving} busyLabel="Saving" onClick={save}>
 								Save and leave
 							</Button>
 						)}
@@ -903,7 +958,11 @@ function CreateVariable({
 	const [draft, setDraft] = useState<VariableDraft>(blankDraft);
 	const [attempted, setAttempted] = useState(false);
 	const [notice, setNotice] = useState<Notice | null>(null);
+	const [added, setAdded] = useState<readonly Added[]>([]);
+	// A save whose reply was lost, until a later one is confirmed: whatever the page says next, it may be there.
+	const [unsure, setUnsure] = useState(false);
 	const [saving, startSave] = useTransition();
+	const router = useRouter();
 	const blank = useMemo(blankDraft, []);
 	const dirty = !sameDraft(draft, blank);
 	const guard = useLeaveGuard(dirty);
@@ -917,26 +976,41 @@ function CreateVariable({
 	const variableHref = (id: string) => `${variablesHref}/${id}`;
 	const chosen = destinations.find(option => destination && option.value === destinationValue(destination));
 	const problemFocus = useFocusAfter(INVALID);
-	// A save sent and not yet confirmed may have added the variable, so leaving must not say nothing was added.
-	const unconfirmed =
+	const lastUnconfirmed =
 		saving || notice?.kind === "unconfirmed" || notice?.kind === "not-found" || notice?.kind === "candidate";
+	// What leaving loses. A save not confirmed may have added a variable, so it never says nothing was added then.
+	const leavingLoses = [
+		added.length > 0 ? "What you typed after you saved is lost." : "What you typed is lost.",
+		...added.map(({ code, level }) => `${code} stays in the ${level} library.`),
+		lastUnconfirmed || unsure
+			? `${PRODUCT_NAME} has not confirmed ${lastUnconfirmed ? "the last" : "an earlier"} save, so check the Library page before you add this variable again.`
+			: added.length === 0 && "Nothing is added to the library."
+	]
+		.filter(Boolean)
+		.join(" ");
 	// A save that answers after the person has left this page does not take them back to it.
-	const here = useRef(true);
+	const here = useHere();
+	// What is on screen when a save answers: more may have been typed while it was on its way.
+	const latest = useRef(draft);
 	useEffect(() => {
-		here.current = true;
-		return () => {
-			here.current = false;
-		};
-	}, []);
+		latest.current = draft;
+	});
 
 	function edit(next: VariableDraft) {
 		setNotice(current => afterEdit(current, draft, next));
 		setDraft(next);
 	}
 
+	/** Opens a variable's own page. What was typed since it was sent is asked about first, as for any way off this page. */
+	function open(id: string, sent: VariableDraft) {
+		if (sameDraft(draft, sent)) guard.go(variableHref(id));
+		else guardedPush(router, variableHref(id));
+	}
+
 	/** After a lost reply: the library read again, and any variable on that level with that code, for the person to check. */
-	async function inspect(item: CreateItem) {
-		const check = () => startSave(() => inspect(item));
+	async function inspect(item: CreateItem, sent: VariableDraft) {
+		const check = () => startSave(() => inspect(item, sent));
+		setUnsure(true);
 		let read: Awaited<ReturnType<typeof readLibraryAction>>;
 		try {
 			read = await readLibraryAction({ scope });
@@ -945,7 +1019,8 @@ function CreateVariable({
 		}
 		if (read.status !== "done") return setNotice({ kind: "unconfirmed", check });
 		const [candidate] = createCandidates(read.library, [item]);
-		if (candidate?.entry) return setNotice({ kind: "candidate", entry: candidate.entry, library: read.library });
+		if (candidate?.entry)
+			return setNotice({ kind: "candidate", entry: candidate.entry, library: read.library, sent });
 		setNotice({
 			kind: "not-found",
 			check,
@@ -973,6 +1048,7 @@ function CreateVariable({
 			section: draft.section,
 			settings: settingsOf(draft, references)
 		};
+		const sent = draft;
 		setNotice(null);
 		startSave(async () => {
 			let result: Awaited<ReturnType<typeof createVariablesAction>>;
@@ -980,17 +1056,24 @@ function CreateVariable({
 				result = await createVariablesAction({ scope, items: [item] });
 			} catch (error) {
 				const cause = causeOf(error);
-				if (cause === "unknown") return inspect(where);
+				if (cause === "unknown") return inspect(where, sent);
 				return setNotice({ kind: "rejected", message: rejectionCopy(cause, "kept", "Nothing was saved.") });
 			}
 			if (result.status === "done") {
 				const created = result.created.find(row => row.client_key === "variable");
-				if (!created) return inspect(where);
+				if (!created) return inspect(where, sent);
+				setUnsure(false);
 				toast({ title: `${where.code} is in the ${LEVEL_LABEL[where.level]} library`, tone: "saved" });
-				if (here.current) guard.go(variableHref(created.variable.id));
-				return;
+				if (!here.current) return;
+				if (sameDraft(latest.current, sent)) return guard.go(variableHref(created.variable.id));
+				// Leaving would drop what was typed since, so the page says so and offers the way on.
+				const { id } = created.variable;
+				return setAdded(current => [
+					...current,
+					{ code: where.code, level: LEVEL_LABEL[where.level], id, sent }
+				]);
 			}
-			if (result.outcome === "unconfirmed") return inspect(where);
+			if (result.outcome === "unconfirmed") return inspect(where, sent);
 			setAttempted(true);
 			const fields: RefusedFields = {
 				code: result.codeConflict ? result.message : result.fields["items.0.code"],
@@ -1077,12 +1160,15 @@ function CreateVariable({
 									onChange={edit}
 								/>
 								<div className="flex min-w-0 flex-col gap-4 border-t border-rule pt-6">
+									{added.map(one => (
+										<AddedNote key={one.id} added={one} onOpen={() => open(one.id, one.sent)} />
+									))}
 									<NoticeNote
 										notice={shownNotice(notice, firstProblem(problems))}
 										libraryHref={libraryHref}
 										timeZone={timeZone}
 										busy={saving}
-										onOpen={entry => guard.go(variableHref(entry.variable.id))}
+										onOpen={id => notice?.kind === "candidate" && open(id, notice.sent)}
 									/>
 									<div className="flex flex-wrap items-center gap-3">
 										<Button
@@ -1128,11 +1214,7 @@ function CreateVariable({
 					if (!open) guard.stay();
 				}}
 				title="Leave without saving this variable?"
-				description={
-					unconfirmed
-						? `What you typed is lost. ${PRODUCT_NAME} has not confirmed the last save, so check the Library page before you add this variable again.`
-						: "What you typed is lost. Nothing is added to the library."
-				}
+				description={leavingLoses}
 				footer={
 					<>
 						<DialogClose asChild>

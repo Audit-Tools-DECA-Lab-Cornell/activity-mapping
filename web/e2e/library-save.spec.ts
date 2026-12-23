@@ -1070,6 +1070,58 @@ test.describe("a project manager", () => {
 		}
 	});
 
+	test("a lost reply is still there to check after another question was chosen, and links the question it was about", async ({
+		page
+	}) => {
+		test.setTimeout(120_000);
+		const prefix = `${RUN}tn`;
+		const question = choice(`${prefix}_wind`, `${prefix}Wind`, "Synthetic wind at the play space");
+		const other = choice(`${prefix}_rain`, `${prefix}Rain`, "Synthetic rain at the play space");
+		const made: string[] = [];
+		try {
+			const version = await newDraft("Save to library returned to acceptance", [question, other], made);
+			await openEditor(page, version);
+			await select(page, question);
+			const dialog = await openSave(page, question.label);
+			await groupOf(dialog).fill("Synthetic weather");
+			const creates = readsNow(CREATE);
+			await loseNextReply(page);
+			await submitOf(dialog).click();
+			await expect(dialog).toContainText(FOUND_AFTER_LOSS);
+			await page.unroute("**/*");
+			await page.keyboard.press("Escape");
+			await expect(dialog).toHaveCount(0);
+
+			// Another question's settings replace this one's, and its dialog knows nothing of the lost save.
+			await select(page, other);
+			const others = await openSave(page, other.label);
+			await expect(groupOf(others)).toHaveValue("");
+			await expect(others).not.toContainText(UNCONFIRMED);
+			await page.keyboard.press("Escape");
+			await expect(others).toHaveCount(0);
+
+			await select(page, question);
+			await openSave(page, question.label);
+			await expect(dialog).toContainText(UNCONFIRMED);
+			await expect(groupOf(dialog)).toHaveValue("Synthetic weather");
+			await dialog.getByRole("button", { name: `Link the question to ${question.code}`, exact: true }).click();
+			await expect(dialog).toHaveCount(0);
+			await expect(sourceOf(page)).toContainText(sourceLine("Project", question.code));
+			await saveDraft(page);
+			const variable = onlyVariable(question.code);
+			expect((await storedQuestion(version, question.id))?.librarySource).toMatchObject({
+				variableId: variable.id,
+				edited: false
+			});
+			expect((await storedQuestion(version, other.id))?.librarySource).toBeUndefined();
+			await expectReads(CREATE, creates, 1);
+		} finally {
+			await page.unroute("**/*");
+			await discardDrafts(made);
+			removeVariablesByCodePrefix(prefix);
+		}
+	});
+
 	test("the dialog is at most 560 px wide, never scrolls sideways, and is axe-clean in Day and Dusk at each width", async ({
 		page,
 		isMobile

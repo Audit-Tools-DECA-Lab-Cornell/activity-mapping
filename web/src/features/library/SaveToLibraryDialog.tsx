@@ -26,6 +26,8 @@ import { LEVEL_LABEL, levelLabel, libraryGroups } from "./model";
 import {
 	buildItems,
 	type CreatedRow,
+	idNow,
+	type LostSave,
 	PARENT_KEY,
 	planSave,
 	QUESTION_KEY,
@@ -81,8 +83,6 @@ function settled(load: LibraryLoad): boolean {
 type Fields = { code?: string; parentCode?: string; group?: string; dropRule?: string };
 type Refusal = { readonly message: string; readonly lines: readonly string[] };
 
-/** A create whose reply was lost: what it sent, and the library read on screen when the check began. */
-type Lost = { readonly items: readonly VariableCreate[]; readonly plan: SavePlan; readonly since: LibraryLoad };
 type Candidate = { readonly client_key: string; readonly entry: LibraryEntry };
 type Inspection =
 	| { readonly kind: "checking" }
@@ -92,7 +92,7 @@ type Inspection =
 	| { readonly kind: "found"; readonly found: readonly Candidate[] };
 
 /** What a library read after the lost reply lists on each item's level with exactly its code. */
-function inspect(lost: Lost, load: LibraryLoad): Inspection {
+function inspect(lost: LostSave, load: LibraryLoad): Inspection {
 	// Only a read begun after the reply was lost can answer; one already on its way may predate the save.
 	if (load === lost.since || !settled(load)) return { kind: "checking" };
 	if (load.status !== "done" || load.refreshFailure) return { kind: "unchecked" };
@@ -110,6 +110,23 @@ function inspect(lost: Lost, load: LibraryLoad): Inspection {
 	return { kind: found.length < candidates.length ? "partial" : "found", found };
 }
 
+/** The fields as they were when a lost save was sent. */
+function sentInputs(lost: LostSave | null) {
+	if (!lost) return null;
+	const { items, plan } = lost;
+	const own = items.find(item => item.client_key === QUESTION_KEY);
+	const pair = items.find(item => item.client_key === PARENT_KEY);
+	return {
+		level: destinationValue(plan.destination),
+		group: own?.group,
+		code: own?.code,
+		parentCode: pair?.code,
+		keepParent: plan.kind !== "parent" || pair !== undefined,
+		// Ticking the box is the only way a save is sent with either of these in its way.
+		dropRule: plan.kind === "first" || plan.kind === "column"
+	};
+}
+
 export type SaveToLibraryProps = {
 	org: string;
 	project: string;
@@ -122,6 +139,12 @@ export type SaveToLibraryProps = {
 	canManageOrganization: boolean;
 	/** The project's time zone, for when a variable found after a lost reply was added. */
 	timeZone: string;
+	/**
+	 * This question's save whose reply was lost, kept by the editor: choosing another question takes this dialog
+	 * away, and the variable may be in the library all the same.
+	 */
+	lost: LostSave | null;
+	onLost: (lost: LostSave | null) => void;
 	/**
 	 * Links the saved questions to their new variables (`variables`, as created); the draft is unsaved until its
 	 * next save.
@@ -139,6 +162,8 @@ export function SaveToLibraryDialog({
 	library,
 	canManageOrganization,
 	timeZone,
+	lost,
+	onLost,
 	onSaved,
 	focusAfterSave
 }: SaveToLibraryProps) {
@@ -146,18 +171,22 @@ export function SaveToLibraryDialog({
 	const router = useRouter();
 	const toast = useToast();
 	const [open, setOpen] = useState(false);
-	const [level, setLevel] = useState("project");
-	const [group, setGroup] = useState("");
-	const [code, setCode] = useState(question.code);
+	// Back on a question whose save is still to be checked, the dialog shows what that save sent.
+	const [initial] = useState(() => sentInputs(lost));
+	const [level, setLevel] = useState(initial?.level ?? "project");
+	const [group, setGroup] = useState(initial?.group ?? "");
+	const [code, setCode] = useState(initial?.code ?? question.code);
 	// Null keeps the parent's own code, whichever parent the plan names.
-	const [parentCode, setParentCode] = useState<string | null>(null);
-	const [keepParent, setKeepParent] = useState(true);
-	const [dropRule, setDropRule] = useState(false);
+	const [parentCode, setParentCode] = useState<string | null>(initial?.parentCode ?? null);
+	const [keepParent, setKeepParent] = useState(initial?.keepParent ?? true);
+	const [dropRule, setDropRule] = useState(initial?.dropRule ?? false);
 	const [errors, setErrors] = useState<Fields>({});
 	const [refusal, setRefusal] = useState<Refusal | null>(null);
 	const [parentIssues, setParentIssues] = useState<readonly string[]>([]);
-	const [lost, setLost] = useState<Lost | null>(null);
-	const [pending, start] = useTransition();
+	const [, start] = useTransition();
+	// This save is on its way. Not the transition's own flag, which React keeps true until every other action on
+	// the page (Save draft) has answered as well.
+	const [sending, setSending] = useState(false);
 	const saved = useRef(false);
 	// The read on screen when an answer arrives; an answer is awaited past the render that sent it.
 	const loadNow = useRef(library.load);
@@ -238,17 +267,16 @@ export function SaveToLibraryDialog({
 		setErrors({});
 		setRefusal(null);
 		setParentIssues([]);
-		setLost(null);
 		saved.current = false;
 	}
 
 	function changeOpen(next: boolean) {
 		// A request on its way is answered here, so the dialog waits for it.
-		if (!next && pending) return;
+		if (!next && sending) return;
 		if (next) {
 			// A save whose reply was lost stays open to inspect and link: reopening never forgets it, since the
 			// variable may be in the library and only "Link the question" may tag this question to it.
-			if (lost?.plan.question.id !== question.id) reset();
+			if (!lost) reset();
 			library.ensure({ retry: true });
 		}
 		setOpen(next);
@@ -271,20 +299,27 @@ export function SaveToLibraryDialog({
 	}
 
 	/** Links the saved questions, closes, and says where the variable is. */
-	function finish(created: readonly (CreatedRow & { readonly variable: LibraryVariable })[], sent: SavePlan) {
+	function finish(
+		created: readonly (CreatedRow & { readonly variable: LibraryVariable })[],
+		sent: SavePlan,
+		ids: LostSave["ids"] = new Map()
+	) {
 		const asSent = new Map(
 			[sent.question, ...(sent.kind === "parent" ? [sent.parent] : [])].map(item => [item.id, item])
 		);
 		// A lost reply can be linked after the dialog was closed and the question changed: that copy is edited.
-		const tags = tagsFromCreated(created, sent).map(tag => {
-			const now = raw.questions.find(candidate => candidate.id === tag.questionId);
+		const tags = tagsFromCreated(created, sent).flatMap(tag => {
+			const questionId = idNow(ids, tag.questionId);
+			// Removed from the form since: its variable stays in the library, with no question here to link.
+			if (questionId === null) return [];
+			const now = raw.questions.find(candidate => candidate.id === questionId);
 			const same = JSON.stringify(now) === JSON.stringify(asSent.get(tag.questionId));
-			return same ? tag : { ...tag, source: { ...tag.source, edited: true } };
+			return [same ? tag : { questionId, source: { ...tag.source, edited: true } }];
 		});
 		const main = created.find(row => row.client_key === QUESTION_KEY)?.variable;
 		const pair = created.find(row => row.client_key === PARENT_KEY)?.variable;
 		saved.current = true;
-		setLost(null);
+		onLost(null);
 		setOpen(false);
 		onSaved(
 			tags,
@@ -297,9 +332,12 @@ export function SaveToLibraryDialog({
 			title: pair
 				? `${main.code} and ${pair.code} are in the ${where} library`
 				: `${main.code} is in the ${where} library`,
-			description: pair
-				? "Save the draft to keep their source tags. The variables stay in the library either way."
-				: "Save the draft to keep its source tag. The variable stays in the library either way.",
+			description:
+				tags.length > 1
+					? "Save the draft to keep their source tags. The variables stay in the library either way."
+					: pair
+						? "Save the draft to keep its source tag. The variables stay in the library either way."
+						: "Save the draft to keep its source tag. The variable stays in the library either way.",
 			tone: "saved",
 			action: {
 				label: `Open ${main.code}`,
@@ -346,19 +384,20 @@ export function SaveToLibraryDialog({
 
 	/** The reply never arrived: read the library again before saying anything about what landed. */
 	function check(items: readonly VariableCreate[], sent: SavePlan) {
-		setLost({ items, plan: sent, since: loadNow.current });
+		onLost({ items, plan: sent, since: loadNow.current, ids: new Map() });
 		library.refresh();
 		focusId(noteId);
 	}
 
 	function checkAgain() {
 		if (!lost) return;
-		setLost({ ...lost, since: loadNow.current });
+		onLost({ ...lost, since: loadNow.current });
 		library.refresh();
 	}
 
 	function send(items: readonly VariableCreate[], sent: SavePlan) {
-		setLost(null);
+		// An earlier lost save is kept until this one goes through: refused, the earlier may still be the one there.
+		setSending(true);
 		setRefusal(null);
 		setParentIssues([]);
 		start(async () => {
@@ -369,6 +408,7 @@ export function SaveToLibraryDialog({
 					items: items.map(({ site_id, ...item }) => ({ ...item, ...(site_id ? { site_id } : {}) }))
 				});
 			} catch (error) {
+				setSending(false);
 				// Known not to have run: say so and keep everything. Otherwise it may have landed.
 				const cause = causeOf(error);
 				if (cause === "unknown") return check(items, sent);
@@ -376,15 +416,19 @@ export function SaveToLibraryDialog({
 				focusId(noteId);
 				return;
 			}
+			setSending(false);
 			if (result.status === "done") return finish(result.created, sent);
 			if (result.outcome === "unconfirmed") return check(items, sent);
 			refuse(result, items);
+			// A code just taken may be the lost save's own, arrived since the library was last read.
+			const code = result.codeConflict?.code;
+			if (code !== undefined && lost?.items.some(item => item.code === code)) checkAgain();
 		});
 	}
 
 	function submit(event: FormEvent) {
 		event.preventDefault();
-		if (pending || !plan || !sendable) return;
+		if (sending || !plan || !sendable) return;
 		if (plan.kind === "lower") {
 			// The offer is already on screen and nothing re-renders, so it takes focus now.
 			document.getElementById(offerId)?.focus();
@@ -427,7 +471,8 @@ export function SaveToLibraryDialog({
 		// Only now, on the person's word, using the revision the read lists.
 		finish(
 			found.map(({ client_key, entry }) => ({ client_key, variable: entry.variable })),
-			lost.plan
+			lost.plan,
+			lost.ids
 		);
 	}
 
@@ -513,7 +558,11 @@ export function SaveToLibraryDialog({
 				const [one, other] = inspection.found;
 				const byKey = (key: string) => inspection.found.find(candidate => candidate.client_key === key);
 				const mainCode = byKey(QUESTION_KEY)?.entry.variable.code ?? one.entry.variable.code;
-				const pairCode = byKey(PARENT_KEY)?.entry.variable.code;
+				// A parent removed from the form since has nothing here to link.
+				const pairCode =
+					lost.plan.kind === "parent" && idNow(lost.ids, lost.plan.parent.id) !== null
+						? byKey(PARENT_KEY)?.entry.variable.code
+						: undefined;
 				return (
 					<Note tone="attention" title={unconfirmed}>
 						<span className="block">
@@ -701,7 +750,8 @@ export function SaveToLibraryDialog({
 					tabIndex={-1}
 					aria-live="polite"
 					className="flex flex-col gap-3 rounded-note empty:hidden">
-					{lostNote()}
+					{/* What an earlier save may have left is not offered for linking while this one is on its way. */}
+					{!sending && lostNote()}
 					{refusal && (
 						<Note tone="attention" title={refusal.message}>
 							{refusal.lines.map(line => (
@@ -804,7 +854,7 @@ export function SaveToLibraryDialog({
 							form={formId}
 							variant="primary"
 							icon="book-open"
-							busy={pending}
+							busy={sending}
 							busyLabel="Saving…">
 							Save to library
 						</Button>

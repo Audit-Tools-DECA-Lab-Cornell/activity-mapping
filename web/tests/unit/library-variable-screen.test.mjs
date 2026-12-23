@@ -20,7 +20,7 @@ import { load } from "./support.mjs";
  */
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const src = new URL("../../src/", import.meta.url);
-const run = { calls: [], toasts: [], went: [], dirty: [], focused: [] };
+const run = { calls: [], toasts: [], went: [], left: [], dirty: [], focused: [] };
 globalThis.__variableTest = run;
 // The settings column's node: asked for its first invalid field when a problem should take focus.
 const createNodeMock = () => ({ querySelector: selector => ({ focus: () => run.focused.push(selector) }) });
@@ -64,13 +64,18 @@ const mocks = new Map([
 	[
 		"next/navigation",
 		`export { unstable_isUnrecognizedActionError } from ${JSON.stringify(unrecognized)};
+		export const useRouter=()=>({push:href=>globalThis.__variableTest.went.push(href)});
 		export const useSearchParams=()=>new URLSearchParams(globalThis.__variableSearch);`
 	],
 	["components/contour/Toast.tsx", "export const useToast=()=>t=>globalThis.__variableTest.toasts.push(t);"],
 	[
 		"features/shell/useLeaveGuard.ts",
-		`export const useLeaveGuard=dirty=>{globalThis.__variableTest.dirty.push(dirty);
-		return {leavingTo:null,stay:()=>{},leave:()=>{},go:href=>globalThis.__variableTest.went.push(href)};};`
+		// Holds what the person asked to leave for, as the real guard does; `__askToLeave` is the link they followed.
+		`import {useEffect,useState} from "react"; import {holdNavigation} from "./navigationGuard.ts";
+		export const useLeaveGuard=dirty=>{const t=globalThis.__variableTest; t.dirty.push(dirty);
+		const [leavingTo,setLeavingTo]=useState(null); globalThis.__askToLeave=setLeavingTo;
+		useEffect(()=>dirty?holdNavigation(setLeavingTo):undefined,[dirty]);
+		return {leavingTo,stay:()=>setLeavingTo(null),leave:()=>{t.left.push(leavingTo);setLeavingTo(null);},go:href=>t.went.push(href)};};`
 	],
 	[
 		"features/forms/CollectorPreview.tsx",
@@ -272,6 +277,8 @@ const text = node =>
 const label = node => [node.props.children].flat(Infinity).join("");
 
 async function render(props) {
+	// React counts every unanswered action as one, so what an earlier test left open is answered first.
+	await act(async () => run.calls.forEach(call => call.reject(new Error("Signed out"))));
 	for (const list of Object.values(run)) list.length = 0;
 	let tree;
 	await act(async () => {
@@ -307,6 +314,10 @@ async function render(props) {
 		},
 		deleteDialog: () => root().findAll(node => node.type === "Dialog" && node.props.trigger)[0],
 		openDelete: () => act(async () => view.deleteDialog().props.onOpenChange(true)),
+		/** Follows a link away from the page, which the guard holds while there are unsaved edits. */
+		ask: to => act(async () => globalThis.__askToLeave(to)),
+		leaving: () => root().findAll(node => node.type === "Dialog" && !node.props.trigger && node.props.open)[0],
+		keepEditing: () => act(async () => view.leaving().props.onOpenChange(false)),
 		dialogSaid: () => text(view.deleteDialog()).replace(/ ([,.?])/g, "$1"),
 		radios: () => root().findByType("RadioRows"),
 		choose: value => act(async () => view.radios().props.onValueChange(value)),
@@ -795,7 +806,7 @@ test("Delete: a lost reply is read back; gone says so without claiming this requ
 
 	// Closed, the page says it in the dialog's place, and focus goes to the way back.
 	await act(async () => view.deleteDialog().props.onOpenChange(false));
-	assert.equal(view.deleteDialog(), undefined, "no Delete for a variable that is gone");
+	assert.equal(Boolean(view.deleteDialog()), false, "no Delete for a variable that is gone");
 	assert.deepEqual(view.notes().map(text), [GONE]);
 	assert.equal(view.button("Back to Library").props.href, LIBRARY_HREF);
 	assert.deepEqual(run.focused, ["a[href], button"]);
@@ -845,6 +856,136 @@ test("Delete: success leaves for the Library page; a stale delete reloads and sh
 	await view.openDelete();
 	await view.press("Delete Shade1");
 	assert.equal(run.calls.at(-1).input.etag, etag(SHADE.id, 4), "a new delete names the revision now on screen");
+	await view.close();
+});
+
+test("Delete: the dialog waits for a delete on its way; an answer after the person left takes them nowhere", async () => {
+	let view = await render(editProps());
+	await view.openDelete();
+	await view.press("Delete Shade1");
+	await act(async () => view.deleteDialog().props.onOpenChange(false));
+	assert.equal(view.deleteDialog().props.open, true, "nothing can be typed on a page the delete is about to leave");
+	await view.answer(failure({ httpStatus: 409, code: "library_dependency_conflict", message: "Refused." }));
+	await act(async () => view.deleteDialog().props.onOpenChange(false));
+	assert.equal(view.deleteDialog().props.open, false, "answered, it closes again");
+
+	// Even while another action on the page is still to be answered.
+	let answerOther;
+	await act(async () => React.startTransition(() => new Promise(resolve => (answerOther = resolve))));
+	await view.openDelete();
+	await view.press("Delete Shade1");
+	await view.answer(failure({ httpStatus: 409, code: "library_dependency_conflict", message: "Refused." }));
+	await act(async () => view.deleteDialog().props.onOpenChange(false));
+	assert.equal(view.deleteDialog().props.open, false);
+	await act(async () => answerOther());
+	await view.close();
+
+	// The browser's Back button needs no dialog closed first.
+	view = await render(editProps());
+	await view.openDelete();
+	await view.press("Delete Shade1");
+	await view.close();
+	await act(async () => run.calls.at(-1).resolve({ status: "done" }));
+	assert.equal(run.toasts.at(-1).title, "Shade1 is deleted");
+	assert.deepEqual(run.went, []);
+});
+
+/* ── Save and leave ───────────────────────────────────────────────────────── */
+
+const ELSEWHERE = `/o/${ORG_SLUG}/p/play-study/forms`;
+
+/** An edit, a link followed, and "Save and leave" pressed: the save is on its way. */
+async function saveAndLeave() {
+	const view = await render(editProps());
+	await view.type("Question Text", "Shade over the target child");
+	await view.ask(LIBRARY_HREF);
+	await view.press("Save and leave");
+	assert.deepEqual(view.kinds(), ["replace"]);
+	return view;
+}
+const savedAnswer = () => ({ status: "done", detail: detailOf(relabel(SHADE, "Shade over the target child"), 4) });
+const lastToast = () => [run.toasts.at(-1).title, run.toasts.at(-1).description, run.toasts.at(-1).tone];
+const KEPT_COPY = ["Shade1 is saved", "Forms that already use this variable keep their copy.", "saved"];
+const NEWER = ["Shade1 is saved", "Your newer edits are not saved yet.", "waiting"];
+
+test("Save and leave goes where the person asked, once the save has landed", async () => {
+	const view = await saveAndLeave();
+	assert.deepEqual(run.left, [], "not before the answer");
+	await view.answer(savedAnswer());
+	assert.deepEqual(run.left, [LIBRARY_HREF]);
+	assert.deepEqual(lastToast(), KEPT_COPY);
+	await view.close();
+});
+
+test("Keep editing while Save and leave is on its way cancels the leave, and what is typed next stays unsaved", async () => {
+	let view = await saveAndLeave();
+	await view.keepEditing();
+	await view.type("Question Text", "Shade, and more");
+	await view.answer(savedAnswer());
+	assert.deepEqual(run.left, [], "the cancelled leave is honoured");
+	assert.equal(view.value("Question Text"), "Shade, and more");
+	assert.equal(view.meta(), "Unsaved changes");
+	assert.deepEqual(lastToast(), NEWER);
+	// The newer edit saves on top of the revision that landed.
+	await view.press("Save");
+	assert.equal(run.calls.at(-1).input.etag, etag(SHADE.id, 4));
+	assert.equal(run.calls.at(-1).input.body.settings.label, "Shade, and more");
+	await view.close();
+
+	// Nothing more typed: still cancelled.
+	view = await saveAndLeave();
+	await view.keepEditing();
+	await view.answer(savedAnswer());
+	assert.deepEqual(run.left, []);
+	assert.equal(view.meta(), "Revision 4");
+	assert.deepEqual(lastToast(), KEPT_COPY);
+	await view.close();
+});
+
+test("asking to leave again before the save lands: newer edits are asked about, and none means going there", async () => {
+	let view = await saveAndLeave();
+	await view.keepEditing();
+	await view.type("Question Text", "Shade, and more");
+	await view.ask(ELSEWHERE);
+	await view.answer(savedAnswer());
+	assert.deepEqual(run.left, [], "the newer edits are not saved, so the question stands");
+	assert.ok(view.leaving());
+	assert.equal(view.value("Question Text"), "Shade, and more");
+	await view.close();
+
+	view = await saveAndLeave();
+	await view.keepEditing();
+	await view.ask(ELSEWHERE);
+	await view.answer(savedAnswer());
+	assert.deepEqual(run.left, [ELSEWHERE], "where the person is asking to go now, not where they first asked");
+	await view.close();
+});
+
+test("Leave without saving while the save is on its way: it says what was saved, and names no newer edits", async () => {
+	const view = await saveAndLeave();
+	await view.press("Leave without saving");
+	assert.deepEqual(run.left, [LIBRARY_HREF]);
+	await view.answer(savedAnswer());
+	assert.deepEqual(lastToast(), KEPT_COPY);
+	assert.deepEqual(run.left, [LIBRARY_HREF], "left once");
+	await view.close();
+});
+
+test("Save and leave whose reply is lost, or that is refused, stays and says so on the page", async () => {
+	let view = await saveAndLeave();
+	await view.reject(new TypeError("Failed to fetch"));
+	assert.equal(Boolean(view.leaving()), false, "the question makes way for what happened");
+	assert.deepEqual(view.kinds(), ["replace", "read"]);
+	await view.answer(read(detailOf(relabel(SHADE, "Shade over the target child"), 4)));
+	assert.match(view.said(), /Saved\. Activity Maps confirmed it after the connection dropped\./);
+	assert.deepEqual(run.left, []);
+	await view.close();
+
+	view = await saveAndLeave();
+	await view.answer(failure({ httpStatus: 412, code: "revision_conflict", message: STALE }));
+	assert.equal(Boolean(view.leaving()), false);
+	assert.ok(view.said().includes(STALE));
+	assert.deepEqual(run.left, []);
 	await view.close();
 });
 
@@ -1060,6 +1201,109 @@ test("a save that answers after the person left says so and does not take them b
 	);
 	assert.equal(run.toasts.at(-1).title, "Shade9 is in the Project library");
 	assert.deepEqual(run.went, []);
+});
+
+test("a new variable saved while more was typed says so and opens its page only when asked", async () => {
+	const view = await render(createProps({ initialDestination: { level: "project" } }));
+	await view.type("Code", "Shade9");
+	await view.type("Question Text", "Shade at the site");
+	await view.type("Data column", "Shade_Site");
+	await view.type("Group", "Site specifics");
+	await view.press("Save variable");
+	await view.type("Question Text", "Shade at the site, reworded");
+	await view.answer({ status: "done", created: [{ client_key: "variable", variable: detailOf(SHADE, 1) }] });
+	assert.equal(run.toasts.at(-1).title, "Shade9 is in the Project library");
+	assert.deepEqual(run.went, [], "leaving would drop what was typed");
+	assert.equal(view.value("Question Text"), "Shade at the site, reworded");
+	const added = /Shade9 is in the Project library\. What you typed after you saved is not in it\./;
+	const kept = "What you typed after you saved is lost. Shade9 stays in the Project library.";
+	assert.match(view.said(), added);
+	await view.ask(LIBRARY_HREF);
+	assert.equal(view.leaving().props.description, kept);
+	await view.keepEditing();
+
+	// Saving again is refused for the code it took itself; that it was added is still said, with the way there.
+	await view.press("Save variable");
+	await view.answer(
+		failure({
+			code: "library_code_conflict",
+			message: "Shade9 is already a code in the Project library. Choose another code.",
+			codeConflict: { code: "Shade9", level: "project", existing_variable_id: SHADE.id }
+		})
+	);
+	assert.match(view.error("Code"), /already a code/);
+	assert.match(view.said(), added);
+	await view.ask(LIBRARY_HREF);
+	assert.equal(view.leaving().props.description, kept, "never that nothing was added");
+	await view.keepEditing();
+
+	// A second save that is not confirmed is said as well.
+	await view.type("Code", "Shade10");
+	await view.press("Save variable");
+	await view.ask(LIBRARY_HREF);
+	assert.equal(
+		view.leaving().props.description,
+		`${kept} Activity Maps has not confirmed the last save, so check the Library page before you add this variable again.`
+	);
+	await view.keepEditing();
+	await view.answer(failure({ code: "library_invalid", message: "Refused." }));
+
+	// Another one added the same way is said beside the first, not in its place.
+	await view.press("Save variable");
+	await view.type("Question Text", "Shade at the site, reworded again");
+	const second = { ...detailOf(SHADE, 1), id: uuid(595) };
+	await view.answer({ status: "done", created: [{ client_key: "variable", variable: second }] });
+	assert.match(view.said(), added);
+	assert.match(view.said(), /Shade10 is in the Project library\. What you typed after/);
+	await view.ask(LIBRARY_HREF);
+	assert.equal(view.leaving().props.description, `${kept} Shade10 stays in the Project library.`);
+	await view.keepEditing();
+
+	// Its page is one more way off this one, so what was typed since is asked about first.
+	await view.press("Open Shade9");
+	assert.deepEqual(run.went, []);
+	assert.ok(view.leaving());
+	await view.press("Leave without saving");
+	assert.deepEqual(run.left, [`${VARIABLES_HREF}/${SHADE.id}`]);
+	await view.close();
+});
+
+test("a save that was never confirmed is still said on leaving once a later one is refused", async () => {
+	const view = await render(createProps({ initialDestination: { level: "project" } }));
+	await view.type("Code", "Shade9");
+	await view.type("Question Text", "Shade at the site");
+	await view.type("Data column", "Shade_Site");
+	await view.type("Group", "Site specifics");
+	await view.press("Save variable");
+	await view.reject(new TypeError("Failed to fetch"));
+	await view.answer({ status: "done", library: libraryOf([entryOf(SHADE, true)]) });
+	await view.press("Save variable");
+	await view.answer(failure({ code: "library_invalid", message: "Refused." }));
+	await view.ask(LIBRARY_HREF);
+	assert.equal(
+		view.leaving().props.description,
+		"What you typed is lost. Activity Maps has not confirmed an earlier save, so check the Library page before you add this variable again."
+	);
+	await view.close();
+});
+
+test("a variable found after a lost reply opens at once, or asks first when more was typed since", async () => {
+	for (const more of [false, true]) {
+		const view = await render(createProps({ initialDestination: { level: "project" } }));
+		await view.type("Code", "Shade9");
+		await view.type("Question Text", "Shade at the site");
+		await view.type("Data column", "Shade_Site");
+		await view.type("Group", "Site specifics");
+		await view.press("Save variable");
+		await view.reject(new TypeError("Failed to fetch"));
+		const found = variable(uuid(596), "Shade9", { label: "Shade at the site" }, { level: "project" });
+		await view.answer({ status: "done", library: libraryOf([entryOf(found, true)]) });
+		if (more) await view.type("Question Text", "Shade at the site, reworded");
+		await view.press("Open Shade9");
+		assert.deepEqual(run.went, more ? [] : [`${VARIABLES_HREF}/${found.id}`]);
+		assert.equal(Boolean(view.leaving()), more);
+		await view.close();
+	}
 });
 
 /* ── The Library page's New variable ──────────────────────────────────────── */

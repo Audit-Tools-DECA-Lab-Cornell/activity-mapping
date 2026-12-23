@@ -15,6 +15,7 @@ import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
 import { type Added, LibraryPanel, usePickerState } from "@/features/library/LibraryPanel";
 import { removalRefusal } from "@/features/library/pick";
+import { type LostSaves, removeFromLostSaves, renameInLostSaves, withLostSave } from "@/features/library/save-plan";
 import { type SavedTag, SaveToLibraryDialog } from "@/features/library/SaveToLibraryDialog";
 import type { LibraryVariable } from "@/features/library/schema";
 import { hasSourceTags, sourceState } from "@/features/library/source";
@@ -124,6 +125,9 @@ export function DraftEditorScreen({
 	const [savedOnce, setSavedOnce] = useState(false);
 	// Session additions are removable here; persistent provenance lives on each question’s source tag.
 	const [copied, setCopied] = useState<ReadonlySet<string>>(() => new Set());
+	// Saves to the library whose replies were lost, until each is linked or a later one goes through. They outlive
+	// the settings of the question they are about, which go when another question is chosen.
+	const [lostSaves, setLostSaves] = useState<LostSaves>(() => new Map());
 	const [pending, start] = useTransition();
 	// The wording of each Save whose outcome is unknown (the reply never arrived) since the page last heard
 	// from the draft. Any of them may have been committed, so a later refusal is checked against them.
@@ -218,6 +222,7 @@ export function DraftEditorScreen({
 		setRaw(result.raw);
 		setChosen(result.id);
 		setRefused({});
+		setLostSaves(current => renameInLostSaves(current, selectedId, result.id));
 		if (copied.has(selectedId))
 			setCopied(current => new Set([...current].map(id => (id === selectedId ? result.id : id))));
 		return null;
@@ -389,6 +394,8 @@ export function DraftEditorScreen({
 	 */
 	function applySaved(tags: readonly SavedTag[], variables: readonly LibraryVariable[]) {
 		setRaw(current => tags.reduce((next, tag) => tagQuestion(next, tag.questionId, tag.source), current));
+		// Linked now, so an earlier save of either question has nothing left to check.
+		setLostSaves(current => tags.reduce((next, tag) => withLostSave(next, tag.questionId, null), current));
 		// The read on screen does not list the new variables yet: add them, so their source lines find them and the
 		// next Save to library knows they are saved, then read the library again for the counts.
 		library.adopt(variables);
@@ -404,6 +411,7 @@ export function DraftEditorScreen({
 		if (removalRefusal(raw, id) !== null) return;
 		setRaw(current => removeQuestion(current, id));
 		setChosen(null);
+		setLostSaves(current => removeFromLostSaves(current, id));
 		if (copied.has(id)) setCopied(current => new Set([...current].filter(candidate => candidate !== id)));
 	}
 
@@ -632,6 +640,10 @@ export function DraftEditorScreen({
 										library={library}
 										canManageOrganization={canManageOrganization}
 										timeZone={collector.timeZone ?? "UTC"}
+										lost={lostSaves.get(selected.id) ?? null}
+										onLost={lost =>
+											setLostSaves(current => withLostSave(current, selected.id, lost))
+										}
 										onSaved={applySaved}
 										focusAfterSave={focusSourceLine}
 									/>

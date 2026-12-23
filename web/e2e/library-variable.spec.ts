@@ -22,6 +22,7 @@ import {
 import { manifest, orgPath, projectPath, SEED } from "./support/manifest";
 import {
 	focusInside,
+	holdNextReply,
 	hydrated,
 	loseNextReply,
 	noSidewaysScroll,
@@ -673,6 +674,45 @@ test.describe("a project manager", () => {
 		await button(asking, "Leave without saving").click();
 		await expect(page).toHaveURL(url => url.pathname === projectPath("library"));
 		expect(storedVariable(shared.id)?.revision).toBe(2);
+	});
+
+	test("an answer that arrives late loses nothing: Keep editing cancels the leave, and the delete dialog waits for its delete", async ({
+		page
+	}) => {
+		const shared = fixture(1, `${RUN}uLate`);
+		putVariables([shared]);
+		await openToEdit(page, shared);
+		const crumb = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Library" });
+		const asking = dialogOf(page, "Save your changes first?");
+		await field(page, "Question Text").fill("Saved while leaving");
+		await crumb.click();
+		const answerSave = await holdNextReply(page);
+		await button(asking, "Save and leave").click();
+		await expect.poll(() => storedVariable(shared.id)?.revision, { message: "the save landed" }).toBe(2);
+		await page.keyboard.press("Escape");
+		await expect(asking).toHaveCount(0);
+		await field(page, "Question Text").fill("Typed after that");
+		answerSave();
+		await expect(page.getByText("Your newer edits are not saved yet.").first()).toBeVisible();
+		await expect(page).toHaveURL(url => url.pathname === variablePath(shared.id));
+		await expect(field(page, "Question Text")).toHaveValue("Typed after that");
+		await expect(settingsOf(page)).toContainText("Unsaved changes");
+		await page.unroute("**/*");
+		await button(settingsOf(page), "Save").click();
+		await expect(settingsOf(page)).toContainText("Revision 3");
+		expect(storedVariable(shared.id)?.settings.label).toBe("Typed after that");
+
+		const dialog = await openDelete(page, shared.code);
+		const answerDelete = await holdNextReply(page);
+		await button(dialog, `Delete ${shared.code}`).click();
+		await expect.poll(() => storedVariable(shared.id), { message: "the delete landed" }).toBeNull();
+		await page.keyboard.press("Escape");
+		await button(dialog, "Keep the variable").click();
+		await expect(dialog, "nothing can be typed on a page about to be left").toBeVisible();
+		answerDelete();
+		await expect(page).toHaveURL(url => url.pathname === projectPath("library"));
+		await expect(page.getByText(`${shared.code} is deleted`).first()).toBeVisible();
+		await page.unroute("**/*");
 	});
 
 	test("fits every width with the longest code and is axe-clean in Day and Dusk, dialogs and problems included", async ({

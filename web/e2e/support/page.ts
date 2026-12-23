@@ -82,6 +82,26 @@ export async function loseNextReply(page: Page) {
 	});
 }
 
+/**
+ * The next Server Action's reply waits, after the server has it, until the returned function is called: what a
+ * slow connection does, so a test can act on the page meanwhile.
+ */
+export async function holdNextReply(page: Page): Promise<() => void> {
+	let armed = true;
+	let release = () => {};
+	const released = new Promise<void>(resolve => {
+		release = resolve;
+	});
+	await page.route("**/*", async route => {
+		if (!armed || !isAction(route.request())) return route.continue();
+		armed = false;
+		const response = await route.fetch();
+		await released;
+		await route.fulfill({ response });
+	});
+	return release;
+}
+
 /** Waits until React has taken over a control the server rendered, so what is typed next is heard. */
 export async function hydrated(control: Locator) {
 	await expect

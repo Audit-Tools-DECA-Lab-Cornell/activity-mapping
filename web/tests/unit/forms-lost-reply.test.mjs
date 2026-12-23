@@ -539,3 +539,59 @@ test("a library copy is offered Save to library only once it is edited", async (
 	assert.ok(find(editor, "QuestionSettings").props.saveToLibrary);
 	await act(async () => editor.unmount());
 });
+
+test("a library save whose reply was lost is kept for its question until it is settled, linked or removed", async () => {
+	const { editor } = await openEditor();
+	const settings = () => find(editor, "QuestionSettings").props;
+	const slot = () => settings().saveToLibrary.props;
+	const select = id => act(async () => find(editor, "QuestionList").props.onSelect(id));
+	const first = settings().question.id;
+	await act(async () => find(editor, "AddQuestionDialog").props.onAdd("Another question", "one"));
+	const other = settings().question.id;
+	assert.notEqual(other, first);
+
+	const lostSave = question => ({ items: [], plan: { kind: "plain", question }, since: null, ids: new Map() });
+	await select(first);
+	assert.equal(slot().lost, null);
+	const mine = lostSave(settings().question);
+	await act(async () => slot().onLost(mine));
+	await select(other);
+	assert.equal(slot().lost, null, "each question has its own");
+	const theirs = lostSave(settings().question);
+	await act(async () => slot().onLost(theirs));
+	await select(first);
+	assert.equal(slot().lost, mine, "still there after another question was on screen");
+
+	// It follows its question to a new ID, and is not found under the old one.
+	await act(async () => assert.equal(settings().onRename("renamed_here"), null));
+	assert.equal(settings().question.id, "renamed_here");
+	assert.equal(slot().lost.plan, mine.plan);
+	assert.deepEqual([...slot().lost.ids], [[first, "renamed_here"]]);
+
+	// Settled by the dialog, it is dropped; the other question's stays.
+	const followed = slot().lost;
+	await act(async () => slot().onLost(null));
+	assert.equal(slot().lost, null);
+	await act(async () => slot().onLost(followed));
+
+	// Linked: nothing is left to check, even once the copy is edited and can be saved again.
+	await act(async () => slot().onSaved([{ questionId: "renamed_here", source: SOURCE_TAG }], []));
+	await act(async () => settings().onChange({ label: "Reworded" }));
+	assert.equal(slot().lost, null);
+
+	// Removed: a later question with that ID is not taken for it.
+	await select(other);
+	assert.equal(slot().lost.plan, theirs.plan);
+	await select("renamed_here");
+	const { question } = mine.plan;
+	const pair = { ...mine, plan: { kind: "parent", question, parent: { ...question, id: other } }, ids: new Map() };
+	await act(async () => slot().onLost(pair));
+	await select(other);
+	await act(async () => settings().onRemove());
+	await select("renamed_here");
+	assert.equal(slot().lost.ids.get(other), null, "a pair it was the parent of no longer names it");
+	await act(async () => slot().onLost(null));
+	await act(async () => assert.equal(settings().onRename(other), null));
+	assert.equal(slot().lost, null);
+	await act(async () => editor.unmount());
+});

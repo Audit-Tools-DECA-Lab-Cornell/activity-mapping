@@ -93,6 +93,7 @@ registerHooks({
 });
 
 const { SaveToLibraryDialog } = await load("features/library/SaveToLibraryDialog.tsx");
+const { removeFromLostSaves, renameInLostSaves, withLostSave } = await load("features/library/save-plan.ts");
 const { variableHref } = await load("features/library/source.ts");
 const { UnrecognizedActionError } = await import(unrecognized);
 
@@ -195,8 +196,24 @@ const text = node =>
 	(typeof node === "string" ? node : (node?.children ?? []).map(text).join(" ")).replace(/\s+/g, " ").trim();
 const label = node => [node.props.children].flat(Infinity).join("");
 
+/** What the editor does for the dialog: keeps lost saves by question, and a dialog only for the one on screen. */
+let setSaves;
+function Editor(props) {
+	const [saves, set] = React.useState(new Map());
+	setSaves = set;
+	const { id } = props.question;
+	return React.createElement(SaveToLibraryDialog, {
+		...props,
+		key: id,
+		lost: saves.get(id) ?? null,
+		onLost: lost => set(current => withLostSave(current, id, lost))
+	});
+}
+
 /** The dialog for one question of `raw`, opened. `view.state` holds what the editor saw. */
 async function openDialog({ raw = FORM, id = "notes", load = done(READ), canManageOrganization = false } = {}) {
+	// React counts every unanswered action as one, so what an earlier test left open is answered first.
+	await act(async () => run.calls.forEach(call => call.reject(new Error("Signed out"))));
 	run.calls.length = 0;
 	run.toasts.length = 0;
 	run.pushes.length = 0;
@@ -220,7 +237,7 @@ async function openDialog({ raw = FORM, id = "notes", load = done(READ), canMana
 	});
 	let tree;
 	await act(async () => {
-		tree = create(React.createElement(SaveToLibraryDialog, props()), { createNodeMock });
+		tree = create(React.createElement(Editor, props()), { createNodeMock });
 	});
 	const root = () => tree.root;
 	const field = name => root().findAll(node => node.type === "Field" && node.props.label === name)[0];
@@ -252,7 +269,7 @@ async function openDialog({ raw = FORM, id = "notes", load = done(READ), canMana
 		reject: error => act(async () => run.calls.at(-1).reject(error)),
 		setLoad: async next => {
 			state.load = next;
-			await act(async () => tree.update(React.createElement(SaveToLibraryDialog, props())));
+			await act(async () => tree.update(React.createElement(Editor, props())));
 		},
 		/** Closes the dialog, changes the question in the form when `patch` is given, and opens it again. */
 		reopen: async patch => {
@@ -262,9 +279,39 @@ async function openDialog({ raw = FORM, id = "notes", load = done(READ), canMana
 					...form,
 					questions: form.questions.map(item => (item.id === id ? { ...item, ...patch } : item))
 				};
-			await act(async () => tree.update(React.createElement(SaveToLibraryDialog, props())));
+			await act(async () => tree.update(React.createElement(Editor, props())));
 			await act(async () => view.dialog().props.onOpenChange(true));
 		},
+		/** Chooses another question in the list, which takes this one's settings and their dialog away. */
+		select: async next => {
+			await act(async () => view.dialog().props.onOpenChange(false));
+			id = next;
+			await act(async () => tree.update(React.createElement(Editor, props())));
+		},
+		/** Gives a question a new ID, as Question ID does. */
+		rename: async (from, to) => {
+			form = {
+				...form,
+				questions: form.questions.map(item => (item.id === from ? { ...item, id: to } : item))
+			};
+			if (id === from) id = to;
+			await act(async () => {
+				setSaves(current => renameInLostSaves(current, from, to));
+				tree.update(React.createElement(Editor, props()));
+			});
+		},
+		/** Removes a question that is not on screen, then puts `added` in the form. */
+		remove: async (gone, added) => {
+			form = {
+				...form,
+				questions: [...form.questions.filter(item => item.id !== gone), ...(added ? [added] : [])]
+			};
+			await act(async () => {
+				setSaves(current => removeFromLostSaves(current, gone));
+				tree.update(React.createElement(Editor, props()));
+			});
+		},
+		open: () => act(async () => view.dialog().props.onOpenChange(true)),
 		close: () => act(async () => tree.unmount())
 	};
 	await act(async () => view.dialog().props.onOpenChange(true));
@@ -634,6 +681,159 @@ test("closing after a lost reply keeps it to link later, marked edited when the 
 		assert.equal(view.state.saved[0][0].source.edited, changed);
 		await view.close();
 	}
+});
+
+test("a lost save outlives choosing another question: back on it, the fields and the link are still there", async () => {
+	const view = await openDialog({ id: "climb" });
+	await view.choose(`site-${SITE.id}`);
+	await view.type("Group", "Site specifics");
+	await view.type("Code", "Climb9");
+	await view.tick("Also save", false);
+	await view.submit();
+	await view.reject(new TypeError("Failed to fetch"));
+
+	await view.select("notes");
+	await view.open();
+	assert.equal(view.value("Group"), "", "another question's dialog knows nothing of it");
+	assert.doesNotMatch(view.said(), /could not confirm/);
+	const found = { ...variable(uuid(630), "Climb9", {}, { level: "site", site_id: SITE.id }), created_at: NOW };
+	await view.setLoad(done(library([entry(found)], [SITE])));
+
+	await view.select("climb");
+	await view.open();
+	assert.equal(view.level().props.value, `site-${SITE.id}`);
+	assert.equal(view.value("Group"), "Site specifics");
+	assert.equal(view.value("Code"), "Climb9");
+	assert.equal(view.box("Also save").props.checked, false);
+	assert.equal(run.calls.length, 1, "the create is never sent again");
+	await view.press("Link the question to Climb9");
+	assert.deepEqual(
+		view.state.saved[0].map(tag => [tag.questionId, tag.source.variableId, tag.source.edited]),
+		[["climb", uuid(630), false]]
+	);
+
+	// Linked, so nothing is left to check.
+	await view.select("notes");
+	await view.select("climb");
+	await view.open();
+	assert.doesNotMatch(view.said(), /could not confirm/);
+	await view.close();
+});
+
+test("a lost save follows its questions' new IDs, and the links say the copies were edited", async () => {
+	const view = await openDialog({ id: "climb" });
+	await view.type("Group", "Play");
+	await view.submit();
+	await view.answer(UNCONFIRMED);
+	await view.rename("climb", "climb_run");
+	await view.rename("play_kind", "kind_a");
+	await view.rename("kind_a", "kind_b");
+	await view.open();
+	await view.setLoad(
+		done(library([entry(projectVariable(620, "climb")), entry(projectVariable(621, "play_kind"))], [SITE]))
+	);
+	await view.press("Link both questions to climb and play_kind");
+	// The library's data columns are the old IDs, so neither question is still a plain copy.
+	assert.deepEqual(
+		view.state.saved[0].map(tag => [tag.questionId, tag.source.variableId, tag.source.edited]).sort(),
+		[
+			["climb_run", uuid(620), true],
+			["kind_b", uuid(621), true]
+		]
+	);
+	await view.close();
+});
+
+test("a parent removed since a lost save is not linked, nor is a later question given its ID", async () => {
+	for (const reused of [false, true]) {
+		const view = await openDialog({ id: "climb" });
+		await view.type("Group", "Play");
+		await view.submit();
+		await view.answer(UNCONFIRMED);
+		// The rule goes first, as removing its question asks.
+		await view.reopen({ dependsOn: undefined });
+		await view.remove("play_kind", reused ? yesNo("play_kind", "Play", "Something else entirely") : undefined);
+		await view.setLoad(
+			done(library([entry(projectVariable(620, "climb")), entry(projectVariable(621, "play_kind"))], [SITE]))
+		);
+		assert.equal(Boolean(view.button("Link both questions to climb and play_kind")), false);
+		await view.press("Link the question to climb");
+		assert.deepEqual(
+			view.state.saved[0].map(tag => [tag.questionId, tag.source.variableId]),
+			[["climb", uuid(620)]]
+		);
+		const toast = run.toasts.at(-1);
+		assert.equal(toast.title, "climb and play_kind are in the Project library");
+		assert.match(toast.description, /to keep its source tag\. The variables stay/);
+		await view.close();
+	}
+});
+
+test("saving again after a lost reply keeps the first save until the second goes through", async () => {
+	const view = await openDialog();
+	await view.type("Group", "Site specifics");
+	await view.submit();
+	await view.reject(new TypeError("Failed to fetch"));
+	await view.setLoad(done(READ));
+	assert.match(view.said(), /No variable with code notes is in the Project library yet/);
+
+	await view.submit();
+	assert.doesNotMatch(view.said(), /could not confirm/, "nothing to link while this one is on its way");
+	await view.answer(refusal({ code: "role_required", message: "Only project managers can do this." }));
+	assert.match(view.said(), /Only project managers can do this\./);
+	assert.match(view.said(), /No variable with code notes is in the Project library yet/, "still there to check");
+
+	await view.submit();
+	const reads = view.state.refresh;
+	// The first save arrived after that read, so its own code is the one now taken.
+	await view.answer(
+		refusal({
+			message: "notes is already a code in the Project library. Choose another code.",
+			codeConflict: { code: "notes", level: "project", existing_variable_id: uuid(610) }
+		})
+	);
+	assert.match(view.error("Code"), /already a code/);
+	assert.equal(view.state.refresh, reads + 1, "the library is read again rather than left saying it is not there");
+	assert.match(view.said(), /Checking the library…/);
+	await view.setLoad(done(library([entry({ ...projectVariable(610, "notes"), created_at: NOW })], [SITE])));
+	await view.press("Link the question to notes");
+	assert.equal(view.state.saved[0][0].source.variableId, uuid(610));
+	assert.equal(run.calls.length, 3);
+	await view.close();
+
+	// One that goes through is linked itself, and the first is forgotten.
+	const other = await openDialog();
+	await other.type("Group", "Site specifics");
+	await other.submit();
+	await other.reject(new TypeError("Failed to fetch"));
+	await other.setLoad(done(READ));
+	await other.submit();
+	await other.answer({ status: "done", created: [createdRow("question", 611, "notes")] });
+	assert.equal(other.state.saved[0][0].source.variableId, uuid(611));
+	await other.open();
+	assert.doesNotMatch(other.said(), /could not confirm/);
+	await other.close();
+});
+
+test("the dialog waits for its own save only, not for another action on the page", async () => {
+	const view = await openDialog();
+	await view.type("Group", "Site specifics");
+	let answerOther;
+	await act(async () => React.startTransition(() => new Promise(resolve => (answerOther = resolve))));
+	await view.submit();
+	assert.equal(run.calls.length, 1);
+	assert.equal(view.submitButton().props.busy, true);
+	await act(async () => view.dialog().props.onOpenChange(false));
+	assert.equal(view.dialog().props.open, true, "a request on its way is answered here");
+	await view.answer(refusal({ message: "Only project managers can do this." }));
+	assert.equal(view.submitButton().props.busy, false);
+	await view.submit();
+	assert.equal(run.calls.length, 2, "the next save is sent");
+	await view.answer(refusal({ message: "Only project managers can do this." }));
+	await act(async () => view.dialog().props.onOpenChange(false));
+	assert.equal(view.dialog().props.open, false);
+	await act(async () => answerOther());
+	await view.close();
 });
 
 test("closing without a lost reply starts the next opening afresh", async () => {

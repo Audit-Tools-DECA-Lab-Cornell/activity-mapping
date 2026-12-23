@@ -8,6 +8,7 @@ import { levelLabel } from "./model";
 import { listWords } from "./panel";
 import type { Library, LibraryVariable } from "./schema";
 import { toLibrarySettings } from "./settings";
+import type { LibraryLoad } from "./source";
 
 /**
  * Save to library (LIBRARY-UI.md 5.3, C4): what saving a form question would send, decided before anything is
@@ -343,4 +344,58 @@ export function tagsFromCreated(
 		};
 		return [{ questionId, source }];
 	});
+}
+
+/**
+ * A create whose reply was lost: what it sent, and the library read on screen when the check began. Its
+ * variables may be in the library, and only the person may link them, so the draft editor keeps it until they do
+ * or a later save goes through, whichever question is on screen meanwhile. A later save whose reply is lost as well
+ * takes its place: one save is checked at a time.
+ */
+export type LostSave = {
+	readonly items: readonly VariableCreate[];
+	readonly plan: SavePlan;
+	readonly since: LibraryLoad;
+	/** Sent questions whose ID changed since, to the ID each has now: null once it was removed from the form. */
+	readonly ids: ReadonlyMap<string, string | null>;
+};
+
+/** Lost saves by the ID their question has now. */
+export type LostSaves = ReadonlyMap<string, LostSave>;
+
+/** `saves` with this question's lost save replaced, or dropped when it is settled or the question is gone. */
+export function withLostSave(saves: LostSaves, questionId: string, lost: LostSave | null): LostSaves {
+	if (lost === null && !saves.has(questionId)) return saves;
+	const next = new Map(saves);
+	if (lost) next.set(questionId, lost);
+	else next.delete(questionId);
+	return next;
+}
+
+/** The ID a sent question has now, or null when the form no longer has it. */
+export function idNow(ids: LostSave["ids"], sentId: string): string | null {
+	const now = ids.get(sentId);
+	return now === undefined ? sentId : now;
+}
+
+function follow(lost: LostSave, from: string, to: string | null): LostSave {
+	const sent = [lost.plan.question.id, ...(lost.plan.kind === "parent" ? [lost.plan.parent.id] : [])];
+	const ids = new Map(lost.ids);
+	for (const sentId of sent) if (idNow(lost.ids, sentId) === from) ids.set(sentId, to);
+	return { ...lost, ids };
+}
+
+/** Lost saves after a question's ID changed: a lost save follows its question, and its parent's new ID too. */
+export function renameInLostSaves(saves: LostSaves, from: string, to: string): LostSaves {
+	if (saves.size === 0 || from === to) return saves;
+	return new Map([...saves].map(([id, lost]) => [id === from ? to : id, follow(lost, from, to)]));
+}
+
+/**
+ * Lost saves after a question was removed: its own goes with it, and one it was saved with as a parent no longer
+ * names it, so a later question given the same ID is not taken for it.
+ */
+export function removeFromLostSaves(saves: LostSaves, id: string): LostSaves {
+	if (saves.size === 0) return saves;
+	return new Map([...withLostSave(saves, id, null)].map(([key, lost]) => [key, follow(lost, id, null)]));
 }

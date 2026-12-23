@@ -79,8 +79,11 @@ export function DeleteVariableDialog({
 }: DeleteVariableDialogProps) {
 	const [open, setOpen] = useState(false);
 	const [phase, setPhase] = useState<Phase>({ kind: "ready" });
-	const [deleting, startDelete] = useTransition();
+	const [, startDelete] = useTransition();
 	const [checking, startCheck] = useTransition();
+	// This delete is on its way. Not the transition's own flag, which React keeps true until every other action on
+	// the page has answered as well.
+	const [deleting, setDeleting] = useState(false);
 	const { code } = detail;
 	const listed = new Set(library.variables.map(({ variable }) => variable.id.toLowerCase()));
 
@@ -94,38 +97,46 @@ export function DeleteVariableDialog({
 	}
 
 	function remove() {
-		const etag = detail.etag;
+		setDeleting(true);
 		startDelete(async () => {
-			let result: Awaited<ReturnType<typeof deleteVariableAction>>;
 			try {
-				result = await deleteVariableAction({ scope, variable: detail.id, etag });
-			} catch (error) {
-				const cause = causeOf(error);
-				if (cause !== "unknown")
-					return setPhase({
-						kind: "rejected",
-						message: rejectionCopy(cause, "reload", "Nothing was deleted.")
-					});
-				return confirm(etag);
+				await send(detail.etag);
+			} finally {
+				setDeleting(false);
 			}
-			if (result.status === "done") {
-				setOpen(false);
-				return onDeleted();
-			}
-			if (result.outcome === "unconfirmed") return confirm(etag);
-			if (result.httpStatus === 404) return setPhase({ kind: "gone" });
-			if (result.code === "library_in_use" && result.blockers)
-				return setPhase({ kind: "blocked", failure: result, links: result.blockers.variables });
-			setPhase({
-				kind: "refused",
-				message: result.message,
-				reload:
-					result.httpStatus === 412
-						? "close"
-						: result.httpStatus === 409 || result.httpStatus === 428
-							? "stay"
-							: null
-			});
+		});
+	}
+
+	async function send(etag: string) {
+		let result: Awaited<ReturnType<typeof deleteVariableAction>>;
+		try {
+			result = await deleteVariableAction({ scope, variable: detail.id, etag });
+		} catch (error) {
+			const cause = causeOf(error);
+			if (cause !== "unknown")
+				return setPhase({
+					kind: "rejected",
+					message: rejectionCopy(cause, "reload", "Nothing was deleted.")
+				});
+			return confirm(etag);
+		}
+		if (result.status === "done") {
+			setOpen(false);
+			return onDeleted();
+		}
+		if (result.outcome === "unconfirmed") return confirm(etag);
+		if (result.httpStatus === 404) return setPhase({ kind: "gone" });
+		if (result.code === "library_in_use" && result.blockers)
+			return setPhase({ kind: "blocked", failure: result, links: result.blockers.variables });
+		setPhase({
+			kind: "refused",
+			message: result.message,
+			reload:
+				result.httpStatus === 412
+					? "close"
+					: result.httpStatus === 409 || result.httpStatus === 428
+						? "stay"
+						: null
 		});
 	}
 
@@ -174,6 +185,8 @@ export function DeleteVariableDialog({
 		<Dialog
 			open={open}
 			onOpenChange={next => {
+				// A delete on its way is answered here: closing would let edits start on a page it is about to leave.
+				if (!next && deleting) return;
 				setOpen(next);
 				// Each opening starts from the page's latest read.
 				if (!next) setPhase({ kind: "ready" });

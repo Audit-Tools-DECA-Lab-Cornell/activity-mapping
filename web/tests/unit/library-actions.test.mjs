@@ -237,6 +237,41 @@ test("a change and a delete send exactly the loaded If-Match, once; a delete sen
 	);
 });
 
+test("a group is counted in characters, as its field and the API count it", async () => {
+	signedIn("manager");
+	// Each is one character and two UTF-16 units.
+	const most = "\u{1d524}".repeat(100);
+	assert.equal(most.length, 200);
+	const body = { section: "Climate", settings: SETTINGS };
+	const replace = group =>
+		replaceVariableAction({
+			scope: PROJECT_SCOPE,
+			variable: SHADE.id,
+			etag: LOADED.etag,
+			body: { ...body, group }
+		});
+	answering(({ method }) => {
+		const saved = detailOf({ ...SHADE, group: most }, 3);
+		return method === "PUT"
+			? Response.json(saved)
+			: Response.json({ variables: [{ client_key: "variable", variable: saved }] }, { status: 201 });
+	});
+	const created = await createVariablesAction({ scope: PROJECT_SCOPE, items: [{ ...ITEM, group: most }] });
+	assert.equal(created.status, "done");
+	assert.equal((await replace(most)).status, "done");
+	assert.deepEqual(
+		state.requests.map(({ body: sent }) => JSON.parse(sent)).map(sent => (sent.items?.[0] ?? sent).group),
+		[most, most]
+	);
+
+	state.requests = [];
+	const over = `${most}\u{1d524}`;
+	const refused = await createVariablesAction({ scope: PROJECT_SCOPE, items: [{ ...ITEM, group: over }] });
+	assert.deepEqual(refused.fields, { "items.0.group": "Use 1 to 100 characters." });
+	assert.deepEqual((await replace(over)).fields, { group: "Use 1 to 100 characters." });
+	assert.equal(state.requests.length, 0);
+});
+
 test("input it cannot read is refused before anything is sent", async () => {
 	signedIn("manager", "owner");
 	answering(() => assert.fail("nothing may be sent"));
