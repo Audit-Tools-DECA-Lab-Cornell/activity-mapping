@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { answerColumns, codebookFor, RECORD_COLUMNS } from "@/lib/export/columns.ts";
+import { load } from "./unit/support.mjs";
+
+const { answerColumns, codebookFor, RECORD_COLUMNS } = await load("lib/export/columns.ts");
 
 const answers = [
 	{ questionId: "observer_initials", label: "Observer initials", value: "JL", exportColumn: "observer" },
@@ -36,4 +38,5 @@ test("the codebook lists exactly the file's columns, each once, with the questio
 	assert.deepEqual(columns, [...RECORD_COLUMNS.map(entry => entry.column), "Child_AgeRange", "answer_zone", "notes"]);
 	assert.ok(lines.includes('notes,question notes,"Notes, ""if any"""'));
 	assert.ok(lines.includes("Child_AgeRange,question age_range,Age range"));
+	assert.ok(lines.includes("received_at,record,When Activity Mapper received it (ISO 8601)"));
 });

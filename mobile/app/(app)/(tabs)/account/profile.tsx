@@ -78,7 +78,7 @@ export default function EditProfileScreen() {
 		announce(
 			outcome === "sent"
 				? "Profile saved."
-				: "Profile saved on this device. It is sent when Activity Maps can be reached.",
+				: "Profile saved on this device. It is sent when Activity Mapper can be reached.",
 		);
 		if (router.canGoBack()) router.back();
 	}

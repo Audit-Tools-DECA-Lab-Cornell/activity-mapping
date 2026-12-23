@@ -34,7 +34,7 @@ describe("the words of a row", () => {
 	});
 
 	it("does not say 'Needs attention' twice: the badge says it, the reason says the rest", () => {
-		const reason = "Activity Maps did not accept North meadow for this point on map v1.";
+		const reason = "Activity Mapper did not accept North meadow for this point on map v1.";
 		expect(reasonOf(made({ state: "attention", problem: `Needs attention. ${reason}` }))).toBe(reason);
 		expect(reasonOf(made({ state: "attention", problem: reason }))).toBe(reason);
 		// Only a record that needs attention loses the lead words.

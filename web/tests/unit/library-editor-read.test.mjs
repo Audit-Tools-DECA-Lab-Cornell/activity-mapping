@@ -146,7 +146,7 @@ test("an answer that predates a newer read never overwrites it, whichever comes 
 	await editor.close();
 });
 
-test("a call that never came back is a failed read; only a page older than Activity Maps cannot try again", async () => {
+test("a call that never came back is a failed read; only a page older than Activity Mapper cannot try again", async () => {
 	const editor = await editorRead();
 	await editor.run(library => library.ensure());
 	await editor.reject(calls[0], new TypeError("Failed to fetch"));
@@ -162,16 +162,16 @@ test("a call that never came back is a failed read; only a page older than Activ
 	assert.equal(editor.library.load.failure.kind, "retry");
 	assert.equal(
 		editor.library.load.failure.message,
-		"You were signed out. Open Activity Maps in another tab, sign in, then try again here."
+		"You were signed out. Open Activity Mapper in another tab, sign in, then try again here."
 	);
 
-	// Activity Maps was updated: only a reload helps, so the failure is not one to try again.
+	// Activity Mapper was updated: only a reload helps, so the failure is not one to try again.
 	await editor.run(library => library.refresh());
 	await editor.reject(calls[2], new UnrecognizedActionError('Server Action "40ab" was not found'));
 	assert.equal(editor.library.load.failure.kind, "rejected");
 	assert.equal(
 		editor.library.load.failure.message,
-		"Activity Maps was updated while this page was open. Reload the page and try again."
+		"Activity Mapper was updated while this page was open. Reload the page and try again."
 	);
 	await editor.close();
 });

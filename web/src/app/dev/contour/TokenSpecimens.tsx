@@ -119,7 +119,7 @@ const TYPE_SAMPLE: Record<TypeRole, string> = {
 	small: "Read-only. Stable across wording edits.",
 	monoLabel: "Field return",
 	monoData: "OBS-0248 · MAP v3 · FORM demo-v1 · 84 MB",
-	monoCode: "DECA2026",
+	monoCode: "MAPS2026",
 	monoTitle: "OBS-0244"
 };
 

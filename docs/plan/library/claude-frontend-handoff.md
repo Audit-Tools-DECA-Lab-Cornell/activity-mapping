@@ -4,7 +4,7 @@ Copy the prompt below into a fresh Claude Code chat.
 
 ---
 
-Implement the first usable variable library in [DECA Mark](https://github.com/Audit-Tools-DECA-Lab-Cornell/deca-mark). The owner approved releasing browsing first and the limited copy into a schema 2 form draft described below. Start from the current `master`, at least commit `c69873c`, and preserve unrelated changes. Prior chat context is unnecessary.
+Implement the first usable variable library in [Activity Mapper](https://github.com/Audit-Tools-DECA-Lab-Cornell/deca-mark). The owner approved releasing browsing first and the limited copy into a schema 2 form draft described below. Start from the current `master`, at least commit `c69873c`, and preserve unrelated changes. Prior chat context is unnecessary.
 
 Read `AGENTS.md`, `web/AGENTS.md`, `web/PLAN.md` around WEB-61 and WEB-62, `web/LIBRARY-UI.md` sections 2.1, 3, 4 and 5, `docs/plan/library/contract.md`, and `DESIGN.md`. If WEB-73 or OPS-21 does not exist in your checkout, this prompt supplies the approved scope and release order. Reuse the existing Contour components, auth and API client patterns. Leave secrets and `.env*` files alone.
 

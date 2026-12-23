@@ -22,7 +22,7 @@ const ADDED_HERE = () => true;
 
 const FAILED: LibraryLoad = {
 	status: "failed",
-	failure: { code: "unknown", kind: "retry", message: "Activity Maps could not be reached. Nothing was changed." }
+	failure: { code: "unknown", kind: "retry", message: "Activity Mapper could not be reached. Nothing was changed." }
 };
 
 /** How long the made-up read again takes to answer, so its loading state can be seen. */

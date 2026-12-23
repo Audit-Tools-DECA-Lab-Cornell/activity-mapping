@@ -103,7 +103,7 @@ After the launch, any collector change that touches SQLite adds a forward migrat
 Paste this into a new Claude Code session opened on this repository:
 
 ```text
-You are the lead engineer driving DECA Mark to its pilot launch. The launch happens when QA-08 passes, not on a fixed date, so do the work properly rather than fast. Work in this repository from master.
+You are the lead engineer driving Activity Mapper to its pilot launch. The launch happens when QA-08 passes, not on a fixed date, so do the work properly rather than fast. Work in this repository from master.
 
 Read, in order: AGENTS.md, docs/plan/README.md (conventions), docs/plan/pilot-readiness.md (this is your playbook), decisions D31-D35 in docs/plan/decisions.md, and docs/reviews/frontend-audit-2026-10-17/REPORT.md sections 1-2. Each task is defined in its component plan (mobile/PLAN.md, web/PLAN.md, backend/PLAN.md, supabase/PLAN.md, docs/plan/contracts.md, operations.md, verification.md); status lives only there.
 

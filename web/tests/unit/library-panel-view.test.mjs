@@ -129,12 +129,12 @@ const FAILURE = { code: "unavailable", kind: "retry", message: "The library did 
 const SIGNED_OUT = {
 	code: "unknown",
 	kind: "retry",
-	message: "You were signed out. Open Activity Maps in another tab, sign in, then try again here."
+	message: "You were signed out. Open Activity Mapper in another tab, sign in, then try again here."
 };
 const UPDATED = {
 	code: "unknown",
 	kind: "rejected",
-	message: "Activity Maps was updated while this page was open. Reload the page and try again."
+	message: "Activity Mapper was updated while this page was open. Reload the page and try again."
 };
 const detailsToggle = (tree, item) =>
 	row(tree, item).find(node => node.type === "button" && /^Details/.test(text(node)));
@@ -510,7 +510,7 @@ test("the panel waits for the library, and a failed read offers to try again", a
 	await act(async () => state.props.actions.props.onClick());
 	assert.equal(retried, 1);
 
-	// A page older than Activity Maps needs a reload: it says so, and offers no Try again.
+	// A page older than Activity Mapper needs a reload: it says so, and offers no Try again.
 	await view.rerender({ load: { status: "failed", failure: UPDATED } });
 	const refused = view.tree.root.findByType("ScreenState");
 	assert.equal(refused.props.title, "Couldn't open the library.");
@@ -648,7 +648,7 @@ test("a failed read says why, and offers Try again only when that can help", asy
 	assert.match(text(signedOut.toJSON()), new RegExp(`not linked to its variable\\. ${SIGNED_OUT.message} Try again`));
 	assert.equal(retryButton(signedOut).length, 1);
 
-	// A page older than Activity Maps needs a reload; Try again would fail the same way.
+	// A page older than Activity Mapper needs a reload; Try again would fail the same way.
 	const updated = await source(sourceTag(AGE1), { status: "failed", failure: UPDATED });
 	assert.match(text(updated.toJSON()), new RegExp(`not linked to its variable\\. ${UPDATED.message}`));
 	assert.deepEqual(retryButton(updated), []);

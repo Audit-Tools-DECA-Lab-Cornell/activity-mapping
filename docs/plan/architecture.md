@@ -1,6 +1,6 @@
 # Architecture: target system, layering, security rules
 
-This file is part of the [DECA Mark production plan](README.md) and defines no tasks. It describes the shape that every task builds toward. When a task and this file disagree, stop and ask; do not quietly pick one.
+This file is part of the [Activity Mapper production plan](README.md) and defines no tasks. It describes the shape that every task builds toward. When a task and this file disagree, stop and ask; do not quietly pick one.
 
 ## Current implementation boundary (reconciled 2026-10-15)
 
@@ -39,7 +39,7 @@ flowchart LR
 ## Security rules
 
 1. **Every write goes through FastAPI.** Neither client writes to Postgres or Storage directly, except for uploading to a Storage URL the API has signed.
-2. **The Data API stays closed for DECA Mark schemas.**
+2. **The Data API stays closed for Activity Mapper schemas.**
    - `fieldmaps`, `fieldmaps_private`, `fieldmaps_auth_hooks` and `gis` are never exposed or granted to `anon`, `authenticated` or `service_role`.
    - DB-04 adds the **global** default-privilege revoke for functions (a per-schema revoke is a no-op; verified), plus a coverage test.
 3. **There are three read paths, each with its own boundary:**
@@ -73,9 +73,11 @@ flowchart LR
 
 | Environment | Supabase | PowerSync | API | Web | Mobile |
 |---|---|---|---|---|---|
-| local | `supabase start` (Mailpit, `auth` schema, PostGIS) from DB-02 | none: sync flows are tested against staging (MOB-21) | `uv run` or Docker against local Supabase | `pnpm dev` | dev build with `APP_ENV=development` (`com.fieldmaps.collector.local`) |
-| staging | the current project `lezmqhuucfwqknspgcdy` | Cloud Free (OPS-08) | Render staging (OPS-04) | Vercel preview | EAS `preview` (`com.fieldmaps.collector.dev`, D15) |
+| local | `supabase start` (Mailpit, `auth` schema, PostGIS) from DB-02 | none: sync flows are tested against staging (MOB-21) | `uv run` or Docker against local Supabase | `pnpm dev` | dev build with `APP_ENV=development` |
+| staging | the current project `lezmqhuucfwqknspgcdy` | Cloud Free (OPS-08) | Render staging (OPS-04) | Vercel preview | EAS `preview` |
 | production | a new project, Pro (OPS-09) | Cloud Pro | Render production | Vercel production | EAS `production` |
+
+See the [collector configuration](../../mobile/README.md#enable-the-connected-development-slice) for the current native IDs. D15 describes the pre-rename staging transition.
 
 Each environment gets its own PowerSync instance and replication slot. Never point two PowerSync instances at one Supabase project; slots are limited (see [sync-powersync.md](sync-powersync.md#source-database)).
 

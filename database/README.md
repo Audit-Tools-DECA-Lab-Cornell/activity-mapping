@@ -1,4 +1,4 @@
-# DECA Mark database tests
+# Activity Mapper database tests
 
 Planning checkpoint: [current roadmap, 2026-10-15](../docs/plan/current-state.md). DB-19/BE-22 and DB-18 provide current local fixtures; hosted schema reconciliation and integrated QA-07 remain open.
 

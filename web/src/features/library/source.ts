@@ -99,7 +99,7 @@ export const USAGE_UNCHECKED = "Couldn't check how many saved forms use it now."
 
 /**
  * Whether reading again can answer differently. Not after a refusal: no access, a project that is gone, or a
- * page older than Activity Maps, which needs a reload. Signed out still can, once the person signs in.
+ * page older than Activity Mapper, which needs a reload. Signed out still can, once the person signs in.
  */
 export function retryHelps(failure: Failure): boolean {
 	return failure.kind !== "rejected";

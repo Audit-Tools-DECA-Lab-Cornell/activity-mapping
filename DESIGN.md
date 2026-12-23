@@ -1,6 +1,6 @@
-# Contour, the Activity Maps design system
+# Contour, the Activity Mapper design system
 
-This file is the design source of truth for the web workspace and the mobile collector: how Activity Maps looks, moves and speaks on screen. Every screen is built against it. [PRODUCT.md](PRODUCT.md) owns who the product is for, the honesty rules, the register by audience and the glossary. Token values and the state vocabulary are data in [`contracts/contour.json`](contracts/contour.json). If a value here disagrees with that file, the file wins and this one is corrected.
+This file is the design source of truth for the web workspace and the mobile collector: how Activity Mapper looks, moves and speaks on screen. Every screen is built against it. [PRODUCT.md](PRODUCT.md) owns who the product is for, the honesty rules, the register by audience and the glossary. Token values and the state vocabulary are data in [`contracts/contour.json`](contracts/contour.json). If a value here disagrees with that file, the file wins and this one is corrected.
 
 The designs are four PDFs: Contour system (12 pages), Project workspace (19), Organization, auth and public pages (19) and Mobile collector (31). A reference such as *System 4*, *Project 10*, *Org 13* or *Mobile 16* is a page in that order.
 
@@ -65,7 +65,7 @@ Contour is one light system for the collector and the workspace. It has a pale l
 | 01 | **One filled magenta button per screen** | The thing to do now. In the collector the chosen answer is magenta too. Table selection, focus and navigation use ink. | `primary` once. `ink` for the strong second action, `outline` for the rest. On an answer step the chosen tile is the magenta, so the step's own action ("Review") is ink. Accent text links may appear beside it. On a screen whose one action is destructive, `danger-filled` takes the magenta's place. A dev-only check warns when two primary buttons are mounted. |
 | 02 | **State is a glyph, a word and a colour** | Never colour alone. The five queue states keep the same glyph everywhere. | Render every state through `StateText` or `StateBadge` from the generated vocabulary (§6). Never hand-write a state, and never show a coloured dot without its word. |
 | 03 | **Map colours stay on the map** | Zones and observations are violet. Interface state colours never appear on the plan. | No saved, waiting, uploaded, attention or held colour inside a map canvas. Violet appears outside a map only in a legend that describes the map, and in the brand mark, which is the purple app icon (D29). |
-| 04 | **Mono for things you might read aloud** | IDs, versions, counts and codes. Sentences stay in Geologica. | `OBS-0248`, `v3`, `demo-v1`, `DECA2026`, `84 MB`, "4 of 6", "2 / 3". A count inside a sentence or heading stays in Geologica: "14 observations across three zones." |
+| 04 | **Mono for things you might read aloud** | IDs, versions, counts and codes. Sentences stay in Geologica. | `OBS-0248`, `v3`, `demo-v1`, `MAPS2026`, `84 MB`, "4 of 6", "2 / 3". A count inside a sentence or heading stays in Geologica: "14 observations across three zones." |
 | 05 | **Labels wrap** | Long answer labels grow the tile. Nothing truncates with an ellipsis. | No `text-overflow: ellipsis`, no `line-clamp`, no `numberOfLines`. Rows and tiles grow. Tab bars and chip rows scroll sideways instead of cutting a label. |
 | 06 | **Day first** | The collector opens in Day. Dusk is a choice in Preferences, and the map palette switches on its own setting. | Day everywhere by default, on both apps. Dusk is reviewed screen by screen, but nothing is designed Dusk-first. |
 
@@ -154,7 +154,7 @@ Each state has a strong colour for its glyph and word, and a soft fill for notes
 | `small` | 14 / 20 | 400 | 0 | Geologica | Meta lines, hints, footnotes and reasons |
 | `monoLabel` | 13 / 18 | 500 | +0.06, caps | Spline Sans Mono | Eyebrows, column labels, the header role (MANAGER), "PROPOSAL U5" |
 | `monoData` | 14 / 20 | 400 (up to 600) | 0 | Spline Sans Mono | "OBS-0248 · MAP v3 · FORM demo-v1 · 84 MB" |
-| `monoCode` | 40 / 48 | 600 | +0.14 | Spline Sans Mono | Verification and join codes: `DECA2026` |
+| `monoCode` | 40 / 48 | 600 | +0.14 | Spline Sans Mono | Verification and demo join codes: `730518`, `MAPS2026` |
 | `monoTitle` | 40 / 46 | 600 | −0.01 | Spline Sans Mono | An ID as a page title: `OBS-0244` |
 
 **Mobile** (`type.mobile`)
@@ -172,7 +172,7 @@ Each state has a strong colour for its glyph and word, and a soft fill for notes
 | `smallStrong` | 14 / 19 | 600 | 0 | State words in rows, dock labels |
 | `monoLabel` | 13 / 17 | 500 | +0.06, caps | "NEXT OBSERVATION", "QUESTION 2 · PLAY" |
 | `monoData` | 14 / 19 | 400 | 0 | "MAP v3", "2 on device", "60 of 126 MB" |
-| `monoCode` | 28 / 34 | 600 | +0.14 | Code fields: `730518`, `DECA2026` |
+| `monoCode` | 28 / 34 | 600 | +0.14 | Code fields: `730518`, `MAPS2026` |
 | `monoTitle` | 34 / 40 | 600 | −0.01 | An ID as a title: `OBS-0249` on the Saved card |
 
 ### Shape
@@ -353,7 +353,7 @@ A pill with a verb + object label (`body` at 600 on the web, `answer` at 600 in 
 ### InnerPanel and slot
 
 - **`InnerPanel`.** r 20, 1 px `line`, no ledge, `island` fill. It holds a map frame or the selected-record panel inside an island.
-- **The `well` variant** has a well fill and no border. It is for a code shown once ("COPY THIS CODE NOW · `DECA2026`"), the workspace address, and the review panel's "Scroll · 2 more answers" hint.
+- **The `well` variant** has a well fill and no border. It is for a code shown once ("COPY THIS CODE NOW · `MAPS2026`"), the workspace address, and the review panel's "Scroll · 2 more answers" hint.
 - **A dashed slot** marks where something will appear: a dashed `edge` border, a centred icon and a `small` `ink2` line. Examples: "QR for the redeem link appears here", and "The map appears here once the package is on this device."
   - The collector's empty map slot carries faint, still contour lines.
   - A slot is not a control and has no hover.
@@ -457,9 +457,9 @@ A pill with a verb + object label (`body` at 600 on the web, `answer` at 600 in 
 
 ### Navigation
 
-- **The brand mark** is the purple Activity Maps app icon, everywhere: the web header, favicon and install icon, the collector's headers, Welcome and loading screens, the phone's launcher and the store listing (D29). It is drawn as a rounded square, the shape a launcher gives the icon. It is artwork, not tokens, so it is the same in Day and Dusk. The web draws `web/public/icons/icon.svg`; the collector's `Logo` draws `mobile/src/ui/brand-artwork.ts`, which a test holds to `mobile/assets/icon-source/icon.svg`. Change the icon in `generate.py` first. There is no second mark.
+- **The brand mark** is the purple Activity Mapper app icon, everywhere: the web header, favicon and install icon, the collector's headers, Welcome and loading screens, the phone's launcher and the store listing (D29). It is drawn as a rounded square, the shape a launcher gives the icon. It is artwork, not tokens, so it is the same in Day and Dusk. The web draws `web/public/icons/icon.svg`; the collector's `Logo` draws `mobile/src/ui/brand-artwork.ts`, which a test holds to `mobile/assets/icon-source/icon.svg`. Change the icon in `generate.py` first. There is no second mark.
 - **Web header.** 72 tall.
-  - Left: the brand mark (the purple app icon, 36 px) and "Activity Maps", then the org `Switcher`, "/" in `ink2`, and the project `Switcher`.
+  - Left: the brand mark (the purple app icon, 36 px) and "Activity Mapper", then the org `Switcher`, "/" in `ink2`, and the project `Switcher`.
   - Right: the `CommandPalette` field, the `RoleLabel` ("MANAGER") and the `Avatar`, which opens the account menu with Day / Dusk.
   - The 404, error and observer-handoff pages show the org header without tabs.
 - **`InkTabs`** (web).
@@ -765,7 +765,7 @@ Motion conveys state, never decoration. Tokens are in `contour.json` → `motion
 - **Filters** update instantly. "14 of 14 shown" sits in a live region, and "Clear filters" returns focus to the first filter.
 - **New invitation.**
   - The link (`/invite#t=…`) and the 8-character code appear once, each with a Copy button. Copy turns into "Copied ✓" for `copied`.
-  - The note reads "Activity Maps does not send email. Send the link or the code yourself. It is shown only once."
+  - The note states whether Activity Mapper queued email, could not send it, or was not asked to send it. People can also share the link or code themselves.
 - **Publishing.** The confirm checkbox enables "Publish demo-v2", and the reason shows until it is ticked. Afterwards the version history updates.
 - **Map packages.**
   - The step lives in `?step=`, so Back works.
@@ -873,7 +873,7 @@ Each surface also has an `edge` colour in the file. The values above are copied 
   - A time in its own column or in the timeline gutter is mono.
   - A time inside a sentence or a meta line stays in Geologica: "Showing what loaded at 11:36."
 - **Loading text** ends with one ellipsis character: "Loading observations…". Nothing else uses an ellipsis.
-- **Mono strings.** IDs are `OBS-0244` and references `REQ-7F3A-21`. Versions are `v3` and form IDs `demo-v1`, `janet-test-v1`. Codes are `DECA2026`. In headers and eyebrows they read "MAP v3 · FORM demo-v1", with the label part uppercase and the ID as it is.
+- **Mono strings.** IDs are `OBS-0244` and references `REQ-7F3A-21`. Versions are `v3` and form IDs `demo-v1`, `janet-test-v1`. The demo join code is `MAPS2026`. In headers and eyebrows they read "MAP v3 · FORM demo-v1", with the label part uppercase and the ID as it is.
 - **Eyebrows** are `monoLabel` and uppercase by style: "REVIEW · BEFORE SAVING", "PLAY STUDY · SITE", "QUESTION 2 · PLAY".
 - **Proper names keep their case:** Play Study, DECA Lab, Riverside, North meadow.
 - **No emoji.** The only symbols are those the designs use: ✓ in a confirmed counter or "Copied ✓", ↑ in "north ↑", ⌘ in shortcuts, and →.

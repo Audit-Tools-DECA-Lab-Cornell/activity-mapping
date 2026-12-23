@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import geometryCases from "@contracts/zones/geometry.cases.json";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { Coordinate } from "../domain/observation";
@@ -35,9 +35,7 @@ const casesSchema = z.object({
 		.min(1),
 });
 
-const cases = casesSchema.parse(
-	JSON.parse(readFileSync(new URL("../../../contracts/zones/geometry.cases.json", import.meta.url), "utf8")),
-);
+const cases = casesSchema.parse(geometryCases);
 
 /** A zone from one rings array per part, with its box worked out (never used for attribution). */
 function zone(id: string, parts: readonly (readonly (readonly Coordinate[])[])[]): SiteZone {

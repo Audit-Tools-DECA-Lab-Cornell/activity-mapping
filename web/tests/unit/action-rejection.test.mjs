@@ -63,7 +63,7 @@ test("a redirect is not a failure: it is rethrown so the router still follows it
 test("the copy for a page older than the server's build is the sentence D34 sets, word for word", () => {
 	assert.equal(
 		rejectionCopy("updated", "kept", "Nothing was saved."),
-		"Activity Maps was updated while this page was open. Nothing was saved. Copy your wording, reload, then paste and save."
+		"Activity Mapper was updated while this page was open. Nothing was saved. Copy your wording, reload, then paste and save."
 	);
 });
 
@@ -75,7 +75,7 @@ test("an unknown outcome never claims that nothing was saved, whatever the scree
 	}
 	assert.equal(
 		rejectionCopy("unknown", "kept", "Nothing was saved."),
-		"Activity Maps could not confirm the save. Your wording is still here. Save again when you are connected."
+		"Activity Mapper could not confirm the save. Your wording is still here. Save again when you are connected."
 	);
 	assert.equal(rejectionCopy("unknown", "reload", "Nothing was created."), UNCONFIRMED_CHANGE_COPY);
 });
@@ -87,7 +87,7 @@ test("a read can say nothing changed, because it only reads", () => {
 	);
 	assert.match(
 		rejectionCopy("updated", "read", "Nothing more was loaded."),
-		/^Nothing more was loaded\. Activity Maps was updated/
+		/^Nothing more was loaded\. Activity Mapper was updated/
 	);
 	assert.match(rejectionCopy("signed-out", "read", "Nothing more was loaded."), /^You were signed out\./);
 });
@@ -120,11 +120,11 @@ test("rejected() is the failure result a screen already shows", () => {
 test("a sign-in form that rejects is not told its first send was or was not heard", () => {
 	assert.equal(
 		authRejectionCopy(new TypeError("Failed to fetch")),
-		"Activity Maps could not confirm that. Check your connection and try again."
+		"Activity Mapper could not confirm that. Check your connection and try again."
 	);
 	assert.match(
 		authRejectionCopy(new UnrecognizedActionError("x")),
-		/^Activity Maps was updated while this page was open\./
+		/^Activity Mapper was updated while this page was open\./
 	);
 });
 

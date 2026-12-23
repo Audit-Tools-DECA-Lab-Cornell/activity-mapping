@@ -3,7 +3,7 @@ import { formatCount, roundLabel } from "../labels";
 import { addDays, type Clock } from "../time";
 
 /**
- * Observation exports are made by DECA Mark for the same filters the page applies (contract "Observation
+ * Observation exports are made by Activity Mapper for the same filters the page applies (contract "Observation
  * reads, filters and exports"): one ZIP holding the observations as CSV or GeoJSON, a codebook of every
  * column, the forms they were answered with and the zone boundaries they were recorded on. The browser only
  * names the file and says what it holds. Pure, so the unit tests load it.
@@ -47,7 +47,7 @@ export type ScopeWords = {
 
 /**
  * The scope as lines a person can check before downloading: each filter, how zones match, and the days in
- * the project's time zone with the exact instants DECA Mark compares (`to` is included, so the end is the
+ * the project's time zone with the exact instants Activity Mapper compares (`to` is included, so the end is the
  * start of the next day).
  */
 export function scopeLines(scope: ScopeWords, clock: Pick<Clock, "dayStart" | "keyLabel" | "timeZone">): string[] {

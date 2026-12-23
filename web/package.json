@@ -1,11 +1,11 @@
 {
-	"name": "decamark-web",
-	"description": "Offline field collection prototype with QGIS and ArcGIS handoff",
+	"name": "activity-mapper-web",
+	"description": "Activity Mapper research workspace for maps, forms, and field observations",
 	"author": "@pratyush1712",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/pratyush1712/ArcGIS"
+		"url": "https://github.com/Audit-Tools-DECA-Lab-Cornell/activity-mapping"
 	},
 	"version": "0.1.0",
 	"private": true,

@@ -1,26 +1,26 @@
-# FieldMaps screenshot capture: phase 1
+# Activity Mapper screenshot capture: phase 1
 
 ## Research carried over from COPA and YEE
 
 - COPA/YEE web: `tests/visual/catalog.spec.ts` and the `capture-local-screenshots.mjs` wrapper use Playwright, role-aware routes, curated interaction states, scroll frames, and a manifest. Their 1728 × 1117 / 2× desktop frames are useful as marketing source material.
 - COPA/YEE mobile: `scripts/capture-screenshots.mjs` uses Expo Router deep links, `xcrun simctl` and `adb`, different iPhone/iPad/Android targets, device screenshots and manifests; it also includes app-specific deep-link auth/reset and backend ID discovery.
-- FieldMaps differs: its existing `web/e2e/support/{auth,manifest,routes,scan}.ts`, `web/playwright.config.ts` and `scripts/e2e-local.sh` already provide a local-only seeded workspace and role storage states, with Day/Dusk and four viewport projects. Reuse these, do not duplicate auth or talk to hosted services.
-- FieldMaps Expo Router has **protected route groups**. It does **not** implement COPA/YEE screenshot bootstrap query parameters. The capture script must not try to transplant their reset/login/deep-link contract.
+- Activity Mapper differs: its existing `web/e2e/support/{auth,manifest,routes,scan}.ts`, `web/playwright.config.ts` and `scripts/e2e-local.sh` already provide a local-only seeded workspace and role storage states, with Day/Dusk and four viewport projects. Reuse these, do not duplicate auth or talk to hosted services.
+- Activity Mapper's Expo Router has **protected route groups**. It does **not** implement COPA/YEE screenshot bootstrap query parameters. The capture script must not try to transplant their reset/login/deep-link contract.
 
 ## Install without pushing to GitHub
 
 Unpack the kit, then from the **kit** directory run:
 
 ```bash
-node install.mjs --repo /path/to/Field-Maps --dry-run
-node install.mjs --repo /path/to/Field-Maps
+node install.mjs --repo /path/to/activity-mapping --dry-run
+node install.mjs --repo /path/to/activity-mapping
 ```
 
 The installer adds scripts and the assets placeholder, updates existing `web/playwright.config.ts` tablet project test-matches, and adds root package aliases. It does not branch, commit, push, rewrite other files, or read secret `.env` files.
 
 ## Web: first batch
 
-Prerequisites: Node 24, pnpm 10.17.1, Docker, uv, and the existing FieldMaps `web/` dependencies / Playwright Chromium. The existing `scripts/e2e-local.sh` brings up local Supabase, API, synthetic workspace, and web app.
+Prerequisites: Node 24, pnpm 10.17.1, Docker, uv, and the existing `web/` dependencies / Playwright Chromium. The existing `scripts/e2e-local.sh` brings up local Supabase, API, synthetic workspace, and web app.
 
 ```bash
 pnpm screenshots:web
@@ -41,9 +41,9 @@ Outputs (gitignored) are in `assets/screenshots/web/raw/...`, with an independen
 
 ## Mobile: first batch
 
-Prerequisites: a locally installed **development build** of FieldMaps, Metro if the build requires it, and either a booted iPhone/iPad simulator (`xcrun simctl`) or a connected Android device/emulator (`adb`). Only capture accounts and data that are safe to publish.
+Prerequisites: a locally installed **Activity Mapper development build**, Metro if the build requires it, and either a booted iPhone/iPad simulator (`xcrun simctl`) or a connected Android device/emulator (`adb`). Automated capture opens `activitymapper://`, which earlier native builds do not register. Only capture accounts and data that are safe to publish.
 
-The script **does not sign in, seed, reset, or edit storage**. This is intentional: FieldMaps uses actual Auth gating, unlike the screenshot bootstrap hooks in COPA/YEE. For each run choose the account state and app theme yourself. The recorded `--theme` is metadata, not a theme switch; FieldMaps saves `fm.pref.screen` inside SQLite rather than following the OS theme toggle. Use the in-app Day/Dusk preference before the run.
+The script **does not sign in, seed, reset, or edit storage**. Activity Mapper uses actual Auth gating, unlike the screenshot bootstrap hooks in COPA/YEE. For each run choose the account state and app theme yourself. The recorded `--theme` is metadata, not a theme switch; the app saves `fm.pref.screen` inside SQLite rather than following the OS theme toggle. Use the in-app Day/Dusk preference before the run.
 
 ```bash
 pnpm screenshots:mobile --list

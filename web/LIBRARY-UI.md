@@ -144,7 +144,7 @@ As built (WEB-63). These points were not in the design above:
 - **Code and level** are asked once, on a new variable, and are fixed afterwards. A taken code is said on the field: "This library already has a variable with the code Age1."
 - **Read-only lines for the other levels:** "Organization variables are changed by the organization's owners and admins." and "This project's variables are changed by its managers."
 - **Usage lists the variables whose rule needs this one.** An empty list is not proof that the variable can be deleted, because a variable in another project may need it. The API decides, and the refusal names what needs it.
-- **A lost reply is read back, never sent again.** A new variable that may have landed is offered to open and check. A change is looked up, and when the look-up fails too the editor says "Activity Maps could not confirm the save. Your wording is still here. Check again before you save again." with Check again.
+- **A lost reply is read back, never sent again.** A new variable that may have landed is offered to open and check. A change is looked up, and when the look-up fails too the editor says "Activity Mapper could not confirm the save. Your wording is still here. Check again before you save again." with Check again.
 - **An answer that arrives late loses nothing and moves nobody.** Someone who has left the page is told what was saved or deleted and stays where they are. Text typed while a save was on its way stays, unsaved: "What you changed while it saved is still here. Save changes to keep it." Leaving during a save, or after an unconfirmed one, says that it may have gone through.
 
 ## 5. Form editor

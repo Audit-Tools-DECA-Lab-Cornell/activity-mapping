@@ -9,24 +9,28 @@ const connection = publicConfigSchema.parse(
 	JSON.parse(readFileSync(`${__dirname}/config/${environment}.json`, "utf8")),
 );
 
+/** Use one native identifier across both platforms; Android package segments cannot contain hyphens. */
+const applicationId = `com.decalab.activitymapper${connection.bundleIdSuffix}`;
+
 const base = {
-	name: "Activity Maps",
-	slug: "fieldmaps-mobile",
-	version: "0.3.0",
-	scheme: "decamark",
+	name: "Activity Mapper",
+	slug: "activity-mapper",
+	version: "1.0.0",
+	// Expo prefers the first scheme; keep the old one registered for existing links.
+	scheme: ["activitymapper", "decamark"],
 	orientation: "default",
 	userInterfaceStyle: "automatic",
 	icon: "./assets/icon.png",
 	ios: {
 		supportsTablet: true,
-		bundleIdentifier: "com.fieldmaps.collector.dev",
+		bundleIdentifier: applicationId,
 		requireFullScreen: true,
 		infoPlist: {
 			ITSAppUsesNonExemptEncryption: false,
 		},
 	},
 	android: {
-		package: "com.fieldmaps.collector.dev",
+		package: applicationId,
 		adaptiveIcon: {
 			foregroundImage: "./assets/adaptive-icon.png",
 			monochromeImage: "./assets/adaptive-icon-monochrome.png",
@@ -59,7 +63,7 @@ const base = {
 			"expo-location",
 			{
 				locationWhenInUsePermission:
-					"Activity Maps shows where you are on the site map while you collect, so you can find your place. Your location is never saved with an observation or sent anywhere.",
+					"Activity Mapper shows where you are on the site map while you collect, so you can find your place. Your location is never saved with an observation or sent anywhere.",
 				locationAlwaysAndWhenInUsePermission: false,
 				locationAlwaysPermission: false,
 				motionUsagePermission: false,
@@ -83,8 +87,6 @@ const base = {
 
 export default {
 	...base,
-	ios: { ...base.ios, bundleIdentifier: `com.fieldmaps.collector${connection.bundleIdSuffix}` },
-	android: { ...base.android, package: `com.fieldmaps.collector${connection.bundleIdSuffix}` },
 	// Expo turns null extras into objects; omit the unset endpoint and restore null at runtime.
 	extra: {
 		...base.extra,

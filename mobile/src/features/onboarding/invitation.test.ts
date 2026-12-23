@@ -15,14 +15,14 @@ import {
 
 describe("join codes", () => {
 	it("keeps letters and digits in upper case, at most eight, from a typed or linked code", () => {
-		expect(joinCodeOf("deca-2026")).toBe("DECA2026");
-		expect(joinCodeOf(" DECA 2026 extra")).toBe("DECA2026");
-		expect(joinCodeOf(["deca2026", "other"])).toBe("DECA2026");
+		expect(joinCodeOf("maps-2026")).toBe("MAPS2026");
+		expect(joinCodeOf(" MAPS 2026 extra")).toBe("MAPS2026");
+		expect(joinCodeOf(["maps2026", "other"])).toBe("MAPS2026");
 		expect(joinCodeOf(undefined)).toBe("");
 	});
 
-	it("resolves the preview invitation for DECA2026 on preview data", () => {
-		const lookup = previewLookup("deca2026");
+	it("resolves the preview invitation for MAPS2026 on preview data", () => {
+		const lookup = previewLookup("maps2026");
 		expect(lookup.status).toBe("found");
 		if (lookup.status === "found") {
 			expect(lookup.invitation.project).toBe("Play Study");
@@ -43,7 +43,7 @@ describe("join codes", () => {
 	});
 
 	it("does not look up a code that is not eight characters", () => {
-		expect(previewLookup("DECA20")).toEqual({ status: "incomplete" });
+		expect(previewLookup("MAPS20")).toEqual({ status: "incomplete" });
 	});
 });
 
@@ -56,9 +56,9 @@ describe("invitations from the server", () => {
 	} as const;
 
 	it("shows what POST /v1/invitations/preview returned, with no invented inviter or sites", () => {
-		const invitation = invitationFromPreview("DECA2026", preview);
+		const invitation = invitationFromPreview("MAPS2026", preview);
 		expect(invitation).toEqual({
-			code: "DECA2026",
+			code: "MAPS2026",
 			organization: "DECA Lab",
 			project: "Play Study",
 			role: "observer",

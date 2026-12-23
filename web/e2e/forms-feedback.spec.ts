@@ -30,7 +30,7 @@ test("editor reorders, renames a conditional parent, and saves bounds across rel
 				label: "Parent answer",
 				act: "Record",
 				kind: "one",
-				source: "Added in Activity Maps — no workbook row",
+				source: "Added in Activity Mapper — no workbook row",
 				options: [
 					{ code: "yes", label: "Yes" },
 					{ code: "no", label: "No" }
@@ -43,7 +43,7 @@ test("editor reorders, renames a conditional parent, and saves bounds across rel
 				label: "Conditional count",
 				act: "Record",
 				kind: "number",
-				source: "Added in Activity Maps — no workbook row"
+				source: "Added in Activity Mapper — no workbook row"
 			},
 			{
 				id: "free",
@@ -53,7 +53,7 @@ test("editor reorders, renames a conditional parent, and saves bounds across rel
 				act: "Record",
 				kind: "text",
 				maxLength: 200,
-				source: "Added in Activity Maps — no workbook row"
+				source: "Added in Activity Mapper — no workbook row"
 			}
 		]
 	};

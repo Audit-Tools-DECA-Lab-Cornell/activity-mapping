@@ -52,9 +52,9 @@ describe("device projects from /v1/me", () => {
 		});
 	});
 
-	it("names Activity Maps when the account is not in the project's organization", () => {
-		expect(FALLBACK_ORG).toBe("Activity Maps");
-		expect(training?.org).toBe("Activity Maps");
+	it("names Activity Mapper when the account is not in the project's organization", () => {
+		expect(FALLBACK_ORG).toBe("Activity Mapper");
+		expect(training?.org).toBe("Activity Mapper");
 	});
 
 	it("lists Training's sites from the server like any other project's, never a bundled one", () => {

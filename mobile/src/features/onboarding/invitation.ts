@@ -6,7 +6,7 @@ import type { ScopeItem } from "./components";
 /**
  * Join codes and invitations (MOB-06). On device data a code is looked up with
  * `POST /v1/invitations/preview` and accepted with `POST /v1/invitations/redeem`; preview data resolves
- * only the fixture code `DECA2026`, and sends nothing. Nothing is joined without the confirm screen.
+ * only the fixture code `MAPS2026`, and sends nothing. Nothing is joined without the confirm screen.
  * Pure: the screens reach the API through `use-invitations`.
  */
 
@@ -56,9 +56,10 @@ export const UNKNOWN_CODE = "We could not find a project for that code. Check it
 export const ALREADY_MEMBER = "You may already be in this project.";
 export const EXPIRED_CODE = "This invitation has expired. Ask your coordinator for a new code.";
 export const JOIN_OFFLINE = "Joining needs a connection. Your code is kept; try again when you have signal.";
-export const JOIN_SERVER = "The Activity Maps server could not answer. Your code is kept; try again in a few minutes.";
+export const JOIN_SERVER =
+	"The Activity Mapper server could not answer. Your code is kept; try again in a few minutes.";
 export const JOIN_SESSION =
-	"The server did not accept your sign-in. Your code is kept; close and reopen Activity Maps, then try again.";
+	"The server did not accept your sign-in. Your code is kept; close and reopen Activity Mapper, then try again.";
 export const JOIN_REFUSED = "This code could not be used. Check it with your coordinator.";
 export const JOIN_DELETED = "This account was deleted. Nothing was joined.";
 /** A link whose code is cut short. */

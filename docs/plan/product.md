@@ -1,6 +1,6 @@
 # Product: stakeholders, roles and journeys
 
-This file is part of the [DECA Mark production plan](README.md) and defines no tasks. It answers two questions: who the system serves, and what "pilot-ready" means. Architecture is in [architecture.md](architecture.md); contracts are in [contracts.md](contracts.md).
+This file is part of the [Activity Mapper production plan](README.md) and defines no tasks. It answers two questions: who the system serves, and what "pilot-ready" means. Architecture is in [architecture.md](architecture.md); contracts are in [contracts.md](contracts.md).
 
 Current implementation and remaining acceptance are summarized in [current position](current-state.md). Journeys below define pilot requirements, including uncompleted mobile/operations gates; they are not a claim that every step works today.
 

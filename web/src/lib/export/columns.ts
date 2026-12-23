@@ -1,6 +1,8 @@
+import { PRODUCT_NAME } from "@/lib/brand";
+
 /**
  * The columns of an observation export, and the codebook that describes them, so a file and its codebook
- * always agree. Pure, with no imports, so tests and other modules load it directly.
+ * always agree. Product wording can change without changing the column keys.
  *
  * Record columns come first, then one column per question. Round columns follow the collector's
  * `roundColumns` (`mobile/src/domain/rounds.ts`): `Rel_Round` and `First_Round`, "yes" or "no", left
@@ -46,7 +48,7 @@ export const RECORD_COLUMNS: readonly RecordColumn[] = [
 	},
 	{ column: "observer", label: "Observer initials", type: "text" },
 	{ column: "observed_at", label: "When the observation was made (ISO 8601)", type: "date and time" },
-	{ column: "received_at", label: "When Activity Maps received it (ISO 8601)", type: "date and time" },
+	{ column: "received_at", label: `When ${PRODUCT_NAME} received it (ISO 8601)`, type: "date and time" },
 	{ column: "form_version", label: "Form version the observer answered", type: "text" },
 	{ column: "revision", label: "Record revision", type: "number" },
 	{ column: "longitude", label: "Longitude, EPSG:4326; empty for inventory records (whole zone)", type: "number" },

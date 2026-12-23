@@ -168,7 +168,7 @@ test("a refusal whose blockers cannot be read, or name none, still deletes nothi
 		assert.equal(result.reload, true, "the dialog offers Reload, not Delete");
 		assert.match(
 			result.message,
-			/^Nothing was deleted\. Other variables or templates still need this variable, but Activity Maps did not say which\./
+			/^Nothing was deleted\. Other variables or templates still need this variable, but Activity Mapper did not say which\./
 		);
 	}
 	assert.equal(api.reads.length, 0);
@@ -215,7 +215,7 @@ test("a delete that was not answered is checked by reading the variable, never b
 	};
 	assert.deepEqual(await deleteVariableAction(request()), {
 		status: "gone",
-		message: "Activity Maps did not confirm the delete, and the variable is no longer in the library."
+		message: "Activity Mapper did not confirm the delete, and the variable is no longer in the library."
 	});
 	assert.equal(api.deletes.length, 1);
 	assert.deepEqual(api.reads, [["project", PROJECT, AGE1.id]]);

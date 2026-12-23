@@ -50,6 +50,8 @@ test("the blank form has one starter question and passes the form checker", () =
 	assert.equal(blank.title, "My form");
 	assert.equal(blank.status, "draft");
 	assert.equal(blank.questions.length, 1);
+	assert.equal(blank.source, "Written in Activity Mapper");
+	assert.equal(blank.questions[0].source, "Added in Activity Mapper — no workbook row");
 	accepted(blank);
 });
 
@@ -77,6 +79,7 @@ test("a question added to a draft is checked like any other, and gets an id of i
 	const added = raw.addQuestion(blank, "Record", "one", "Is it raining?");
 	assert.equal(added.id, "is_it_raining");
 	assert.equal(added.raw.questions.at(-1).id, "is_it_raining");
+	assert.equal(added.raw.questions.at(-1).source, "Added in Activity Mapper — no workbook row");
 	assert.deepEqual(
 		added.raw.questions.at(-1).options.map(option => option.code),
 		["yes", "no"]

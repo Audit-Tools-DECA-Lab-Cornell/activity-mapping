@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { IDLE, sameProfile, settleSave, shownAnswer } from "@/features/account/answer.ts";
+import { load } from "./unit/support.mjs";
+
+const { IDLE, sameProfile, settleSave, shownAnswer } = await load("features/account/answer.ts");
 
 const typed = { displayName: "  Pratyush Sudhakar ", initials: "PS", locale: " en-US" };
 const kept = { displayName: "Pratyush Sudhakar", initials: "PS", locale: "en-US" };

@@ -51,7 +51,7 @@ const TAKEN = {
 const DIALOG = "Save to library";
 /** The Level field's option for the site's library. */
 const AT_SITE = `site-${SITE.id}`;
-const CHECKING = /Activity Maps did not confirm the save\. Checking the library…/;
+const CHECKING = /Activity Mapper did not confirm the save\. Checking the library…/;
 
 /** The form editor on a draft, with the settings of one question on screen. */
 async function editor(id) {

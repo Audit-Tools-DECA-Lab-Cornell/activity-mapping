@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 case "${1:-guide}" in
   guide|--help|-h)
     printf '%s\n' \
-      'DECA Mark database migrations (Supabase CLI 2.118.0)' \
+      'Activity Mapper database migrations (Supabase CLI 2.118.0)' \
       '' \
       'Hosted Forms: start with this read-only check:' \
       'pnpm db:migrations:hosted   Compare local files with the linked hosted history (read-only)' \

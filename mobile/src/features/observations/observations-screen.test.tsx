@@ -31,7 +31,7 @@ vi.mock("../auth/profile-store", () => ({
 vi.mock("../auth/ResumeUploadsNote", () => ({ ResumeUploadsNote: () => null }));
 
 const REJECTED =
-	"Needs attention. Activity Maps did not accept North meadow for this point on map v1. The record keeps its number and stays on this device. Tell your coordinator.";
+	"Needs attention. Activity Mapper did not accept North meadow for this point on map v1. The record keeps its number and stays on this device. Tell your coordinator.";
 
 /** One record in every state the list can draw, across two zones, newest first. */
 function everyState(): QueueRecord[] {
@@ -104,7 +104,7 @@ describe("one accessibility element per record (A11Y-01)", () => {
 		const screen = render(<ObservationsScreen />);
 		expect(stopsIn(rowOf(screen, "a2"))).toEqual([
 			{
-				label: "OBS-A2. North meadow, Standard round, 11:32. Needs attention. Activity Maps did not accept North meadow for this point on map v1. The record keeps its number and stays on this device. Tell your coordinator.",
+				label: "OBS-A2. North meadow, Standard round, 11:32. Needs attention. Activity Mapper did not accept North meadow for this point on map v1. The record keeps its number and stays on this device. Tell your coordinator.",
 			},
 		]);
 		expect(stopsIn(rowOf(screen, "a4"))).toEqual([

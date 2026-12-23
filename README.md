@@ -1,13 +1,13 @@
-# Activity Maps
+# Activity Mapper
 
 Custom offline field collection for research teams: a native collector, a web management application, an authenticated API, and a shared spatial database readable in QGIS.
 
-This is one Git repository with independently managed components. The root owns product documentation and development commands; each application owns its dependencies, lockfile, and runtime. Activity Maps remains independent of Playspace, COPA, and YEE.
+This is one Git repository with independently managed components. The root owns product documentation and development commands; each application owns its dependencies, lockfile, and runtime. Activity Mapper remains independent of Playspace, COPA, and YEE.
 
 ## Product layout
 
 ```text
-decamark/
+Activity Mapper (repository root)
 ├── web/          Next.js management application, source, public assets, and build config
 ├── mobile/       Expo / React Native collector with SQLite and MapLibre
 ├── backend/      FastAPI authentication and observation API
@@ -66,6 +66,6 @@ Web and collector share **Contour**, with Day default and Dusk preference. Token
 - [Web management application](web/README.md) and [mobile collector](mobile/README.md)
 - [Backend API](backend/README.md), [local spatial database](database/README.md), and [hosted Supabase setup](docs/Supabase-Setup.md)
 - [QGIS project and connection](qgis/README.md) and [testing on a real QGIS base map](docs/QGIS-Base-Map-Testing.md)
-- [Launch runbook](docs/Launch-Runbook.md): putting the hosted database, API, web app and collector in front of Janet
+- [Brand and web host cutover](docs/Activity-Mapping-Cutover.md) and [historical launch runbook](docs/Launch-Runbook.md)
 - [Production architecture](docs/Production-Architecture-Recommendation.md) and [QGIS feasibility research](docs/QGIS-Field-Collection-Feasibility.md)
 - [Design system](DESIGN.md) and [workspace management](docs/Workspace.md)

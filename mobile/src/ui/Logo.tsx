@@ -5,7 +5,7 @@ import { Text } from "./Text";
 import { type Theme, useStyles } from "./theme";
 
 export type LogoProps = {
-	/** Adds "Activity Maps" beside the mark (the header of a tab root). The mark alone sits opposite a back button. */
+	/** Adds "Activity Mapper" beside the mark (the header of a tab root). The mark alone sits opposite a back button. */
 	wordmark?: boolean | undefined;
 	style?: StyleProp<ViewStyle>;
 	testID?: string | undefined;
@@ -13,6 +13,7 @@ export type LogoProps = {
 
 /** The mark's drawn size. The lockup is artwork; the contract has no token for it. */
 const MARK = 34;
+const WORDMARK = "Activity Mapper";
 
 function logoStyles(t: Theme) {
 	return StyleSheet.create({
@@ -22,11 +23,11 @@ function logoStyles(t: Theme) {
 
 const CENTRE = ART.size / 2;
 /** Gradient and clip ids. Every mark draws the same artwork, so two marks sharing an id still match. */
-const GROUND = "decamark-mark-ground";
-const ZONES = "decamark-mark-zones";
+const GROUND = "activity-mapper-mark-ground";
+const ZONES = "activity-mapper-mark-zones";
 
 /**
- * The Activity Maps brand mark: the purple app icon, drawn from `brand-artwork.ts` as a rounded square, the shape
+ * The Activity Mapper brand mark: the purple app icon, drawn from `brand-artwork.ts` as a rounded square, the shape
  * a launcher gives it. It is artwork, so it looks the same in Day and Dusk (D29).
  */
 function Mark({ label }: { label?: string | undefined }) {
@@ -97,13 +98,13 @@ export function Logo({ wordmark = false, style, testID }: LogoProps) {
 	if (!wordmark)
 		return (
 			<View testID={testID} style={style}>
-				<Mark label="Activity Maps" />
+				<Mark label={WORDMARK} />
 			</View>
 		);
 	return (
 		<View testID={testID} style={[s.lockup, style]}>
 			<Mark />
-			<Text variant="island">Activity Maps</Text>
+			<Text variant="island">{WORDMARK}</Text>
 		</View>
 	);
 }

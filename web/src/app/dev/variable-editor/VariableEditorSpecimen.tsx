@@ -133,7 +133,7 @@ function specimenForm(): RawDefinition {
 			{ code: "yes", label: "Yes" },
 			{ code: "no", label: "No" }
 		],
-		source: "Added in Activity Maps — no workbook row"
+		source: "Added in Activity Mapper — no workbook row"
 	};
 	const who: RawQuestion = {
 		id: "bench_who",
@@ -144,7 +144,7 @@ function specimenForm(): RawDefinition {
 		kind: "text",
 		maxLength: 200,
 		dependsOn: { kind: "equals", question: "bench_use", option: "yes" },
-		source: "Added in Activity Maps — no workbook row"
+		source: "Added in Activity Mapper — no workbook row"
 	};
 	const copy: RawQuestion | null = play
 		? {
@@ -175,7 +175,7 @@ function specimenForm(): RawDefinition {
 		kind: "text",
 		maxLength: 200,
 		dependsOn: { kind: "equals", question: "Play_Type_1", option: "physical" },
-		source: "Added in Activity Maps — no workbook row"
+		source: "Added in Activity Mapper — no workbook row"
 	};
 	return {
 		columnNaming: "questionId",

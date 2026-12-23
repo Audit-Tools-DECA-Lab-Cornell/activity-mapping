@@ -1,5 +1,5 @@
 #!/bin/sh
-# Browser acceptance for the web app against the LOCAL stack only, then Playwright.
+# Browser acceptance for the Activity Mapper web app against the LOCAL stack only, then Playwright.
 #
 #   scripts/e2e-local.sh [options] [playwright args…]
 #     e.g. scripts/e2e-local.sh --project=desktop-1440 e2e/sign-in.spec.ts
@@ -204,14 +204,15 @@ pnpm db:start
 if answers "$api_url/ready"; then
   say "API already answering at $api_url"
 else
-  port_busy 8001 && fail "Port 8001 is in use by something that is not a ready DECA Mark API."
+  port_busy 8001 && fail "Port 8001 is in use by something that is not a ready Activity Mapper API."
   command -v uv >/dev/null 2>&1 || fail "uv is required to run the API."
   say "starting the API on $api_url (log: $state/api.log)"
   cd backend
   # Email delivery stays off on the local stack: the API turns it on whenever a provider is configured in its
   # environment (backend/src/fieldmaps_api/email/config.py), and a test run must never send real email.
+  # Pin both config names; the legacy key still wins and is needed by older revisions.
   start_detached "$state/api.log" env -u BREVO_API_KEY -u BREVO_SENDER_EMAIL EMAIL_ENABLED=false \
-    DECAMARK_CONFIG=config.auth-local.json \
+    DECAMARK_CONFIG=config.auth-local.json AM_CONFIG=config.auth-local.json \
     uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src \
     --host 127.0.0.1 --port 8001
   echo "$last_pid" >"$state/api.pid"
@@ -246,7 +247,9 @@ loopback "$supabase_url/" 54321
 unset NEXT_PUBLIC_FIELDMAPS_PROJECT_ID NEXT_PUBLIC_ANDROID_APP_URL NEXT_PUBLIC_PREVIEW_TOOLS
 export __NEXT_PROCESSED_ENV=true NEXT_TELEMETRY_DISABLED=1
 export NEXT_PUBLIC_SUPABASE_URL="$supabase_url" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$supabase_key"
+# Overwrite both sets so the current and earlier web builds use the same local API.
 export DECAMARK_API_URL="$api_url" NEXT_PUBLIC_DECAMARK_API_URL="$api_url"
+export AM_API_URL="$api_url" NEXT_PUBLIC_AM_API_URL="$api_url"
 
 # ---- Web app -----------------------------------------------------------------------------------------------------
 start_web() { # dev|prod

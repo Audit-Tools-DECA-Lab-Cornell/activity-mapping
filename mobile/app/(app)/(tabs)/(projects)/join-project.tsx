@@ -17,7 +17,7 @@ import {
 } from "@/features/onboarding/invitation";
 import { forgetInvitation, useForgetInvitationOnLeave } from "@/features/onboarding/pending-invitation-store";
 import { useInvitations } from "@/features/onboarding/use-invitations";
-import { useDataSource } from "@/features/preview";
+import { PREVIEW_INVITATION, useDataSource } from "@/features/preview";
 import { PageIntro, PreviewData } from "@/features/projects/parts";
 import {
 	announce,
@@ -50,7 +50,7 @@ function joinStyles(t: Theme) {
  *
  * On device data the code is looked up with `POST /v1/invitations/preview` and accepted with
  * `POST /v1/invitations/redeem`; then `/v1/me` is read again and the joined project becomes active.
- * Preview data resolves only DECA2026 and joins nothing.
+ * Preview data resolves only MAPS2026 and joins nothing.
  */
 export default function JoinProjectScreen() {
 	const s = useStyles(joinStyles);
@@ -210,7 +210,9 @@ export default function JoinProjectScreen() {
 						title="Join a project"
 						lead="Enter the eight-character code supplied by your coordinator. You will see the project before joining."
 					/>
-					<PreviewData>The sample code DECA2026 opens the Play Study invitation.</PreviewData>
+					<PreviewData>
+						{`The sample code ${PREVIEW_INVITATION.code} opens the Play Study invitation.`}
+					</PreviewData>
 				</View>
 				<View style={s.form}>
 					<Field label="Project join code" hint="Letters and numbers, no spaces." error={problem}>

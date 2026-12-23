@@ -1,7 +1,7 @@
 """Managers schedule service emails to verified members of their project."""
 
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Final
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
@@ -17,7 +17,13 @@ from fieldmaps_api.email.outbox import (
     existing_delivery,
     request_fingerprint,
 )
-from fieldmaps_api.email.templates import EmailContent, RenderedEmail, render
+from fieldmaps_api.email.templates import (
+    CURRENT_EMAIL_BRAND,
+    EmailBrand,
+    EmailContent,
+    RenderedEmail,
+    render,
+)
 from fieldmaps_api.errors import (
     ERROR_RESPONSES,
     NotFoundError,
@@ -34,13 +40,17 @@ if TYPE_CHECKING:
     from sqlalchemy import Result
 
 
+HISTORICAL_PROJECT_EMAIL_BRANDS: Final[tuple[EmailBrand, ...]] = ("Activity Maps", "DECA Mark")
+
+
 def render_project_email(
     payload: MessageRequest,
     project_name: str,
     url: str,
     *,
-    brand: Literal["Activity Maps", "DECA Mark"] = "Activity Maps",
+    brand: EmailBrand = CURRENT_EMAIL_BRAND,
 ) -> RenderedEmail:
+    """Render a new message or reproduce the exact content used for an older replay."""
     return render(
         EmailContent(
             f"{brand} · {project_name}: {payload.heading}",
@@ -97,12 +107,15 @@ def create_router(
             url = f"{str(settings.app_url).rstrip('/')}/o/{org.slug}/p/{record.code}"
             message = render_project_email(payload, record.name, url)
             # Existing rows can retain only the digest after their delivery content is scrubbed.
-            legacy_fingerprint = request_fingerprint(
-                recipient=recipient,
-                kind=payload.kind,
-                message=render_project_email(payload, record.name, url, brand="DECA Mark"),
-                project_id=project,
-                scheduled_at=when,
+            legacy_fingerprints = tuple(
+                request_fingerprint(
+                    recipient=recipient,
+                    kind=payload.kind,
+                    message=render_project_email(payload, record.name, url, brand=brand),
+                    project_id=project,
+                    scheduled_at=when,
+                )
+                for brand in HISTORICAL_PROJECT_EMAIL_BRANDS
             )
             replay = await existing_delivery(
                 session,
@@ -113,7 +126,7 @@ def create_router(
                 message=message,
                 project_id=project,
                 scheduled_at=when,
-                legacy_fingerprint=legacy_fingerprint,
+                legacy_fingerprints=legacy_fingerprints,
             )
             if replay is not None:
                 return replay
@@ -128,7 +141,7 @@ def create_router(
                 project_id=project,
                 recipient_user_id=payload.recipient_user_id,
                 scheduled_at=when,
-                legacy_fingerprint=legacy_fingerprint,
+                legacy_fingerprints=legacy_fingerprints,
             )
 
     @router.get("/v1/projects/{project}/emails", operation_id="listProjectEmails")

@@ -1,3 +1,5 @@
+import { PRODUCT_NAME } from "@/lib/brand";
+
 import { questionIdColumns } from "./operations";
 import { ADDED_SOURCE, type RawDefinition } from "./raw";
 
@@ -64,7 +66,7 @@ export function blankDefinition(code: string, name: string): RawDefinition {
 		columnNaming: "questionId",
 		title: name,
 		summary: "Questions observers answer at each observation.",
-		source: "Written in Activity Maps",
+		source: `Written in ${PRODUCT_NAME}`,
 		status: "draft",
 		inclusion: "Every question on this form is asked at each observation.",
 		knownExportCollisions: [],

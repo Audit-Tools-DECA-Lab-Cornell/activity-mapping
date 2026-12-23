@@ -519,7 +519,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 				{ code: "yes", label: "Yes" },
 				{ code: "no", label: "No" }
 			],
-			source: "Added in Activity Maps — no workbook row"
+			source: "Added in Activity Mapper — no workbook row"
 		};
 		const child: RawQuestion = {
 			id: childCode,
@@ -530,7 +530,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 			kind: "text",
 			maxLength: 200,
 			dependsOn: { kind: "equals", question: parentCode, option: "yes" },
-			source: "Added in Activity Maps — no workbook row"
+			source: "Added in Activity Mapper — no workbook row"
 		};
 		const other: RawQuestion = {
 			...parent,
@@ -655,7 +655,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 			label,
 			kind: "text",
 			maxLength: 200,
-			source: "Added in Activity Maps — no workbook row"
+			source: "Added in Activity Mapper — no workbook row"
 		});
 		const wind = text("wind", "Synthetic wind at the play space");
 		const rain = text("rain", "Synthetic rain at the play space");
@@ -678,7 +678,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 		const creates = readsNow("createProjectLibraryVariables");
 		await loseNextReply(page);
 		await dialog.getByRole("button", { name: "Save to library" }).click();
-		await expect(dialog).toContainText("Activity Maps did not confirm the save.");
+		await expect(dialog).toContainText("Activity Mapper did not confirm the save.");
 		await expect(dialog).toContainText(`The Project library now has ${wind.code}. If it is the one you saved,`);
 		await expectAxeClean(page, "the Save to library dialog after a lost reply");
 		await page.keyboard.press("Escape");

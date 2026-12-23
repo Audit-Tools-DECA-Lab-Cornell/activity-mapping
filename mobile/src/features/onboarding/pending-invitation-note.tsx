@@ -20,7 +20,7 @@ function noteStyles(t: Theme) {
 const ICON: IconName = "mail";
 
 /**
- * On welcome, sign in and create account: "Invitation DECA2026 is waiting. Sign in or create an account
+ * On welcome, sign in and create account: "Invitation MAPS2026 is waiting. Sign in or create an account
  * to see it." The code came from a link opened while signed out; it waits on this device for a week and
  * opens after sign-in. "Forget this invitation" removes it. Nothing shows when no code is waiting.
  */

@@ -4,7 +4,7 @@ Paste everything below the line into the planning agent. It assumes the agent ca
 
 ---
 
-Work in `/Users/praty/Desktop/StudentJob.nosync/field-ops` (DECA Mark: a Next.js manager web app, an Expo offline collector, a FastAPI API and Supabase PostgreSQL).
+Work in `/Users/praty/Desktop/StudentJob.nosync/field-ops` (Activity Mapper: a Next.js manager web app, an Expo offline collector, a FastAPI API and Supabase PostgreSQL).
 
 ## Your task
 

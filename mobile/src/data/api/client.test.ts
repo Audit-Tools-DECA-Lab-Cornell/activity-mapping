@@ -87,11 +87,11 @@ it("previews and redeems a join code with the code in the body", async () => {
 		expires_at: "2026-10-11T18:00:00Z",
 	};
 	answer(preview);
-	await expect(client.previewInvitation("DECA2026", new AbortController().signal)).resolves.toEqual(preview);
+	await expect(client.previewInvitation("MAPS2026", new AbortController().signal)).resolves.toEqual(preview);
 	expect(last).toMatchObject({
 		method: "POST",
 		url: "https://api.example.test/v1/invitations/preview",
-		body: { code: "DECA2026" },
+		body: { code: "MAPS2026" },
 	});
 
 	const redeemed = {
@@ -100,11 +100,11 @@ it("previews and redeems a join code with the code in the body", async () => {
 		role: "observer",
 	};
 	answer(redeemed);
-	await expect(client.redeemInvitation("DECA2026", new AbortController().signal)).resolves.toEqual(redeemed);
+	await expect(client.redeemInvitation("MAPS2026", new AbortController().signal)).resolves.toEqual(redeemed);
 	expect(last).toMatchObject({
 		method: "POST",
 		url: "https://api.example.test/v1/invitations/redeem",
-		body: { code: "DECA2026" },
+		body: { code: "MAPS2026" },
 	});
 });
 
@@ -124,7 +124,7 @@ it("refuses an invitation preview whose role it does not know", async () => {
 	);
 	await expect(
 		createApiClient("https://api.example.test", async () => "token").previewInvitation(
-			"DECA2026",
+			"MAPS2026",
 			new AbortController().signal,
 		),
 	).rejects.toMatchObject({ code: "unknown", kind: "retry" });
@@ -146,7 +146,7 @@ it.each([
 	);
 	await expect(
 		createApiClient("https://api.example.test", async () => "token").redeemInvitation(
-			"DECA2026",
+			"MAPS2026",
 			new AbortController().signal,
 		),
 	).rejects.toMatchObject({ code, retryAfter });

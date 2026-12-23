@@ -107,7 +107,7 @@ export function DeleteVariableDialog({
 				result = await deleteVariableAction({ ...address, level: variable.level, etag: variable.etag });
 			} catch (error) {
 				const cause = causeOf(error);
-				// Known not to have run: Activity Maps was updated, or the sign-in had ended.
+				// Known not to have run: Activity Mapper was updated, or the sign-in had ended.
 				if (cause !== "unknown")
 					return setShown({
 						kind: "failed",

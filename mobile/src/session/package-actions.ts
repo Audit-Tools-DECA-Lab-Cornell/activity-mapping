@@ -66,7 +66,7 @@ export function packageActions(input: Input) {
 		if (installed.some((entry) => entry.identity.packageId === id && entry.status === "update_required"))
 			return {
 				ok: false,
-				reason: "Update Activity Maps to use this form. Its installed map and unfinished observations are retained.",
+				reason: "Update Activity Mapper to use this form. Its installed map and unfinished observations are retained.",
 			};
 		const available = Object.entries(sites)
 			.flatMap(([projectId, list]) => list.map((site) => ({ projectId, site })))
@@ -125,7 +125,7 @@ export function packageActions(input: Input) {
 			)
 		) {
 			setStatus(
-				"Update Activity Maps to resume this form. The exact map and unfinished observation remain on this device.",
+				"Update Activity Mapper to resume this form. The exact map and unfinished observation remain on this device.",
 			);
 			return undefined;
 		}

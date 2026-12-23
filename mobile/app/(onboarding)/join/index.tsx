@@ -25,10 +25,10 @@ import { useKeyboardVisible } from "@/ui/use-keyboard-visible";
 
 /**
  * Onboarding step 2 of 2 (mobile-30): enter the eight-character join code, see the project before
- * joining, or skip and practise in Training. `decamark://join?code=…` opens this step filled in.
+ * joining, or skip and practise in Training. `activitymapper://join?code=…` opens this step filled in.
  *
- * On device data "Preview project" asks the Activity Maps API what the code opens
- * (`POST /v1/invitations/preview`); preview data resolves only DECA2026. A code that opens nothing, or
+ * On device data "Preview project" asks the Activity Mapper API what the code opens
+ * (`POST /v1/invitations/preview`); preview data resolves only MAPS2026. A code that opens nothing, or
  * has expired, is said under the field; a missing connection or a busy server is said beside it, and the
  * code stays in the field for another try.
  *

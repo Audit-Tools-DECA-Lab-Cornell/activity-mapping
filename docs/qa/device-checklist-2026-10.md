@@ -14,7 +14,7 @@ The simulator reaches this computer's `127.0.0.1`. A physical phone cannot use t
 2. Seed the web workspace and start the web app on the local stack: `sh scripts/e2e-local.sh --prod --project=desktop-1440 e2e/sign-in.spec.ts`. It leaves the web app on `http://127.0.0.1:3000` and an API on `:8001`, with email delivery off.
 3. Start an API for the app on port 8000 (the development build's `apiUrl`), accepting local sign-ins: from `backend/`, run `env -u BREVO_API_KEY -u BREVO_SENDER_EMAIL EMAIL_ENABLED=false DECAMARK_CONFIG=config.auth-local.json uv run --frozen uvicorn fieldmaps_api.main:create_app_from_config --factory --app-dir src --host 127.0.0.1 --port 8000`.
 4. **Blocker until fixed:** `mobile/config/development.json` points `supabaseUrl` at `http://127.0.0.1:54323`, which is Supabase Studio; local Auth is `http://127.0.0.1:54321` (`/auth/v1/health` answers 404 on 54323, 200 on 54321). Until the data agent changes it (requested in [the 2026-10-15 requests](../handoff/frontend-requests-2026-10-15.md)), sign-in, sign-up and recovery cannot work in the development build. Note the date you found it fixed.
-5. Open the simulator's development build (`com.fieldmaps.collector.local`), then from the repository root run `pnpm mobile:simulator` and let the app connect to Metro.
+5. Open the renamed simulator development build (`com.decalab.activitymapper.dev`), then from the repository root run `pnpm mobile:simulator` and let the app connect to Metro.
 6. Codes from emails are in Mailpit, `http://127.0.0.1:54324`.
 7. Accounts made by the seed: `{owner,admin,manager,observer,viewer,outsider,joiner,other-owner}@fieldmaps.test`, password `FieldMaps-local-only-42!` (local only).
 
@@ -35,12 +35,12 @@ On an iPhone simulator (0.1).
 
 1. Delete the app from the simulator, install the development build again and open it. **Expect** the welcome screen ("Fieldwork starts here."). [MOB-03]
 2. Choose Create account. Enter a new address (for example `you+mob05@fieldmaps.test`), a password of 8 or more characters twice, tick the privacy box, and choose Send verification code. **Expect** "Check your email" with your address, and "Resend in 1:00" counting down.
-3. In Mailpit, open "Your DECA Mark verification code". Type `000000` first. **Expect** "That code did not match or has expired. Check the latest email." and the field selected again.
+3. In Mailpit, open the verification code email for the new account. Type `000000` first. **Expect** "That code did not match or has expired. Check the latest email." and the field selected again.
 4. Paste the real code. **Expect** it checks itself at the sixth digit, then onboarding opens ("Your observer identity").
 5. Close the app before finishing onboarding and open it again. **Expect** onboarding again, not the app.
 6. Finish onboarding (section 2), then sign out with nothing waiting (section 3, step 6). **Expect** welcome.
 7. Choose Sign in. Enter the address with a wrong password. **Expect** "That email and password do not match."
-8. Choose Forgot password?, then Send recovery code. In Mailpit, open "Your DECA Mark password reset code". On "Choose a new password", type `000000`, then a new password twice, then Save new password. **Expect** "That code did not match…" on the code field.
+8. Choose Forgot password?, then Send recovery code. In Mailpit, open the password reset code email. On "Choose a new password", type `000000`, then a new password twice, then Save new password. **Expect** "That code did not match…" on the code field.
 9. Enter the real code and your current password as the new one. **Expect** "Choose a password different from your current one." Then enter a new password twice and save without a new code. **Expect** "Password changed", "You are signed in as …"; choose Continue. **Expect** Projects. [MOB-05]
 10. Create a second account but do not verify it. On sign-in, enter it. **Expect** "This email address is not verified yet." with Send a new code; press it. **Expect** the code screen, counting down from 1:00.
 11. With VoiceOver on, repeat steps 7 and 9: each screen's title is read as a heading and each error is announced. Every button is easy to hit with a thumb.
@@ -56,7 +56,7 @@ On the simulator (0.1), with an account from section 1 still in onboarding, and 
 3. In the app, on "Join a project", type the code in lower case with a dash. **Expect** it uppercases and Preview project turns on. Preview it. **Expect** "Join Play study acceptance…?" with the organization and the role Observer, and nothing joined yet.
 4. Join. **Expect** Projects lists the project beside Training. [MOB-06, WEB-07]
 5. Repeat with an expired or revoked code (revoke it on the web first). **Expect** the code's own message under the field, nothing joined.
-6. From Projects, choose Join, and open `decamark://join?code=<a valid code>` from Safari in the simulator. **Expect** the join screen filled in; nothing joins until you confirm.
+6. From Projects, choose Join, and open `activitymapper://join?code=<valid-code>` from Safari in a simulator with the renamed native build. Use a valid code created in Team. **Expect** the join screen filled in; nothing joins until you confirm. Repeat with `decamark://join?code=<valid-code>` to check inbound compatibility; use that scheme alone if testing an older build.
 7. With a new account, choose "Skip for now" on the join step. **Expect** Projects with Training only.
 8. VoiceOver from sign-in to a joined project (MOB-24): every step is reachable and read in order.
 
@@ -119,7 +119,7 @@ On an iPhone and an iPad simulator, with VoiceOver on, on a bound map with at le
 On the simulator.
 
 1. Start an observation, answer two questions, force-quit the app (swipe it away). Reopen. **Expect** "Unfinished observation" with Resume; Resume opens the same point and answers.
-2. With an unfinished observation on map v1, make map v1 missing (on the simulator, delete its folder under the app's `Documents/hosted`; `xcrun simctl get_app_container booted com.fieldmaps.collector.local data` prints where) and reopen. **Expect** "Download map v1 again" and "Keep for later"; nothing offers another zone or a newer map.
+2. With an unfinished observation on map v1, make map v1 missing (on the simulator, delete its folder under the app's `Documents/hosted`; `xcrun simctl get_app_container booted com.decalab.activitymapper.dev data` prints where) and reopen. **Expect** "Download map v1 again" and "Keep for later"; nothing offers another zone or a newer map.
 
 ## 10. Zone editor manual matrix and iPad Safari (WEB-28, WEB-30 gates 4 and 8)
 

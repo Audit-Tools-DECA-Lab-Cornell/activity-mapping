@@ -10,6 +10,7 @@ import { ProfileQueuedLine } from "@/features/onboarding/components";
 import { AccountMark, PageIntro } from "@/features/projects/parts";
 import { useOrientationChoice } from "@/layout/orientation";
 import { ORIENTATION_CHOICES, orientationLabels } from "@/layout/orientation-policy";
+import { WEB_ADDRESSES } from "@/platform/web-addresses";
 import {
 	Button,
 	FactsList,
@@ -82,7 +83,7 @@ export default function AccountScreen() {
 
 				<Island
 					title="On this device"
-					description="Records stay here until Activity Maps acknowledges them."
+					description="Records stay here until Activity Mapper acknowledges them."
 					padded={false}
 					testID="account-device"
 				>
@@ -177,7 +178,7 @@ export default function AccountScreen() {
 					/>
 					<View style={s.line}>
 						<Text variant="small" tone="ink2">
-							You can also delete your account on the web, signed in at decamark.vercel.app/account.
+							You can also delete your account on the web, signed in at {WEB_ADDRESSES.account}.
 						</Text>
 					</View>
 				</View>

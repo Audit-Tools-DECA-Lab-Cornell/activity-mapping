@@ -42,7 +42,7 @@ export function InputsDemo() {
 	const [search, setSearch] = useState("");
 	const [description, setDescription] = useState(DESCRIPTION);
 	const [otp, setOtp] = useState("4829");
-	const [joinCode, setJoinCode] = useState("DECA2026");
+	const [joinCode, setJoinCode] = useState("MAPS2026");
 	const [haptics, setHaptics] = useState(true);
 	const [largerText, setLargerText] = useState(false);
 	const [required, setRequired] = useState(true);

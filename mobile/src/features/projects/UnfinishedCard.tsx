@@ -116,7 +116,7 @@ export function UnreadableDraftCard() {
 		<Island tone="accent" eyebrow="Unfinished observation" title="A draft this app cannot read">
 			<View style={s.body}>
 				<Text tone="ink2">
-					An unfinished observation is stored on this device, but this version of Activity Maps cannot open
+					An unfinished observation is stored on this device, but this version of Activity Mapper cannot open
 					it. Until it is discarded, no new observation can be started.
 				</Text>
 				<View style={s.actions}>
@@ -139,7 +139,7 @@ export function UnreadableDraftCard() {
 }
 
 const UNREADABLE_BODY =
-	"This version of Activity Maps cannot read these answers, and an update might. Discarding deletes them from this device. Nothing was uploaded.";
+	"This version of Activity Mapper cannot read these answers, and an update might. Discarding deletes them from this device. Nothing was uploaded.";
 
 function OpenCard({ unfinished }: { unfinished: Exclude<Unfinished, { kind: "recovered" | "unreadable" }> }) {
 	const s = useStyles(cardStyles);

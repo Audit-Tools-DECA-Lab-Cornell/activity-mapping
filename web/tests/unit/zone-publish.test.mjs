@@ -37,7 +37,7 @@ const check = changes => ({
 	}))
 });
 
-test("changes are Activity Maps's classification of this revision, changed zones first", () => {
+test("changes are Activity Mapper's classification of this revision, changed zones first", () => {
 	const rows = changeRows(
 		check([
 			[A, "unchanged"],
@@ -93,7 +93,7 @@ test("a publication's answer never claims a replay is current when it is not", (
 	});
 	assert.deepEqual(publishedLine(publication(false, uuid(102))), {
 		title: "v2 is published.",
-		body: "Observers use it after they download it in the DECA Mark app."
+		body: "Observers use it after they download it in the Activity Mapper app."
 	});
 	assert.equal(publishedLine(publication(true, uuid(102))).body, "v2 is the current version.");
 	assert.deepEqual(publishedLine(publication(true, uuid(103))), {

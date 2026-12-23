@@ -1,6 +1,6 @@
 # Web agent prompt for variable authoring
 
-Work on Activity Maps WEB-63 in the web app. Start with variable detail, usage and guarded deletion. The local BE-29 contract now covers create, edit and WEB-66 Save to library. Read AGENTS.md, web/AGENTS.md, web/README.md, PRODUCT.md, DESIGN.md, web/PLAN.md, web/LIBRARY-UI.md sections 4.3 and 5.3, and docs/plan/library/contract.md.
+Work on Activity Mapper WEB-63 in the web app. Start with variable detail, usage and guarded deletion. The local BE-29 contract now covers create, edit and WEB-66 Save to library. Read AGENTS.md, web/AGENTS.md, web/README.md, PRODUCT.md, DESIGN.md, web/PLAN.md, web/LIBRARY-UI.md sections 4.3 and 5.3, and docs/plan/library/contract.md.
 
 1. Use the latest master with the merged picker. Check for the local DB-23 and BE-29 work in the primary checkout before wiring deletion. It may be uncommitted. Coordinate access to the generated client and error helper with the backend owner. Keep web changes separate. Do not overwrite concurrent edits, generated declarations or the workbook.
 2. Build the project and organization variable page from the real scoped GET detail and usage endpoints. Use the existing question settings controls and collector preview where appropriate. Link every readable form version and list direct dependents. Keep Universal and unauthorized entries read-only. Distinguish a failed read from an empty result. Preserve catalog filters, the existing ?variable= deep links and editor state when cancelling the picker.

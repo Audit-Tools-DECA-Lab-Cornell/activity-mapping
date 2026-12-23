@@ -3,7 +3,7 @@ import { PREVIEW_ALLOWED } from "@/features/preview/data-source";
 import { useTheme } from "@/ui/theme";
 
 /**
- * Review-only routes, such as the Contour gallery (decamark://gallery). They open in development builds
+ * Review-only routes, such as the Contour gallery (activitymapper://gallery). They open in development builds
  * and in builds made for review (EXPO_PUBLIC_PREVIEW_TOOLS=1); a release build has no use for them, so
  * any link into this group goes back to the start.
  */

@@ -16,7 +16,7 @@ import { FORMAT_LABEL, questionChanges } from "./model";
 import { boundsProblem, NumberBoundsEditor } from "./NumberBoundsEditor";
 import { optionListProblem } from "./OptionsEditor";
 import { QuestionIdEditor } from "./QuestionIdEditor";
-import { ADDED_SOURCE, type QuestionKind, type RawQuestion, STARTER_OPTIONS } from "./raw";
+import { isEditorSource, type QuestionKind, type RawQuestion, STARTER_OPTIONS } from "./raw";
 import { TextSourceSettings } from "./TextSourceSettings";
 
 export type QuestionPatch = Partial<Omit<RawQuestion, "id">>;
@@ -87,8 +87,9 @@ export function optionsProblem(question: RawQuestion): string | null {
 	return optionListProblem(question.options ?? [], MIN_CHOICE_OPTIONS);
 }
 
+/** Whether the question was written in this draft and has no published base to preserve. */
 export function isOpenQuestion(question: RawQuestion, base: RawQuestion | undefined): boolean {
-	return question.source === ADDED_SOURCE && base === undefined;
+	return base === undefined && isEditorSource(question.source);
 }
 
 /** Whether an editable draft offers to remove the question: added in this draft, or from the library on this page. */

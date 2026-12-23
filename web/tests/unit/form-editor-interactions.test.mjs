@@ -53,7 +53,7 @@ registerHooks({
 });
 const { updateQuestion } = await load("features/forms/raw.ts");
 const { AddQuestionDialog } = await load("features/forms/AddQuestionDialog.tsx");
-const { QuestionSettings, saveProblem } = await load("features/forms/QuestionSettings.tsx");
+const { QuestionSettings, isRemovable, saveProblem } = await load("features/forms/QuestionSettings.tsx");
 const { QuestionList } = await load("features/forms/QuestionList.tsx");
 const { blankDefinition } = await load("features/forms/starter.ts");
 const { renameQuestion, moveQuestion } = await load("features/forms/operations.ts");
@@ -72,7 +72,7 @@ const question = (id, kind = "one") => ({
 	label: id,
 	kind,
 	act: "Record",
-	source: "Added in Activity Maps — no workbook row",
+	source: "Added in Activity Mapper — no workbook row",
 	...(kind === "one" || kind === "many"
 		? {
 				options: [
@@ -101,6 +101,23 @@ async function settings(initial, earlier = []) {
 	});
 	return { tree, current: () => current, close: () => act(async () => tree.unmount()) };
 }
+
+test("saved editor questions under either former name still allow format changes without rewriting provenance", async () => {
+	for (const source of ["Added in Activity Maps — no workbook row", "Added in DECA Mark — no workbook row"]) {
+		const saved = { ...question("notes"), source };
+		assert.equal(isRemovable(saved, undefined, false), true);
+		assert.equal(isRemovable(saved, saved, false), false);
+		const { tree, current, close } = await settings(saved);
+		try {
+			await change(control(tree, "Answer format"), "text");
+			assert.equal(current().kind, "text");
+			assert.equal(current().source, source);
+		} finally {
+			await close();
+		}
+	}
+	assert.equal(isRemovable({ ...question("notes"), source: "Workbook: Notes row" }, undefined, false), false);
+});
 
 test("each add and reopen after cancel starts at single response", async () => {
 	const added = [];

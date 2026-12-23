@@ -4,9 +4,9 @@
  * Development builds only — the (dev) layout sends a release build back to the start. There is no
  * button for it in the app. Open it with the deep link:
  *
- *   npx uri-scheme open decamark://gallery --ios      (or --android)
- *   xcrun simctl openurl booted decamark://gallery
- *   adb shell am start -W -a android.intent.action.VIEW -d decamark://gallery
+ *   npx uri-scheme open activitymapper://gallery --ios      (or --android)
+ *   xcrun simctl openurl booted activitymapper://gallery
+ *   adb shell am start -W -a android.intent.action.VIEW -d activitymapper://gallery
  *
  * The Day / Dusk switch at the top writes the observer's screen preference, so the choice stays
  * after the gallery closes. "Open the states screen" leads to (dev)/states, which switches the sign-in
@@ -18,6 +18,7 @@ import type { BottomTabBarProps } from "expo-router/tabs";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/rules";
+import { PREVIEW_INVITATION } from "@/features/preview/fixtures";
 import {
 	AnswerGrid,
 	AnswerTile,
@@ -287,7 +288,9 @@ function TypeSection() {
 							{role}
 						</Text>
 						<Text variant={role}>
-							{role.startsWith("mono") ? "OBS-0249 · MAP v3 · DECA2026" : "Fieldwork starts here."}
+							{role.startsWith("mono")
+								? `OBS-0249 · MAP v3 · ${PREVIEW_INVITATION.code}`
+								: "Fieldwork starts here."}
 						</Text>
 					</View>
 				))}
@@ -302,7 +305,7 @@ function TypeSection() {
 					</Mono>
 				</View>
 				<Mono variant="code" selectable>
-					DECA2026
+					{PREVIEW_INVITATION.code}
 				</Mono>
 				<Mono variant="title" header>
 					OBS-0249
@@ -507,7 +510,7 @@ function IslandSection() {
 							Copy this code now
 						</Text>
 						<Mono variant="code" selectable>
-							DECA2026
+							{PREVIEW_INVITATION.code}
 						</Mono>
 					</InnerPanel>
 					<InnerPanel dashed style={s.thumb}>
@@ -714,7 +717,7 @@ function TextFieldSection() {
 	const [confirm, setConfirm] = useState("riverside-meadow");
 	const [notes, setNotes] = useState("Two children moved between the slide and the sand area during the scan.");
 	const [otp, setOtp] = useState("7305");
-	const [join, setJoin] = useState("DECA2026");
+	const [join, setJoin] = useState<string>(PREVIEW_INVITATION.code);
 	const [verified, setVerified] = useState(false);
 	const initialsError =
 		initials.length > 0 && !/^[A-Z]{1,10}$/.test(initials) ? "Enter up to 10 uppercase characters" : undefined;
@@ -795,7 +798,7 @@ function ChoiceSection() {
 				<Checkbox label="Required when visible" checked={required} onCheckedChange={setRequired} />
 				<Checkbox
 					label="I have read the privacy information"
-					description="What Activity Maps stores, where, and for how long."
+					description="What Activity Mapper stores, where, and for how long."
 					checked={privacy}
 					onCheckedChange={setPrivacy}
 				/>

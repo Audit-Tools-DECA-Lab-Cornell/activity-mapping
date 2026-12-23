@@ -240,7 +240,7 @@ describe("a version this build cannot read", () => {
 
 	it("says exactly what the person reads", () => {
 		expect(UNREADABLE_VERSION_MESSAGE).toBe(
-			"This version cannot read the records on this device. Update Activity Maps; nothing was deleted.",
+			"This version cannot read the records on this device. Update Activity Mapper; nothing was deleted.",
 		);
 	});
 });

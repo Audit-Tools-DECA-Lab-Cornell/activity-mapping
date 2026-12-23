@@ -106,8 +106,8 @@ describe("delete account (MOB-07)", () => {
 
 	it("says each retry in the web's words", () => {
 		expect(finishingLine(2)).toBe(
-			"Removing your sign-in did not finish yet, so Activity Maps is trying again (2 of 3).",
+			"Removing your sign-in did not finish yet, so Activity Mapper is trying again (2 of 3).",
 		);
-		expect(finishingLine(null)).toContain("the person who runs Activity Maps will complete it");
+		expect(finishingLine(null)).toContain("the person who runs Activity Mapper will complete it");
 	});
 });

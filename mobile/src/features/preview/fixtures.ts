@@ -233,7 +233,7 @@ function previewExpiry(): string {
  * `POST /v1/invitations/preview` returns, plus who invited and the sites, which only the preview shows.
  */
 export const PREVIEW_INVITATION = {
-	code: "DECA2026",
+	code: "MAPS2026",
 	organization: "DECA Lab, Cornell University",
 	project: "Play Study",
 	role: "observer",

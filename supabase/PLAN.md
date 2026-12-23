@@ -1,6 +1,6 @@
-# Data model and migrations plan (`supabase/` and `database/`)
+# Activity Mapper data model and migrations plan (`supabase/` and `database/`)
 
-This file is part of the [DECA Mark production plan](../docs/plan/README.md). It defines the `DB-*` tasks, which cover:
+This file is part of the [Activity Mapper production plan](../docs/plan/README.md). It defines the `DB-*` tasks, which cover:
 - the canonical migrations in `supabase/migrations/`;
 - the SQL tests and hosted scripts in `database/`;
 - every RLS policy and private function.
@@ -634,15 +634,15 @@ Do: Implement finalization, revision/idempotency, geometry rules and v2 observat
 Done when: Concurrency/replay/rollback/spatial checks pass under restricted role; old hashes/rows unchanged.
 Verify: pnpm db:test plus coordinated API concurrency cases.
 
-### DB-17: Rename the database's FieldMaps identifiers to DECA Mark
+### DB-17: Plan a separate rename of legacy FieldMaps database identifiers
 Status: todo · Phase 4 · Size L · Depends: none · Blocks: BE-21
-Needs user: choose the window. The product was renamed to DECA Mark on 2026-10-10, but the database names stayed `fieldmaps` so that work in progress against them was not disturbed. Do this once the backend branches using those names have merged. Applying it to staging and production is a separate, authorized step.
+Needs user: decide whether to proceed, confirm the target identifiers and choose the window. The Activity Mapper brand rename leaves the `fieldmaps` database identifiers unchanged. The proposal below uses the originally planned `decamark` identifiers. Coordinate any separate migration with BE-21; applying it to staging and production requires separate authorization.
 Read first: [decision 0001](../docs/decisions/0001-canonical-migrations.md); every file in `supabase/migrations/`; `database/hosted/verify.sql`; BE-21, which ships with this task.
 Do: add one forward migration, `rename_to_decamark`. Never edit an applied migration.
 1. **Schemas.** `ALTER SCHEMA … RENAME TO …` for `fieldmaps`, `fieldmaps_private`, `fieldmaps_auth_hooks` and `fieldmaps_meta` (to `decamark`, `decamark_private`, `decamark_auth_hooks`, `decamark_meta`). Postgres keeps PL/pgSQL bodies as text, so the rename does not reach them: `CREATE OR REPLACE` every function, trigger function and policy expression that names an old schema.
 2. **Roles.** `ALTER ROLE … RENAME TO …` for `fieldmaps_api`, `fieldmaps_sample_reader`, `fieldmaps_qgis_training` and, if GIS-01 has landed, `fieldmaps_gis_reader` and its `fieldmaps_gis_p…` logins. A rename clears an MD5 password, so confirm that each login uses SCRAM, or set a new password out-of-band.
 3. **Settings and jobs.** Move the `fieldmaps.request_user_id` and `fieldmaps.user_id` settings to `decamark.*` (BE-21 changes the API's side at the same time), and reschedule `fieldmaps_training_purge` as `decamark_training_purge`.
-4. **Names people see.** The seeded organizations "FieldMaps training" (`…0001`) and "FieldMaps Training" (`…0101`, slug `fieldmaps-training`) become "DECA Mark training" and "DECA Mark Training". Check whether `protect_organization_identity` allows the slug change before changing it.
+4. **Names people see.** Review the display names for "FieldMaps training" (`…0001`) and "FieldMaps Training" (`…0101`, slug `fieldmaps-training`) as part of the separate migration, without changing their identities in the brand rename. Check whether `protect_organization_identity` allows any proposed slug change.
 5. **Auth hook.** `supabase/config.toml` and the hosted dashboard's before-user-created hook move to `pg-functions://postgres/decamark_auth_hooks/before_user_created`.
 6. **Local tooling.** `supabase/config.toml` `project_id` (the `supabase_db_field-maps` container), `database/local-supabase.sh`, `database/Makefile`, `database/compose.hosted.yaml`, `database/hosted/*.sql`, `database/tests/*.sql`, the `@fieldmaps.test` and `@fieldmaps-test.invalid` fixtures with `FieldMaps-local-only-42!` (`database/seed-web-workspace.mjs`, `supabase/seed.sql`, `web/e2e/`), `scripts/api-role-password.mjs`, and the QGIS `pg_service.conf` user with `qgis/README.md`.
 7. Rename the old identifiers in the docs and PLAN files, keeping applied migrations and dated evidence as written.

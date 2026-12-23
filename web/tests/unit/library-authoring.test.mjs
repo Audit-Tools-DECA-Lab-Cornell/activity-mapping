@@ -173,6 +173,14 @@ test("replace sends the whole variable without code, level or site; settings dro
 	assert.equal(settingsOf({ ...editing.question, label: "  Climbing  " }).label, "Climbing");
 });
 
+test("editing saved library variables keeps their historical source text", () => {
+	for (const source of ["Added in Activity Maps — no workbook row", "Added in DECA Mark — no workbook row"]) {
+		const draft = draftOf({ ...RULE, settings: { ...RULE.settings, source } });
+		const body = replaceBody({ ...draft, question: { ...draft.question, label: "Climbing" } });
+		assert.equal(body.settings.source, source);
+	}
+});
+
 test("options that follow an earlier answer write to the variable's own data column, as typed now", () => {
 	const editing = draftOf(FOLLOWS);
 	const question = {
@@ -217,6 +225,7 @@ test("create sends one item per variable, with the site only for a Site variable
 	]);
 	assert.equal(item.code, "Bench2");
 	assert.equal(item.site_id, SITE.id);
+	assert.equal(item.settings.source, "Added in Activity Mapper — no workbook row");
 	const project = createItem({ ...fresh, level: "project", siteId: null }, "child");
 	assert.equal("site_id" in project, false);
 	const child = {
