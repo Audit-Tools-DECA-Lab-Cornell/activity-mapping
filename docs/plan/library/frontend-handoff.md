@@ -19,14 +19,14 @@ The panel displays parent additions and a counted button. The editor selects the
 
 Variable CRUD / Save to library still require BE-29 and WEB-63. Reference template authoring remains a separate phase; do not simulate either with local state. No database migration is needed for this change. Do not push, merge, deploy, or alter production controls without authorization.
 
-## Delivered on `claude/library-picker-ui` (2026-12-12, not merged)
+## Delivered in PR #74 (built 2026-12-12, merged 2026-12-16)
 
-The panel, source links and saved usage counts are implemented locally. Test results are in `web/PLAN.md` under WEB-65 and WEB-66.
+The panel, source links and saved usage counts are on master. Test results are in `web/PLAN.md` under WEB-65 and WEB-66.
 
 - **Panel (WEB-65).** `LibraryPanel.tsx` replaces `AddFromLibraryDialog.tsx`: beside the questions from 1024 px, a full-height sheet below. `panel.ts` holds the row states and the clash and footer sentences, and calls `pickVariables` for the whole selection. To word its sentences, a `Refusal` from `pick.ts` now carries the variable it concerns (`subject`), the question that holds the column or role (`owner`, `ownerVariable`), and the parent and answer a display rule needs. The reason strings are unchanged.
-- **Source line (5.2).** `SourceDetails.tsx` in Question settings resolves the tag by UUID through `useEditorLibrary`, the editor's single read via `readEditorLibraryAction`, which checks the role before reading. It shows four states: linked; "no longer in the library" with no link; "Couldn't check the library" with Try again; and checking. The link opens the variable's row on the Library page until WEB-63 adds a variable page.
-- **Usage.** `used_in_forms` appears in the source line, the panel's details and a "Used in" column on both Library pages. It counts saved forms only. The editor reads the library again after a save that adds or removes a tagged copy.
-- **Tests.** Unit: `library-panel`, `library-panel-view`, `library-source`, `library-editor-read` (the shared read) and their fixtures; `forms-concurrency` and `forms-lost-reply` mock the new modules. Browser: `e2e/specimen/library-panel.specimen.ts`, on the dev-only `/dev/library-panel` page with made-up rows, passed at 1440, 1024 and 390 with axe in Day and Dusk.
+- **Source line (5.2).** `SourceDetails.tsx` in Question settings resolves the tag by UUID through `useEditorLibrary`, the editor's single read via `readEditorLibraryAction`, which checks the role before reading. It shows four states: linked; "no longer in the library" with no link; "Couldn't check the library" with Try again; and "Checking the library…". The link opens the variable's row on the Library page until WEB-63 adds a variable page.
+- **Usage.** `used_in_forms` appears in the source line, the panel's details and a "Used in" column on both Library pages. It counts saved forms only; for a viewer, who reads only published and retired versions, it says "forms you can open". The editor reads the library again after a save that adds or removes a tagged copy.
+- **Tests.** Unit: `library-panel`, `library-panel-view`, `library-source`, `library-editor-read` (the shared read) and their fixtures; `forms-concurrency` and `forms-lost-reply` mock the new modules. Browser: `e2e/specimen/library-panel.specimen.ts`, on the dev-only `/dev/library-panel` page with made-up rows, passed at 1440, 1024 and 390 with axe in Day and Dusk. Local stack: `e2e/library-picker.spec.ts` and `e2e/library.spec.ts`.
 
 A refreshed library can lose a ticked variable. Add stays blocked until the manager clears unavailable selections. Other ticks stay selected. Short windows allow the panel to scroll while keeping the variables list usable.
 
@@ -35,14 +35,14 @@ Local verification on 2026-12-15 covered 788 unit tests, 11 applicable specimen 
 ## Remaining work
 
 - Hosted acceptance.
-- Save to library and variable CRUD (BE-29, WEB-63).
 - Reference templates.
 
-## Variable page and authoring (2026-12-23, branches, not merged)
+## Variable page and authoring (2026-12-23, merged as PR #76 and PR #78)
 
 Status and evidence are in `web/PLAN.md` under WEB-63, WEB-66 and WEB-67. This follows `variable-authoring-handoff.md`.
 
 - **Variable page, delete (WEB-63, PR #76).** `VariablePage` reads the scoped variable detail (with its ETag), its usage and the scope's library, after the page's gate. Library rows and source lines open it; `?variable=` redirects to it. `deleteVariableAction` sends the generated delete with the loaded ETag after a role check; `refusals.ts` turns `ApiError`'s library fields into one refusal type and never treats a missing or empty blocker list as permission.
 - **Create and edit (WEB-63).** `createVariablesAction` and `replaceVariableAction` call the generated create and replace routes (`write.ts`), each after the same role checks. New variable asks for the level first and opens the variable's page once saved; the page's editor saves the whole variable with the ETag it holds. Neither retries on its own: an unanswered create is checked by reading the library and offered for inspection, an unanswered save by reading the variable.
 - **Save to library (WEB-66).** `SaveToLibraryEntry` in Question settings, for managers on editable drafts and questions that are not library copies. Tags are stored by the draft's next ordinary save.
+- **Late and lost answers (PR #77).** `confirm-save.ts` settles an unanswered change by reading it back; `lib/useHere.ts` keeps an answer from moving a person who has left; `save-to-library.ts` keeps an unconfirmed save with its question. Keep these requests out of `useTransition`: an async transition holds every navigation until the request is answered.
 - **Not done.** WEB-67's end-to-end flows (the first needs reference templates, WEB-68 to WEB-70), and hosted checks.

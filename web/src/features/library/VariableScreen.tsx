@@ -14,8 +14,8 @@ import { TextLink } from "@/components/contour/TextLink";
 
 import { CollectorPreview } from "../forms/CollectorPreview";
 import { isZoneForm, toForm } from "../forms/model";
-import { replaceVariableAction } from "./actions";
 import { draftOf, replaceBody, saveRefusal, type VariableDraft } from "./authoring";
+import { replaceOnce } from "./confirm-save";
 import { DeleteVariableDialog } from "./DeleteVariableDialog";
 import { formatLabel, LEVEL_LABEL, levelLabel } from "./model";
 import type { Library, LibraryVariable, VariableDetail, VariableUsage } from "./schema";
@@ -90,27 +90,29 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 	const site = detail.level === "site" ? sites.find(candidate => candidate.id === detail.site_id) : undefined;
 
 	/** Saves the whole variable at the ETag the page holds; what the library answered, in the editor's terms. */
-	async function save(draft: VariableDraft): Promise<VariableSaveOutcome> {
-		const result = await replaceVariableAction({
+	function save(draft: VariableDraft): Promise<VariableSaveOutcome> {
+		const request = {
 			org: place.org,
 			...(place.scope === "project" ? { project: place.project } : {}),
 			variable: detail.id,
 			level: detail.level,
 			etag: base.etag,
 			body: replaceBody(draft)
+		};
+		return replaceOnce(request, result => {
+			switch (result.status) {
+				case "saved":
+					setBase({ etag: result.variable.etag, revision: result.variable.revision });
+					return { status: "saved", variable: result.variable };
+				case "refused":
+					return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
+				case "stale":
+					return result;
+				case "gone":
+				case "failed":
+					return { status: "failed", message: result.message };
+			}
 		});
-		switch (result.status) {
-			case "saved":
-				setBase({ etag: result.variable.etag, revision: result.variable.revision });
-				return { status: "saved", variable: result.variable };
-			case "refused":
-				return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
-			case "stale":
-				return { status: "stale" };
-			case "gone":
-			case "failed":
-				return { status: "failed", message: result.message };
-		}
 	}
 
 	return (
@@ -120,7 +122,7 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 				title={detail.settings.label}
 				titleAddon={
 					<>
-						<Mono className="text-ink-2">{detail.code}</Mono>
+						<Mono className="wrap-anywhere text-ink-2">{detail.code}</Mono>
 						<span className="type-small text-ink-2">
 							<LevelText variable={detail} sites={sites} />
 						</span>
@@ -202,7 +204,7 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 						mapVersion={null}
 					/>
 					{preview.before.length > 0 && (
-						<p className="type-small text-ink-2">
+						<p className="type-small wrap-anywhere text-ink-2">
 							{askedFirst(preview.before)} Answers here are never saved.
 						</p>
 					)}
@@ -234,7 +236,7 @@ function UsageBody({
 	sites: Library["sites"];
 }) {
 	return (
-		<div className="flex flex-col gap-6">
+		<div className="flex flex-col gap-6 wrap-anywhere">
 			<div className="flex flex-col gap-3">
 				<h3 className="type-body font-semibold text-ink">{usageHeading(place.scope, usage.used_in_forms)}</h3>
 				{usage.forms.length > 0 && (

@@ -15,8 +15,10 @@ import {
 	saveRefusal,
 	type VariableDraft
 } from "@/features/library/authoring";
+import { type LostSave, lostSaveOf, savedTag, withLostSave } from "@/features/library/save-to-library";
 import { type CreateOutcome, SaveToLibraryDialog } from "@/features/library/SaveToLibraryDialog";
 import type { LibraryVariable } from "@/features/library/schema";
+import type { LibraryOnScreen } from "@/features/library/source";
 import { VariableEditor, type VariableSaveOutcome } from "@/features/library/VariableEditor";
 import type { LibrarySource } from "@/lib/forms";
 
@@ -206,6 +208,8 @@ function Specimen({ answer }: { answer: SpecimenAnswer }) {
 	const [raw] = useState(specimenForm);
 	const [saving, setSaving] = useState<RawQuestion | null>(null);
 	const [tags, setTags] = useState<ReadonlyMap<string, LibrarySource>>(new Map());
+	const [load, setLoad] = useState<LibraryOnScreen>({ status: "done", library: SPECIMEN_LIBRARY });
+	const [lost, setLost] = useState<readonly LostSave[]>([]);
 	const openers = useRef(new Map<string, HTMLButtonElement | null>());
 
 	async function create(items: CreateItem[]): Promise<CreateOutcome> {
@@ -242,23 +246,29 @@ function Specimen({ answer }: { answer: SpecimenAnswer }) {
 		return { status: "created", variables: made };
 	}
 
-	async function reread(): Promise<readonly LibraryVariable[]> {
+	/** The library "read again" after an unanswered save, which it turns out to hold. */
+	async function find(save: LostSave) {
+		setLost(current => withLostSave(current, save));
+		setLoad(current => ({ ...current, refreshing: true }));
 		await wait();
-		const question = saving;
-		if (!question) return VARIABLES;
-		return [
-			...VARIABLES,
-			{
-				...VARIABLES[0]!,
-				id: NEW_ID,
-				level: "project",
-				code: question.code,
-				site_id: null,
+		const [like] = SPECIMEN_LIBRARY.variables;
+		const made = save.variables.map((each, index) => ({
+			...like!,
+			variable: {
+				...like!.variable,
+				id: index === 0 ? NEW_ID : NEW_PARENT_ID,
+				level: save.target.level,
+				code: each.code,
+				site_id: save.target.siteId,
 				organization_id: SPECIMEN_LIBRARY.context.organization_id,
 				project_id: SPECIMEN_LIBRARY.context.project_id ?? null,
-				settings: { ...VARIABLES[0]!.settings, label: question.label }
+				settings: { ...like!.variable.settings, label: each.sent.label }
 			}
-		];
+		}));
+		setLoad({
+			status: "done",
+			library: { ...SPECIMEN_LIBRARY, variables: [...SPECIMEN_LIBRARY.variables, ...made] }
+		});
 	}
 
 	return (
@@ -352,11 +362,27 @@ function Specimen({ answer }: { answer: SpecimenAnswer }) {
 					key={saving.id}
 					question={saving}
 					raw={raw}
-					variables={VARIABLES}
+					load={load}
 					choices={choices}
 					create={create}
-					reread={reread}
-					onTagged={next => setTags(current => new Map([...current, ...next]))}
+					onLinked={linked =>
+						setTags(
+							current =>
+								new Map([
+									...current,
+									...linked.map(
+										each =>
+											[
+												each.questionId,
+												savedTag(each.variable, new Date().toISOString())
+											] as const
+									)
+								])
+						)
+					}
+					lost={lostSaveOf(lost, saving.id)}
+					onLost={save => void find(save)}
+					onCheck={() => undefined}
 					open
 					onOpenChange={open => {
 						if (open) return;

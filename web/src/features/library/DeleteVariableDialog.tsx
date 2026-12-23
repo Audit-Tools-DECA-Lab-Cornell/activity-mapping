@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Dialog, DialogClose } from "@/components/contour/Dialog";
@@ -11,6 +11,7 @@ import { useToast } from "@/components/contour/Toast";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import { UNCONFIRMED_CHANGE_COPY } from "@/lib/api/errors";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { useHere } from "@/lib/useHere";
 
 import { ActionNote } from "../forms/ActionNote";
 import type { FormActionFailure } from "../forms/result";
@@ -42,7 +43,7 @@ type Shown =
  * the variable, or another variable's display rule needs it, it lists them and offers no delete button: the
  * usage the page read says so first, and a refusal from the library can say so too, with the complete list.
  * A stale page is refused, and the dialog offers a reload; a delete whose answer was lost is checked by
- * reading the variable again, never by deleting again.
+ * reading the variable again, never by deleting again. An answer that comes once the page is gone is only said.
  */
 export function DeleteVariableDialog({
 	place,
@@ -63,7 +64,9 @@ export function DeleteVariableDialog({
 	const toast = useToast();
 	const [open, setOpen] = useState(false);
 	const [shown, setShown] = useState<Shown>({ kind: "ask" });
-	const [pending, start] = useTransition();
+	// Its own state and no transition: React holds every navigation until a transition's request is answered.
+	const [deleting, setDeleting] = useState(false);
+	const here = useHere();
 	const block = shown.kind === "blocked" ? shown.block : deleteBlock(known);
 	const address = {
 		org: place.org,
@@ -76,7 +79,7 @@ export function DeleteVariableDialog({
 			case "deleted":
 				setOpen(false);
 				toast({ title: `${variable.code} is deleted`, description: FORMS_KEEP_COPY, tone: "saved" });
-				router.replace(libraryHref(place));
+				if (here.current) router.replace(libraryHref(place));
 				return;
 			case "in-use":
 				setShown({ kind: "blocked", block: result.block });
@@ -96,8 +99,9 @@ export function DeleteVariableDialog({
 		}
 	}
 
-	function remove() {
-		start(async () => {
+	async function remove() {
+		setDeleting(true);
+		try {
 			let result: DeleteVariableResult;
 			try {
 				result = await deleteVariableAction({ ...address, level: variable.level, etag: variable.etag });
@@ -112,7 +116,9 @@ export function DeleteVariableDialog({
 				return setShown(await afterLostCall());
 			}
 			show(result);
-		});
+		} finally {
+			setDeleting(false);
+		}
 	}
 
 	/** The delete's own answer never came back: only the library can say whether it landed. */
@@ -145,10 +151,11 @@ export function DeleteVariableDialog({
 		<Dialog
 			open={open}
 			onOpenChange={next => {
-				if (pending) return;
+				if (deleting) return;
 				setOpen(next);
 				if (!next) setShown({ kind: "ask" });
 			}}
+			className="wrap-anywhere"
 			title={`Delete ${variable.code}?`}
 			description={
 				block
@@ -171,16 +178,16 @@ export function DeleteVariableDialog({
 				) : (
 					<>
 						<DialogClose asChild>
-							<Button variant="outline" disabled={pending}>
+							<Button variant="outline" disabled={deleting}>
 								Keep it
 							</Button>
 						</DialogClose>
 						<Button
 							variant="danger-solid"
 							icon="trash-2"
-							busy={pending}
+							busy={deleting}
 							busyLabel="Deleting…"
-							onClick={remove}>
+							onClick={() => void remove()}>
 							Delete variable
 						</Button>
 					</>

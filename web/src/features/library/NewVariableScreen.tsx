@@ -9,7 +9,7 @@ import { RadioRows } from "@/components/contour/RadioRows";
 import { causeOf } from "@/lib/action-rejection";
 import { PRODUCT_NAME } from "@/lib/brand";
 
-import { createVariablesAction, readScopeLibraryAction, replaceVariableAction } from "./actions";
+import { createVariablesAction, readScopeLibraryAction } from "./actions";
 import {
 	blankDraft,
 	createItem,
@@ -19,8 +19,10 @@ import {
 	saveRefusal,
 	type VariableDraft
 } from "./authoring";
+import { replaceOnce, unconfirmed } from "./confirm-save";
 import { adoptionCandidates } from "./save-to-library";
 import type { LibraryVariable, VariableDetail } from "./schema";
+import { retryHelps } from "./source";
 import { type LibraryPlace, variablePageHref } from "./variable";
 import { VariableEditor, type VariableSaveOutcome } from "./VariableEditor";
 
@@ -29,10 +31,9 @@ const CLIENT_KEY = "variable";
 /**
  * New variable: the level first, then the variable's settings in the same editor its page uses. Saving creates it
  * and opens its page. A create whose answer never came back, from the library or to the browser, is not sent
- * again: the library is read and, when it
- * now holds a variable with this code here, the manager is sent to inspect it rather than told it was saved. If the
- * person typed more while the create ran, the page stays with those changes, and saving them changes the variable
- * just made at the version the create answered.
+ * again: the library is read, again if need be, and when it now holds a variable with this code here, the manager is
+ * sent to inspect it rather than told it was saved. If the person typed more while the create ran, the page stays
+ * with those changes, and saving them changes the variable just made at the version the create answered.
  */
 export function NewVariableScreen({
 	place,
@@ -96,31 +97,66 @@ export function NewVariableScreen({
 		);
 
 	/** Changes the variable this page already made, at the version its last save answered. */
-	async function change(variable: VariableDetail, draft: VariableDraft): Promise<VariableSaveOutcome> {
-		const result = await replaceVariableAction({
+	function change(variable: VariableDetail, draft: VariableDraft): Promise<VariableSaveOutcome> {
+		const request = {
 			...address,
 			variable: variable.id,
 			level: variable.level,
 			etag: variable.etag,
 			body: replaceBody(draft)
+		};
+		return replaceOnce(request, result => {
+			switch (result.status) {
+				case "saved":
+					setMade(result.variable);
+					return { status: "saved", variable: result.variable };
+				case "refused":
+					return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
+				case "stale":
+					// Reading this page again would start another new variable, so the way to the latest is its own page.
+					return {
+						...result,
+						inspect: { href: variablePageHref(place, variable.id), label: `Open ${variable.code}` }
+					};
+				case "gone":
+				case "failed":
+					return { status: "failed", message: result.message };
+			}
 		});
-		const open = { href: variablePageHref(place, variable.id), label: `Open ${variable.code}` };
-		switch (result.status) {
-			case "saved":
-				setMade(result.variable);
-				return { status: "saved", variable: result.variable };
-			case "refused":
-				return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
-			case "stale":
-				return {
-					status: "failed",
-					message: `Nothing was saved. ${variable.code} changed since it was saved here. Open it to see the latest.`,
-					inspect: open
-				};
-			case "gone":
-			case "failed":
-				return { status: "failed", message: result.message };
+	}
+
+	/** What became of a create whose answer was lost: the library is read, and the create is not sent again. */
+	async function inspect(draft: VariableDraft): Promise<VariableSaveOutcome> {
+		const again = () => inspect(draft);
+		let read: Awaited<ReturnType<typeof readScopeLibraryAction>>;
+		try {
+			read = await readScopeLibraryAction(address);
+		} catch (error) {
+			return unconfirmed(causeOf(error), again);
 		}
+		if (read.status === "failed")
+			return retryHelps(read.failure)
+				? unconfirmed("unknown", again)
+				: {
+						status: "unconfirmed",
+						message: `${PRODUCT_NAME} could not confirm the save. Your wording is still here. ${read.failure.message}`
+					};
+		const [found] = adoptionCandidates(
+			read.library.variables.map(entry => entry.variable),
+			draft,
+			[draft.code]
+		);
+		if (found)
+			return {
+				status: "unconfirmed",
+				message: `${PRODUCT_NAME} did not confirm the save. This library now has a variable with the code ${found.code}. Open it to check it is the one you saved before you save again.`,
+				inspect: { href: variablePageHref(place, found.id), label: `Open ${found.code}` }
+			};
+		return {
+			status: "unconfirmed",
+			message: `${PRODUCT_NAME} did not confirm the save, and this library has no variable with the code ${draft.code.trim()}. Save again.`,
+			check: again
+		};
 	}
 
 	async function save(draft: VariableDraft): Promise<VariableSaveOutcome> {
@@ -131,7 +167,7 @@ export function NewVariableScreen({
 		} catch (error) {
 			// Known not to have run: the editor says so. Otherwise it may have been created: read before saying more.
 			if (causeOf(error) !== "unknown") throw error;
-			result = { status: "unconfirmed" };
+			return inspect(draft);
 		}
 		switch (result.status) {
 			case "created": {
@@ -149,30 +185,8 @@ export function NewVariableScreen({
 				return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
 			case "failed":
 				return { status: "failed", message: result.message };
-			case "unconfirmed": {
-				const read = await readScopeLibraryAction(address).catch(() => null);
-				const found =
-					read?.status === "done"
-						? adoptionCandidates(
-								read.library.variables.map(entry => entry.variable),
-								draft,
-								[draft.code]
-							)[0]
-						: undefined;
-				if (found)
-					return {
-						status: "failed",
-						message: `${PRODUCT_NAME} did not confirm the save. This library now has a variable with the code ${found.code}. Open it to check it is the one you saved before you save again.`,
-						inspect: { href: variablePageHref(place, found.id), label: `Open ${found.code}` }
-					};
-				return {
-					status: "failed",
-					message:
-						read?.status === "done"
-							? `${PRODUCT_NAME} did not confirm the save, and this library has no variable with the code ${draft.code.trim()}. Save again.`
-							: `${PRODUCT_NAME} could not confirm the save. Your wording is still here. Reload the page to check before you save again.`
-				};
-			}
+			case "unconfirmed":
+				return inspect(draft);
 		}
 	}
 

@@ -246,6 +246,8 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await noSidewaysScroll(page, "a Universal variable");
 		await expectAxeClean(page, "a Universal variable's page in Day");
 		await showTheme(page, "dusk");
+		// The page arrives in parts after a reload: axe reads the collector view once it is there and has faded in.
+		await expect(collector(page)).toContainText("Child Age range");
 		await expectAxeClean(page, "a Universal variable's page in Dusk");
 		await showTheme(page, "day");
 	});
@@ -483,6 +485,8 @@ test.describe("at 1024 px", () => {
 	}, testInfo) => {
 		test.skip(testInfo.project.name !== "desktop-1440", "Checked once, from the desktop project.");
 		await page.goto(projectVariable(CHILD.id));
+		// Measured once shown: while the page is still arriving, its sections have no box.
+		for (const section of [settings(page), collector(page), usage(page)]) await expect(section).toBeVisible();
 		const [settingsBox, collectorBox, usageBox] = await Promise.all([
 			settings(page).boundingBox(),
 			collector(page).boundingBox(),

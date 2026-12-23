@@ -67,7 +67,7 @@ registerHooks({
 	}
 });
 
-const { createVariablesAction, replaceVariableAction } = await load("features/library/actions.ts");
+const { checkReplaceAction, createVariablesAction, replaceVariableAction } = await load("features/library/actions.ts");
 const { ApiError, parseApiError } = await load("lib/api/errors.ts");
 
 const ETAG = `"library-variable:${AGE1.id}:3"`;
@@ -298,8 +298,11 @@ test("a save that was not answered is checked by reading: saved, saved over, or 
 		});
 	assert.equal((await replaceVariableAction(replace())).status, "saved");
 	// Someone else saved meanwhile.
-	api.readVariable = async () => saved({ revision: 5, settings: { ...SETTINGS, label: "Benches (theirs)" } });
+	api.readVariable = async () => saved({ revision: 4, settings: { ...SETTINGS, label: "Benches (theirs)" } });
 	assert.deepEqual(await replaceVariableAction(replace()), { status: "stale" });
+	// More than one save landed: this one may have been the first, and changed since.
+	api.readVariable = async () => saved({ revision: 5, settings: { ...SETTINGS, label: "Benches (theirs)" } });
+	assert.deepEqual(await replaceVariableAction(replace()), { status: "stale", unsure: true });
 	// Unchanged: nothing was saved.
 	api.readVariable = async () => saved({ revision: 3, settings: { ...SETTINGS, label: "Old wording" } });
 	const unchanged = await replaceVariableAction(replace());
@@ -312,5 +315,31 @@ test("a save that was not answered is checked by reading: saved, saved over, or 
 	const unknown = await replaceVariableAction(replace());
 	assert.match(unknown.message, /could not confirm the save/);
 	assert.doesNotMatch(unknown.message, /Nothing was saved/);
-	assert.equal(api.replaces.length, 4, "one save per press");
+	assert.equal(api.replaces.length, 5, "one save per press");
+});
+
+test("a save whose answer never reached the page is checked by reading, for anyone who can still read it", async () => {
+	reset();
+	api.readVariable = async () => saved({ revision: 4 });
+	assert.equal((await checkReplaceAction(replace())).status, "saved");
+	assert.deepEqual(api.revalidated, [["/o/deca", "layout"]], "the pages that show it are read again");
+	// It may have landed before the variable was deleted, so nothing is claimed, and asking again would not tell.
+	api.readVariable = async () => {
+		throw new ApiError("not_found", "rejected", { status: 404 });
+	};
+	const gone = await checkReplaceAction(replace());
+	assert.deepEqual([gone.status, gone.again], ["unconfirmed", false]);
+	assert.match(gone.message, /could not confirm the save\. This variable is no longer in the library/);
+	// No answer: worth asking again.
+	api.readVariable = async () => {
+		throw new ApiError("storage_unavailable", "retry");
+	};
+	const unanswered = await checkReplaceAction(replace());
+	assert.deepEqual([unanswered.status, unanswered.again], ["unconfirmed", true]);
+	// The role went meanwhile: said, without a read that would be refused.
+	reset({ projectRole: "observer" });
+	const refused = await checkReplaceAction(replace());
+	assert.deepEqual([refused.status, refused.again], ["unconfirmed", false]);
+	assert.doesNotMatch(refused.message, /Nothing was saved/);
+	assert.deepEqual([api.reads.length, api.replaces.length], [0, 0], "a check never saves");
 });

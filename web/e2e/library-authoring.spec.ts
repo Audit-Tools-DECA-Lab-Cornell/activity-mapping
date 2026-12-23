@@ -8,13 +8,17 @@ import { authFile } from "./support/auth";
 import {
 	checkedUuid,
 	expectAxeClean,
+	expectReads,
 	putVariables,
+	readsNow,
 	removeVariables,
 	siteIdOf,
 	sql,
 	type SyntheticVariable
 } from "./support/library";
 import { manifest, orgPath, projectPath, SEED } from "./support/manifest";
+import { holdNextReply, loseNextReply } from "./support/page";
+import { projectTabs } from "./support/ui";
 
 /**
  * Plans WEB-63 and WEB-66: adding and changing library variables through the library's create and replace
@@ -33,6 +37,10 @@ const STALE = { id: id(2), code: "SynthStale2", label: "Synthetic bench in use" 
 const PARENT = { id: id(3), code: "SynthAuthParent1", label: "Synthetic authoring parent" };
 const CHILD = { id: id(4), code: "SynthAuthChild1", label: "Synthetic authoring child" };
 const OVER = { id: id(5), code: "SynthOver5", label: "Synthetic shade over the bench" };
+const LOST = { id: id(6), code: "SynthLost6", label: "Synthetic sand in the pit" };
+/** The longest code a variable may have: nothing in it for a line to break at. */
+const LONG = { id: id(7), code: "SynthLong7".padEnd(100, "W"), label: "Synthetic question with the longest code" };
+const LONG_CHILD = { id: id(8), code: "SynthLongChild8".padEnd(100, "W"), label: "Synthetic child of the longest" };
 const run = Date.now().toString(36).slice(-5);
 
 function syntheticRows(): SyntheticVariable[] {
@@ -50,6 +58,16 @@ function syntheticRows(): SyntheticVariable[] {
 		{ ...project, id: EDITED.id, code: EDITED.code, settings: text(EDITED.label, "Synthetic_Edit_1") },
 		{ ...project, id: STALE.id, code: STALE.code, settings: text(STALE.label, "Synthetic_Stale_2") },
 		{ ...project, id: OVER.id, code: OVER.code, settings: text(OVER.label, "Synthetic_Over_5") },
+		{ ...project, id: LOST.id, code: LOST.code, settings: text(LOST.label, "Synthetic_Lost_6") },
+		{ ...project, id: LONG.id, code: LONG.code, settings: text(LONG.label, "Synthetic_Long_7") },
+		{
+			...project,
+			id: LONG_CHILD.id,
+			code: LONG_CHILD.code,
+			settings: text(LONG_CHILD.label, "Synthetic_Long_Child_8", {
+				dependsOn: { kind: "answered", question: LONG.id }
+			})
+		},
 		{
 			...project,
 			id: PARENT.id,
@@ -366,6 +384,103 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await expect(page).toHaveURL(url => url.pathname === projectPath("library/variables/new"));
 	});
 
+	test("a change whose reply is lost is looked up, not sent again, and the next save stands on it", async ({
+		page
+	}) => {
+		await page.goto(projectVariable(LOST.id));
+		const wording = settings(page).getByLabel("Question Text", { exact: true });
+		const saves = readsNow("replaceProjectLibraryVariable");
+		await wording.fill("Synthetic sand, first");
+		await loseNextReply(page);
+		await settings(page).getByRole("button", { name: "Save changes" }).click();
+		await expect(settings(page).getByRole("status").filter({ hasText: "All changes saved" })).toBeVisible();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Synthetic sand, first");
+		await expectReads("replaceProjectLibraryVariable", saves, 1);
+
+		await wording.fill("Synthetic sand, second");
+		await settings(page).getByRole("button", { name: "Save changes" }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Synthetic sand, second");
+		expect(variableByCode(LOST.code)?.settings.label).toBe("Synthetic sand, second");
+	});
+
+	test("an answer that comes after the person left says what was saved or deleted, and takes them nowhere", async ({
+		page
+	}) => {
+		const code = `SynthAway${run}`;
+		const label = "Synthetic answer after leaving";
+		await page.goto(projectPath("library/variables/new?level=project"));
+		await main(page).getByRole("button", { name: "Continue" }).click();
+		await fillNew(page, code, label);
+		const answerCreate = await holdNextReply(page);
+		await editor(page).getByRole("button", { name: "Save variable" }).click();
+		await expect.poll(() => variableByCode(code)?.settings.label, { message: "the library has it" }).toBe(label);
+		await projectTabs(page).getByRole("link", { name: "Library", exact: true }).click();
+		const asking = page.getByRole("dialog", { name: "Leave this page?" });
+		await expect(asking).toContainText("Your save is still on its way, and may go through after you leave.");
+		await asking.getByRole("button", { name: "Leave this page" }).click();
+		await expect(page).toHaveURL(url => url.pathname === projectPath("library"));
+		answerCreate();
+		await expect(page.getByRole("status").filter({ hasText: `${code} is saved` })).toBeVisible();
+		await expect(page).toHaveURL(url => url.pathname === projectPath("library"));
+
+		// The list was read again, so the variable is there to open; its delete is left with Back.
+		await main(page).getByRole("searchbox", { name: "Search variables" }).fill(code);
+		await main(page).getByRole("link", { name: label, exact: true }).locator("visible=true").click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(label);
+		await main(page).getByRole("button", { name: "Delete variable" }).click();
+		const answerDelete = await holdNextReply(page);
+		await page.getByRole("dialog").getByRole("button", { name: "Delete variable" }).click();
+		await expect.poll(() => variableByCode(code), { message: "the library deleted it" }).toBeNull();
+		await page.goBack();
+		await expect(page).toHaveURL(url => url.pathname === projectPath("library") && url.search === `?q=${code}`);
+		answerDelete();
+		await expect(page.getByRole("status").filter({ hasText: `${code} is deleted` })).toBeVisible();
+		await expect(main(page)).toContainText("No variables match these filters");
+		await expect(page).toHaveURL(url => url.pathname === projectPath("library") && url.search === `?q=${code}`);
+	});
+
+	test("the longest code fits the library, its own page, and its delete dialogs", async ({ page }) => {
+		/** The page does not scroll sideways, and no visible long code runs out of the box it is in. */
+		const fits = async (where: string) => {
+			const { sideways, over } = await page.evaluate(() => {
+				const over: string[] = [];
+				const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+				for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+					if (!text.textContent?.includes("WWWWWWWW")) continue;
+					let box = text.parentElement;
+					while (box && getComputedStyle(box).display === "inline") box = box.parentElement;
+					const range = document.createRange();
+					range.selectNodeContents(text);
+					const rect = range.getBoundingClientRect();
+					if (!box?.checkVisibility() || rect.width <= 1) continue;
+					if (rect.right > box.getBoundingClientRect().right + 1) over.push(box.outerHTML.slice(0, 160));
+				}
+				const { scrollWidth, clientWidth } = document.documentElement;
+				return { sideways: scrollWidth - clientWidth, over };
+			});
+			expect({ sideways: Math.max(0, sideways), over }, where).toEqual({ sideways: 0, over: [] });
+		};
+		const dialog = page.getByRole("dialog");
+		await page.goto(projectPath("library?q=synthlong"));
+		await expect(main(page).getByRole("link", { name: LONG.label }).locator("visible=true")).toBeVisible();
+		await fits("the library's list");
+		await page.goto(projectVariable(LONG_CHILD.id));
+		await expect(main(page).getByRole("button", { name: "Delete variable" })).toBeVisible();
+		await fits("a variable's page");
+		await expectAxeClean(page, "a variable with the longest code");
+		await main(page).getByRole("button", { name: "Delete variable" }).click();
+		await expect(dialog).toHaveAccessibleName(`Delete ${LONG_CHILD.code}?`);
+		await fits("the delete dialog");
+		await expect(dialog.getByRole("button", { name: "Delete variable" })).toBeInViewport({ ratio: 1 });
+		// The other one is still needed: its dialog and its page name the variable whose rule needs it.
+		await page.goto(projectVariable(LONG.id));
+		await expect(main(page).getByRole("link", { name: LONG_CHILD.code })).toBeVisible();
+		await fits("a variable's page with its dependents");
+		await main(page).getByRole("button", { name: "Delete variable" }).click();
+		await expect(dialog).toContainText(LONG_CHILD.code);
+		await fits("the still-needed dialog");
+	});
+
 	test("a change that would break another variable's rule is refused, naming it, and nothing is saved", async ({
 		page
 	}) => {
@@ -523,6 +638,81 @@ test.describe("a project manager who is not an owner or admin", () => {
 			.or(page.getByRole("dialog", { name: "Library" }));
 		await panel.getByRole("searchbox").fill(childCode);
 		await expect(panel.locator(`li[data-variable="${savedChild?.id}"]`)).toContainText(child.label);
+	});
+
+	test("a Save to library whose reply is lost can be linked later, after another question was chosen", async ({
+		page
+	}) => {
+		test.setTimeout(120_000);
+		const formCode = `authoring-lost-${run}-${Math.random().toString(36).slice(2, 6)}`;
+		const base = blankDefinition(formCode, "Lost reply acceptance");
+		const text = (name: string, label: string): RawQuestion => ({
+			id: `${name}_${run}`,
+			code: `${name}_${run}`,
+			exportColumn: `${name}_${run}`,
+			act: "Setting",
+			label,
+			kind: "text",
+			maxLength: 200,
+			source: "Added in Activity Maps — no workbook row"
+		});
+		const wind = text("wind", "Synthetic wind at the play space");
+		const rain = text("rain", "Synthetic rain at the play space");
+		await api("manager", "POST", `/v1/projects/${manifest().projectId}/forms`, {
+			code: formCode,
+			name: "Lost reply acceptance",
+			schema_version: FORM_SCHEMA_VERSION,
+			definition: { ...base, questions: [...base.questions, wind, rain] }
+		});
+		await page.goto(projectPath(`forms/versions/${formCode}-v1`));
+		const questionSettings = page.getByRole("region", { name: "Question settings" });
+		const opener = questionSettings.getByRole("button", { name: "Save to library" });
+		const dialog = page.getByRole("dialog", { name: "Save to library" });
+		const choose = (question: RawQuestion) =>
+			page.getByRole("list", { name: "Questions in this version" }).getByText(question.label).click();
+
+		await choose(wind);
+		await opener.click();
+		await dialog.getByLabel(/^Group/).fill(GROUP);
+		const creates = readsNow("createProjectLibraryVariables");
+		await loseNextReply(page);
+		await dialog.getByRole("button", { name: "Save to library" }).click();
+		await expect(dialog).toContainText("Activity Maps did not confirm the save.");
+		await expect(dialog).toContainText(`The Project library now has ${wind.code}. If it is the one you saved,`);
+		await expectAxeClean(page, "the Save to library dialog after a lost reply");
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+		await expect(opener).toBeFocused();
+
+		// Another question knows nothing of it.
+		await choose(rain);
+		await expect(questionSettings).toContainText("This question is not in a library.");
+		await opener.click();
+		await expect(dialog.getByLabel(/^Group/)).toHaveValue("");
+		await expect(dialog).not.toContainText("did not confirm");
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+
+		await choose(wind);
+		await expect(questionSettings).toContainText("Its last save to the library was not confirmed.");
+		await opener.click();
+		await expect(dialog.getByLabel(/^Group/)).toHaveValue(GROUP);
+		await dialog.getByRole("button", { name: `Use ${wind.code} for this question` }).click();
+		await expect(dialog).toHaveCount(0);
+		const source = questionSettings.getByRole("group", { name: "Library source" });
+		await expect(source).toContainText(`From the Project library · ${wind.code}`);
+		await expect(source, "focus goes to the line that took the button's place").toBeFocused();
+		await page.getByRole("button", { name: "Save draft", exact: true }).click();
+		await expect(page.getByText("All changes saved.").first()).toBeVisible();
+		await expectReads("createProjectLibraryVariables", creates, 1);
+		const stored = await api<{ definition: RawDefinition }>(
+			"manager",
+			"GET",
+			`/v1/projects/${manifest().projectId}/form-versions/${formCode}-v1`
+		);
+		const sourceOf = (question: RawQuestion) =>
+			stored.definition.questions.find(each => each.id === question.id)?.librarySource;
+		expect(sourceOf(wind)).toMatchObject({ variableId: variableByCode(wind.code)?.id, edited: false });
+		expect(sourceOf(rain)).toBeUndefined();
 	});
 });
 

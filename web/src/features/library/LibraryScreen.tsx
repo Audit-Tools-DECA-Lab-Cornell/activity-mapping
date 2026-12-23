@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/contour/Button";
@@ -42,8 +43,6 @@ export type LibraryScreenProps = {
 	/** Where the page is, for each variable's address; its scope decides the levels shown. */
 	place: LibraryPlace;
 	library: Library;
-	/** The address's filters on the first render: "level=project&q=age". */
-	search: string;
 	/** Whether the person may add a variable at some level shown. */
 	canAdd?: boolean;
 };
@@ -53,44 +52,42 @@ export type LibraryScreenProps = {
  * a search, and the table. Everything loaded once; every filter runs here and is written to the address,
  * so a filtered view survives a reload and can be shared. A row opens the variable's page (4.3).
  */
-export function LibraryScreen({ place, library, search, canAdd = false }: LibraryScreenProps) {
+export function LibraryScreen({ place, library, canAdd = false }: LibraryScreenProps) {
 	const scope: LibraryScope = place.scope;
 	const sites = useMemo(() => sortedSites(library.sites), [library.sites]);
 	const entries = useMemo(() => sortedEntries(library.variables, sites), [library.variables, sites]);
 	const groups = useMemo(() => libraryGroups(entries), [entries]);
 	const chips = useMemo(() => levelChips(entries, sites, scope), [entries, sites, scope]);
 
+	// Read from the address, not passed by the page: Back shows the page as it was first sent, and the filters
+	// written since are only in the address.
+	const address = useSearchParams();
 	const [view, setView] = useState<LibraryView>(() =>
-		parseLibraryView(new URLSearchParams(search), { scope, sites, groups })
+		parseLibraryView(new URLSearchParams(address.toString()), { scope, sites, groups })
 	);
 	const [query, setQuery] = useState(view.q);
 	const deferredQuery = useDeferredValue(query);
 	const chipsRef = useRef<HTMLDivElement>(null);
 
 	// The address follows the view: at once for a chip or a select, a moment after typing stops for the search.
-	const pendingAddress = useRef<number | null>(null);
+	// A link followed before then writes it first, whichever link it is, so Back returns to this view: written
+	// later, it would replace the address under the navigation and stop it. Capture runs before the link's own click.
 	useEffect(() => {
-		const timer = window.setTimeout(() => {
-			pendingAddress.current = null;
+		const settle = () => {
+			stop();
 			writeAddress({ ...view, q: query });
-		}, SEARCH_DEBOUNCE_MS);
-		pendingAddress.current = timer;
-		return () => {
-			window.clearTimeout(timer);
-			pendingAddress.current = null;
 		};
+		const follow = (event: MouseEvent) => {
+			if (event.target instanceof Element && event.target.closest("a[href]")) settle();
+		};
+		const timer = window.setTimeout(settle, SEARCH_DEBOUNCE_MS);
+		document.addEventListener("click", follow, true);
+		function stop() {
+			window.clearTimeout(timer);
+			document.removeEventListener("click", follow, true);
+		}
+		return stop;
 	}, [view, query]);
-
-	/**
-	 * Before a row's link leaves the page: the search still waiting to reach the address is written now, so Back
-	 * returns to this view, and not later, when it would replace the address under the navigation and stop it.
-	 */
-	function settleAddress() {
-		if (pendingAddress.current === null) return;
-		window.clearTimeout(pendingAddress.current);
-		pendingAddress.current = null;
-		writeAddress({ ...view, q: query });
-	}
 
 	function change(patch: Partial<Omit<LibraryView, "q">>) {
 		const next = { ...view, ...patch };
@@ -153,7 +150,6 @@ export function LibraryScreen({ place, library, search, canAdd = false }: Librar
 				entries={shown}
 				sites={sites}
 				place={place}
-				onOpen={settleAddress}
 			/>
 		);
 	}
@@ -276,12 +272,10 @@ type RowsProps = {
 	entries: readonly LibraryEntry[];
 	sites: readonly LibrarySite[];
 	place: LibraryPlace;
-	/** Called as a row's link is followed, before the page leaves. */
-	onOpen: () => void;
 };
 
 /** The table, and below 640 px one card per variable. A variable's name opens its page. */
-function VariableRows({ caption, usedIn, entries, sites, place, onOpen }: RowsProps) {
+function VariableRows({ caption, usedIn, entries, sites, place }: RowsProps) {
 	return (
 		<>
 			<div className="hidden border-t border-rule sm:block">
@@ -306,7 +300,6 @@ function VariableRows({ caption, usedIn, entries, sites, place, onOpen }: RowsPr
 									<VariableLink
 										label={variable.settings.label}
 										href={variablePageHref(place, variable.id)}
-										onOpen={onOpen}
 									/>
 								</Td>
 								<Td>{variable.group}</Td>
@@ -325,11 +318,7 @@ function VariableRows({ caption, usedIn, entries, sites, place, onOpen }: RowsPr
 			<ul aria-label={caption} className="divide-y divide-rule border-t border-rule sm:hidden">
 				{entries.map(({ variable, used_in_forms }) => (
 					<li key={variable.id} className="flex flex-col gap-3 px-island-pad py-4">
-						<VariableLink
-							label={variable.settings.label}
-							href={variablePageHref(place, variable.id)}
-							onOpen={onOpen}
-						/>
+						<VariableLink label={variable.settings.label} href={variablePageHref(place, variable.id)} />
 						<dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-1">
 							<CardFact label="Code" mono>
 								{variable.code}
@@ -351,12 +340,11 @@ function VariableRows({ caption, usedIn, entries, sites, place, onOpen }: RowsPr
 }
 
 /** A variable's name, opening its page: a 44 px target, in ink, as the rest of the row. */
-function VariableLink({ label, href, onOpen }: { label: string; href: string; onOpen: () => void }) {
+function VariableLink({ label, href }: { label: string; href: string }) {
 	return (
 		<Link
 			href={href}
 			prefetch={false}
-			onClick={onOpen}
 			className="inline-flex min-h-11 items-center gap-2 text-left font-semibold text-ink underline-offset-4 hover:underline">
 			<span>{label}</span>
 			<Icon name="chevron-right" size={18} className="shrink-0" />
@@ -368,7 +356,7 @@ function CardFact({ label, mono = false, children }: { label: string; mono?: boo
 	return (
 		<div className="col-span-2 grid grid-cols-subgrid items-baseline">
 			<dt className="type-mono-label text-ink-2">{label}</dt>
-			<dd className={cx("min-w-0 text-ink", mono ? "type-mono-data" : "type-body")}>{children}</dd>
+			<dd className={cx("min-w-0 wrap-anywhere text-ink", mono ? "type-mono-data" : "type-body")}>{children}</dd>
 		</div>
 	);
 }

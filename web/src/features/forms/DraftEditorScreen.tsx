@@ -15,7 +15,15 @@ import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
 import { type Added, LibraryPanel, usePickerState } from "@/features/library/LibraryPanel";
 import { removalRefusal } from "@/features/library/pick";
-import { tagQuestions } from "@/features/library/save-to-library";
+import {
+	type LinkedVariable,
+	linkQuestions,
+	type LostSave,
+	lostSaveOf,
+	renamedInLostSaves,
+	withLostSave,
+	withoutSent
+} from "@/features/library/save-to-library";
 import { SaveToLibraryEntry } from "@/features/library/SaveToLibraryEntry";
 import { hasSourceTags, sourceState } from "@/features/library/source";
 import { SourceDetails } from "@/features/library/SourceDetails";
@@ -27,6 +35,7 @@ import type { VersionState } from "@/lib/api/types";
 import { validateFormDefinition } from "@/lib/forms";
 import { plural } from "@/lib/labels";
 import type { ProjectedSite } from "@/lib/plan";
+import { useHere } from "@/lib/useHere";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 import { ActionNote } from "./ActionNote";
@@ -140,6 +149,10 @@ export function DraftEditorScreen({
 	const picker = usePickerState();
 	// The question being saved to the library, while its dialog is open (LIBRARY-UI.md 5.3).
 	const [savingToLibrary, setSavingToLibrary] = useState<string | null>(null);
+	// Library saves whose answer never came back, kept while their questions are neither linked nor saved again.
+	const [lostSaves, setLostSaves] = useState<readonly LostSave[]>([]);
+	const sourceLine = useRef<HTMLDivElement>(null);
+	const here = useHere();
 	const [panelOpen, setPanelOpen] = useState(false);
 	// From 1024 px the panel replaces the settings and the collector view; below that it is a sheet.
 	const wide = useMediaQuery("(min-width: 64rem)");
@@ -217,6 +230,7 @@ export function DraftEditorScreen({
 		setRaw(result.raw);
 		setChosen(result.id);
 		setRefused({});
+		setLostSaves(current => renamedInLostSaves(current, selectedId, result.id));
 		if (copied.has(selectedId))
 			setCopied(current => new Set([...current].map(id => (id === selectedId ? result.id : id))));
 		return null;
@@ -386,8 +400,31 @@ export function DraftEditorScreen({
 		// The settings show why instead of the button; this keeps a stale click from changing the round.
 		if (removalRefusal(raw, id) !== null) return;
 		setRaw(current => removeQuestion(current, id));
+		setLostSaves(current => withoutSent(current, [id]));
 		setChosen(null);
 		if (copied.has(id)) setCopied(current => new Set([...current].filter(candidate => candidate !== id)));
+	}
+
+	/** These questions are in the library now. False once the form has been left: its questions are not linked. */
+	function linkToLibrary(linked: readonly LinkedVariable[]): boolean {
+		if (!here.current) return false;
+		const savedAt = new Date().toISOString();
+		setRaw(current => linkQuestions(current, linked, savedAt));
+		setLostSaves(current =>
+			withoutSent(
+				current,
+				linked.map(each => each.questionId)
+			)
+		);
+		library.refresh();
+		return true;
+	}
+
+	/** A library save that was not answered: the library is read again for what became of it. */
+	function keepLostSave(lost: LostSave) {
+		if (!here.current) return;
+		setLostSaves(current => withLostSave(current, lost));
+		library.refresh();
 	}
 
 	function startFromThis() {
@@ -596,6 +633,9 @@ export function DraftEditorScreen({
 										state={sourceState(selected.librarySource, library.load, org, project)}
 										load={library.load}
 										timeZone={collector.timeZone ?? "UTC"}
+										editable={editable}
+										seesDrafts={canManage}
+										groupRef={sourceLine}
 										onRetry={library.refresh}
 									/>
 								) : undefined
@@ -608,18 +648,21 @@ export function DraftEditorScreen({
 										question={selected}
 										raw={raw}
 										load={library.load}
+										lost={lostSaveOf(lostSaves, selected.id)}
 										orgManager={orgManager}
 										open={savingToLibrary === selected.id}
+										sourceLine={sourceLine}
 										onOpen={() => {
 											library.ensure();
 											setSavingToLibrary(selected.id);
 										}}
-										onClose={() => setSavingToLibrary(null)}
+										// A late answer closes its own question's dialog, not one opened since.
+										onClose={() =>
+											setSavingToLibrary(current => (current === selected.id ? null : current))
+										}
 										onRetry={library.refresh}
-										onTagged={tags => {
-											setRaw(current => tagQuestions(current, tags));
-											library.refresh();
-										}}
+										onLinked={linkToLibrary}
+										onLost={keepLostSave}
 									/>
 								) : undefined
 							}
