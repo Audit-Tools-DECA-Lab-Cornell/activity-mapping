@@ -7,7 +7,8 @@ import { PageHeader } from "@/components/contour/PageHeader";
 import { LoadFailure } from "@/components/shell/LoadFailure";
 import { formRows } from "@/features/forms/model";
 import { ProjectFormsScreen } from "@/features/forms/ProjectFormsScreen";
-import { listTemplates } from "@/features/forms/templates";
+import { readTemplates } from "@/features/library/read";
+import type { TemplateChoices } from "@/features/library/template";
 import { mapsAwaitingFormSchema } from "@/features/map-setup/schema";
 import { projectHref } from "@/features/shell/navigation";
 import { call } from "@/lib/api/client";
@@ -23,18 +24,31 @@ export const metadata: Metadata = { title: "Forms" };
  * else), its question count and the sites whose current map package uses it. A list that cannot load is a
  * load failure, never "No forms yet".
  */
-export default async function FormsPage({ params }: { params: Promise<{ org: string; project: string }> }) {
-	const { org, project: code } = await params;
+export default async function FormsPage({
+	params,
+	searchParams
+}: {
+	params: Promise<{ org: string; project: string }>;
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+	const [{ org, project: code }, query] = await Promise.all([params, searchParams]);
 	const ref = await resolveProject(org, code);
 	if (!ref) notFound();
 
 	const canManage = projectAbilities(ref.role).manage;
-	const [forms, sites, project, awaiting] = await Promise.all([
+	const [forms, sites, project, awaiting, templates] = await Promise.all([
 		settle(listForms(ref.id)),
 		settle(listSites(ref.id)),
 		settle(getProject(ref.id)),
-		canManage ? settle(mapsAwaitingForm(ref.id)) : null
+		canManage ? settle(mapsAwaitingForm(ref.id)) : null,
+		// What New form can start from (LIBRARY-UI.md 6.3): read for managers only, who alone may start a form.
+		canManage ? settle(readTemplates("project", ref.id)) : null
 	]);
+	const choices: TemplateChoices =
+		templates === null || templates.ok
+			? { status: "done", templates: templates?.data ?? [] }
+			: { status: "failed", message: templates.failure.message };
+	const chosen = typeof query.template === "string" ? query.template.toLowerCase() : null;
 	const failed = !forms.ok ? forms.failure : !project.ok ? project.failure : null;
 	if (failed || !forms.ok || !project.ok)
 		return (
@@ -51,7 +65,8 @@ export default async function FormsPage({ params }: { params: Promise<{ org: str
 			forms={formRows(forms.data, sites.ok ? sites.data : [])}
 			timeZone={project.data.timezone}
 			canManage={canManage}
-			templates={canManage ? listTemplates() : []}
+			templates={choices}
+			initialTemplate={canManage ? chosen : null}
 			sitesProblem={sites.ok ? null : sites.failure.message}
 			mapAssignments={
 				awaiting?.ok && awaiting.data.length ? (

@@ -16,6 +16,7 @@ import { ActionNote } from "../forms/ActionNote";
 import type { FormActionFailure } from "../forms/result";
 import { checkVariableAction, deleteVariableAction, type DeleteVariableResult } from "./actions";
 import type { Level, LibrarySite } from "./schema";
+import { templatePageHref } from "./template";
 import {
 	type DeleteBlock,
 	deleteBlock,
@@ -234,7 +235,9 @@ function BlockList({
 					<ul className="flex flex-col gap-1">
 						{block.templates.map(template => (
 							<li key={template.id} className="type-body text-ink">
-								{template.name}{" "}
+								<TextLink tone="ink" href={templatePageHref(place, template.id)}>
+									{template.name}
+								</TextLink>{" "}
 								<span className="type-small text-ink-2">
 									· {template.level === "universal" ? "Universal" : "Organization"} template
 								</span>

@@ -1,27 +1,11 @@
-import { questionIdColumns } from "./operations";
 import { ADDED_SOURCE, type RawDefinition } from "./raw";
 
 /**
- * Starting a form: the code and name a manager types, and the definition the form begins with. The API
- * stamps the first version's code and "draft" state itself; they are set here too so the definition is
+ * Starting a form: the code and name a manager types, and the blank first draft. A form from a library template
+ * is built by the API from the template's variables (LIBRARY-UI.md 6.3, C5); the web never composes it. The API
+ * stamps the first version's code and "draft" state itself; they are set here too so a blank definition is
  * complete as it is sent.
  */
-
-export type TemplateId = "behaviour-mapping" | "zone-inventory" | "blank";
-
-/** What a template offers on screen: its name, what it asks and how many questions it holds. */
-export type TemplateInfo = {
-	readonly id: TemplateId;
-	readonly title: string;
-	readonly description: string;
-	readonly questions: number;
-};
-
-export const TEMPLATE_IDS: readonly TemplateId[] = ["behaviour-mapping", "zone-inventory", "blank"];
-
-export function isTemplateId(value: unknown): value is TemplateId {
-	return typeof value === "string" && (TEMPLATE_IDS as readonly string[]).includes(value);
-}
 
 /** A form code is also part of every version code (`code-v1`): the API accepts 3 to 40 of these. */
 export const FORM_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
@@ -83,9 +67,4 @@ export function blankDefinition(code: string, name: string): RawDefinition {
 			}
 		]
 	};
-}
-
-/** A shipped form as the first draft of a new form: named for the form, versioned `code-v1`. */
-export function startingDefinition(template: RawDefinition, code: string, name: string): RawDefinition {
-	return questionIdColumns({ ...template, version: `${code}-v1`, title: name, status: "draft" });
 }

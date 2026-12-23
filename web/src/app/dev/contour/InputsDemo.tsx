@@ -36,6 +36,7 @@ const ANSWERS = [
 /** Every field state from system-04 and the auth screens, live: type, toggle and choose to see each change. */
 export function InputsDemo() {
 	const [projectName, setProjectName] = useState("Play Study");
+	const [startFrom, setStartFrom] = useState("loose-parts");
 	const [initials, setInitials] = useState("");
 	const [password, setPassword] = useState("riverside-meadow");
 	const [answerFormat, setAnswerFormat] = useState("single");
@@ -215,6 +216,37 @@ export function InputsDemo() {
 							{ value: "north-meadow", label: "North meadow" },
 							{ value: "woodland-edge", label: "Woodland edge", description: "7 observations so far" },
 							{ value: "sand-area", label: "Sand area" }
+						]}
+					/>
+				</Specimen>
+
+				<Specimen
+					title="Radio rows · grouped"
+					caption="A heading above each run of rows with the same group, as New form groups templates by round. The group is said in each row's description too.">
+					<RadioRows
+						label="Start from"
+						value={startFrom}
+						onValueChange={setStartFrom}
+						className="max-w-md"
+						options={[
+							{
+								value: "short-form",
+								label: "Short play form",
+								group: "Behaviour",
+								description: "Behaviour · Organization · 6 variables."
+							},
+							{
+								value: "loose-parts",
+								label: "Loose parts count",
+								group: "Inventory and Conditions",
+								description: "Inventory and Conditions · Organization · 4 variables."
+							},
+							{
+								value: "blank",
+								label: "Blank",
+								group: "Or start blank",
+								description: "One question to reword."
+							}
 						]}
 					/>
 				</Specimen>

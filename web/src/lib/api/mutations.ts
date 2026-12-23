@@ -165,6 +165,29 @@ export function createForm(
 }
 
 /**
+ * A new form from a library template (BE-30, LIBRARY-UI.md 6.3): only the template's identity and the form's code
+ * and name are sent. The API copies the template's variables as they are at that moment, in its order, with
+ * source tags, and answers the first draft. 404 when the template is gone or not visible here; `library_invalid`
+ * when its variables no longer make a valid form.
+ */
+export function createFormFromTemplate(
+	projectId: string,
+	body: { code: string; name: string; templateId: string }
+): Promise<FormVersionDetail> {
+	return call(api =>
+		api.POST("/v1/projects/{project_id}/forms", {
+			params: { path: { project_id: projectId } },
+			body: {
+				code: body.code,
+				name: body.name,
+				template_id: body.templateId,
+				schema_version: FORM_SCHEMA_VERSION
+			}
+		})
+	);
+}
+
+/**
  * The form's next version as a draft: a copy of its newest version, or `definition` when given. Never
  * sends an empty definition, which the API refuses. 409 when another draft was started at the same time.
  */

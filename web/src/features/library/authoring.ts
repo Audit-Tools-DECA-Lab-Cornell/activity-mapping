@@ -442,7 +442,16 @@ export type SaveRefusal = {
 	readonly templates: readonly TemplateLink[];
 };
 
+/** A save refused because of a form template that lists the variable (contract "Typed refusals", `template_id`). */
+const TEMPLATE_ISSUE_COPY: Partial<Record<LibraryIssue["kind"], string>> = {
+	duplicate_column: "A form template that lists it would hold two variables on one data column.",
+	parent_missing: "A form template that lists it would lack a variable its display rule needs.",
+	parent_order: "A form template that lists it would ask it before a variable its display rule needs."
+};
+
 function issueSentence(issue: LibraryIssue, byId: ReadonlyMap<string, LibraryVariable>): string {
+	if (issue.template_id !== undefined)
+		return TEMPLATE_ISSUE_COPY[issue.kind] ?? "A form template that lists it would no longer make a valid form.";
 	const codes = (issue.variable_ids ?? [])
 		.map(id => byId.get(id)?.code)
 		.filter((code): code is string => Boolean(code));

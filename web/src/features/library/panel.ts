@@ -32,7 +32,14 @@ type Variables = ReadonlyMap<string, LibraryVariable>;
 export type Wording = {
 	readonly removable: (question: RawQuestion) => boolean;
 	readonly sites: readonly LibrarySite[];
+	/** What the copies join: a form's draft (5.1), or a form template's list (6.2). A form when not given. */
+	readonly target?: "form" | "template";
 };
+
+/** "this form", or "this template": what a sentence says the copies join. */
+function where(wording: Wording): string {
+	return wording.target === "template" ? "this template" : "this form";
+}
 
 /** Without the editor's word no question counts as removable, so no sentence offers a Remove that is not there. */
 const PLAIN: Wording = { removable: () => false, sites: [] };
@@ -289,7 +296,7 @@ function ownerPhrase(
 			: refusal.kind === "data-column"
 				? `Change the Question ID of ${name} first.`
 				: "";
-		return { name: `${name} in this form`, which: false, remedy };
+		return { name: `${name} in ${where(wording)}`, which: false, remedy };
 	}
 	const owner: Relation =
 		refusal.ownerVariable === undefined
@@ -369,7 +376,7 @@ export function refusalSentence(
 	if (refusal.kind === "observer" && refusal.owner !== undefined) {
 		// The picker's sentence names the form's question by number; it fits only the row against the form.
 		const inForm = raw.questions.some(question => question.id === refusal.owner);
-		if (inForm && subject.kind === "row") return refusal.reason;
+		if (inForm && subject.kind === "row" && wording.target !== "template") return refusal.reason;
 		const owner = ownerPhrase(refusal, row, raw, ticked, byId, wording);
 		return `${holderPhrase(subject, "records")} who observed, as ${owner.name}${owner.which ? "," : ""} does. A form has one question for that.${owner.remedy ? ` ${owner.remedy}` : ""}`;
 	}
@@ -407,6 +414,8 @@ export function refusalSentence(
 		return `${needs} ${label} to keep the answer format it has in the library. This form's copy has a different one.${remedy}`;
 	}
 	if (refusal.kind === "round") return roundSentence(row, raw, ticked, byId, wording) ?? refusal.reason;
+	if (refusal.kind === "missing-parent" && wording.target === "template")
+		return "A variable it needs is not in this organization's library. A template lists Universal and Organization variables only.";
 	return refusal.reason;
 }
 
@@ -631,10 +640,11 @@ export function footerNotes(
 		});
 }
 
-/** "Add 3 questions": every question the selection inserts, parents included. */
-export function addLabel(count: number): string {
-	if (count === 0) return "Add questions";
-	return count === 1 ? "Add 1 question" : `Add ${count} questions`;
+/** "Add 3 questions": every question the selection inserts, parents included; "Add 3 variables" to a template. */
+export function addLabel(count: number, target: "form" | "template" = "form"): string {
+	const noun = target === "template" ? "variable" : "question";
+	if (count === 0) return `Add ${noun}s`;
+	return count === 1 ? `Add 1 ${noun}` : `Add ${count} ${noun}s`;
 }
 
 export type PanelGroup = { readonly name: string; readonly slug: string; readonly entries: readonly LibraryEntry[] };

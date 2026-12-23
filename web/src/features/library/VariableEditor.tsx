@@ -71,6 +71,8 @@ export type VariableEditorProps = {
 	variables: readonly LibraryVariable[];
 	/** Templates that list this variable and will use the new version (L13). */
 	templates?: readonly TemplateLink[];
+	/** A named template's page in this library, so the edit note and a refusal link to it. */
+	templateHref?: (templateId: string) => string;
 	timeZone?: string;
 	/** Sends the whole variable. Called only when the checks before sending pass. */
 	save: (draft: VariableDraft) => Promise<VariableSaveOutcome>;
@@ -107,6 +109,7 @@ export function VariableEditor({
 	levelText,
 	variables,
 	templates = [],
+	templateHref,
 	timeZone = "UTC",
 	save,
 	onReload,
@@ -372,12 +375,24 @@ export function VariableEditor({
 									{templates.length === 1
 										? "1 form template will use the new version: "
 										: `${templates.length} form templates will use the new version: `}
-									{templates.map(template => template.name).join(", ")}.
+									{templates.map((template, index) => (
+										<span key={template.id}>
+											{index > 0 && ", "}
+											{templateHref ? (
+												<TextLink tone="ink" href={templateHref(template.id)}>
+													{template.name}
+												</TextLink>
+											) : (
+												template.name
+											)}
+										</span>
+									))}
+									.
 								</p>
 							)}
 						</div>
 					)}
-					<SaveResult result={result} onReload={onReload} />
+					<SaveResult result={result} onReload={onReload} templateHref={templateHref} />
 					<div className="flex flex-wrap gap-3">
 						<Button variant="primary" icon="check" busy={pending} busyLabel="Saving…" onClick={submit}>
 							{isNew ? "Save variable" : "Save changes"}
@@ -426,7 +441,8 @@ export function VariableEditor({
 
 function SaveResult({
 	result,
-	onReload
+	onReload,
+	templateHref
 }: {
 	result:
 		| { kind: "refused"; refusal: SaveRefusal }
@@ -434,6 +450,7 @@ function SaveResult({
 		| { kind: "failed"; message: string; inspect?: { href: string; label: string } }
 		| null;
 	onReload: () => void;
+	templateHref?: (templateId: string) => string;
 }) {
 	if (!result) return null;
 	if (result.kind === "stale")
@@ -474,7 +491,16 @@ function SaveResult({
 						</li>
 					))}
 					{refusal.templates.map(template => (
-						<li key={template.id}>{template.name} (form template)</li>
+						<li key={template.id}>
+							{templateHref ? (
+								<TextLink tone="ink" href={templateHref(template.id)}>
+									{template.name}
+								</TextLink>
+							) : (
+								template.name
+							)}{" "}
+							(form template)
+						</li>
 					))}
 				</ul>
 			)}

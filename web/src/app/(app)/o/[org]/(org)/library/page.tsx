@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { OrgLibraryGate } from "@/features/library/gates";
 import { LibraryCatalog, LibraryLoading } from "@/features/library/LibraryCatalog";
+import { LibraryTabs } from "@/features/library/LibraryTabs";
 
 export const metadata: Metadata = { title: "Library" };
 
@@ -27,6 +28,7 @@ export default async function OrgLibraryPage({
 						title="Library"
 						lead="Variables every project in this organization can use: Universal and this organization's."
 					/>
+					<LibraryTabs place={{ scope: "organization", org }} />
 					<Suspense fallback={<LibraryLoading />}>
 						<LibraryCatalog
 							place={{ scope: "organization", org }}

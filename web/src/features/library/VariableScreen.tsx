@@ -19,6 +19,7 @@ import { draftOf, replaceBody, saveRefusal, type VariableDraft } from "./authori
 import { DeleteVariableDialog } from "./DeleteVariableDialog";
 import { formatLabel, LEVEL_LABEL, levelLabel } from "./model";
 import type { Library, LibraryVariable, VariableDetail, VariableUsage } from "./schema";
+import { templatePageHref } from "./template";
 import {
 	askedFirst,
 	dependentsHeading,
@@ -155,6 +156,7 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 						levelText={levelLabel(detail, sites)}
 						variables={library.variables.map(entry => entry.variable)}
 						templates={usage.templates}
+						templateHref={templateId => templatePageHref(place, templateId)}
 						timeZone={timeZone}
 						save={save}
 						onReload={() => {
@@ -274,7 +276,9 @@ function UsageBody({
 					<ul className="flex flex-col gap-1">
 						{usage.templates.map(template => (
 							<li key={template.id} className="type-body text-ink">
-								{template.name}{" "}
+								<TextLink tone="ink" href={templatePageHref(place, template.id)}>
+									{template.name}
+								</TextLink>{" "}
 								<span className="type-small text-ink-2">· {LEVEL_LABEL[template.level]} template</span>
 							</li>
 						))}

@@ -9,13 +9,13 @@ import { Note } from "@/components/contour/Note";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { ScreenState } from "@/components/contour/ScreenState";
 import { StateBadge } from "@/components/contour/StateBadge";
+import type { TemplateChoices } from "@/features/library/template";
 import { projectHref } from "@/features/shell/navigation";
 import { plural } from "@/lib/labels";
 import { clock } from "@/lib/time";
 
 import type { FormRow } from "./model";
 import { NewFormDialog } from "./NewFormDialog";
-import type { TemplateInfo } from "./starter";
 
 const LINK = "text-ink underline decoration-1 underline-offset-4 hover:decoration-2";
 
@@ -31,6 +31,7 @@ export function ProjectFormsScreen({
 	timeZone,
 	canManage,
 	templates,
+	initialTemplate = null,
 	sitesProblem,
 	mapAssignments
 }: {
@@ -39,7 +40,10 @@ export function ProjectFormsScreen({
 	forms: readonly FormRow[];
 	timeZone: string;
 	canManage: boolean;
-	templates: readonly TemplateInfo[];
+	/** The library's form templates the project can see, for New form; managers only. */
+	templates: TemplateChoices;
+	/** A template chosen by "Start a form from this": New form opens on it. */
+	initialTemplate?: string | null;
 	/** Why the sites could not be read, when they could not: "Used by" then says it was not checked. */
 	sitesProblem: string | null;
 	readonly mapAssignments: ReactNode;
@@ -58,6 +62,7 @@ export function ProjectFormsScreen({
 							org={org}
 							project={project}
 							templates={templates}
+							initialTemplate={initialTemplate}
 							takenCodes={forms.map(form => form.code)}
 						/>
 					) : undefined

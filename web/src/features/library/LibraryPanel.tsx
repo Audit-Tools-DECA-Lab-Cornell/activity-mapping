@@ -134,7 +134,8 @@ export function LibraryPanel({
 	onRetry,
 	onAdd,
 	onClose,
-	returnFocus
+	returnFocus,
+	target = "form"
 }: {
 	/** For the opening button's aria-controls. */
 	id: string;
@@ -151,12 +152,19 @@ export function LibraryPanel({
 	onAdd: (added: Added) => void;
 	onClose: () => void;
 	returnFocus: RefObject<HTMLButtonElement | null>;
+	/**
+	 * What the copies join: a form's draft (5.1), or a form template's list (6.2), where the library is the
+	 * organization's, a variable keeps the place the manager gives it and no round is kept from the content.
+	 */
+	target?: "form" | "template";
 }) {
 	const headingId = useId();
 	const descriptionId = useId();
 	const sheetHeading = useRef<HTMLHeadingElement>(null);
 	const description =
-		"Tick the variables to add. A variable whose rule needs another brings that one too. Save the draft to keep the copies.";
+		target === "template"
+			? "Tick the variables to add. A variable whose rule needs another brings that one too. Save the template to keep them."
+			: "Tick the variables to add. A variable whose rule needs another brings that one too. Save the draft to keep the copies.";
 
 	if (mode === "sheet")
 		return (
@@ -200,6 +208,7 @@ export function LibraryPanel({
 							onRetry={onRetry}
 							onAdd={onAdd}
 							onClose={onClose}
+							target={target}
 						/>
 					</DialogPrimitive.Content>
 				</DialogPrimitive.Portal>
@@ -230,6 +239,7 @@ export function LibraryPanel({
 					onRetry={onRetry}
 					onAdd={onAdd}
 					onClose={onClose}
+					target={target}
 				/>
 			)}
 		</InlinePanel>
@@ -293,7 +303,8 @@ function PanelContent({
 	removable,
 	onRetry,
 	onAdd,
-	onClose
+	onClose,
+	target
 }: {
 	mode: "inline" | "sheet";
 	title: ReactNode;
@@ -307,6 +318,7 @@ function PanelContent({
 	onRetry: () => void;
 	onAdd: (added: Added) => void;
 	onClose: () => void;
+	target: "form" | "template";
 }) {
 	return (
 		<>
@@ -327,9 +339,11 @@ function PanelContent({
 					onRetry={onRetry}
 					onAdd={onAdd}
 					onClose={onClose}
+					target={target}
 				/>
 			) : load.status === "failed" ? (
 				<ReadFailure
+					target={target}
 					failure={load.failure}
 					onRetry={() => {
 						onRetry();
@@ -347,7 +361,17 @@ function PanelContent({
 	);
 }
 
-function ReadFailure({ failure, onRetry, onClose }: { failure: Failure; onRetry: () => void; onClose: () => void }) {
+function ReadFailure({
+	failure,
+	onRetry,
+	onClose,
+	target
+}: {
+	failure: Failure;
+	onRetry: () => void;
+	onClose: () => void;
+	target: "form" | "template";
+}) {
 	const footer = (
 		<div className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-island-pad py-4">
 			<Button variant="outline" onClick={onClose}>
@@ -378,7 +402,7 @@ function ReadFailure({ failure, onRetry, onClose }: { failure: Failure; onRetry:
 					title={failure.kind === "sign-in" ? "You were signed out." : "Couldn't load the library."}
 					body={
 						failure.kind === "sign-in"
-							? `Your draft and its unsaved edits are still here. Open ${PRODUCT_NAME} in another tab, sign in, then try again here.`
+							? `Your ${target === "template" ? "template" : "draft"} and its unsaved edits are still here. Open ${PRODUCT_NAME} in another tab, sign in, then try again here.`
 							: failure.message
 					}
 					actions={
@@ -401,7 +425,8 @@ function PanelPicker({
 	removable,
 	onRetry,
 	onAdd,
-	onClose
+	onClose,
+	target
 }: {
 	mode: "inline" | "sheet";
 	/** The read: its rows, and whether their counts are being read again or could not be. */
@@ -412,9 +437,12 @@ function PanelPicker({
 	onRetry: () => void;
 	onAdd: (added: Added) => void;
 	onClose: () => void;
+	target: "form" | "template";
 }) {
 	const id = useId();
 	const { library } = load;
+	// A template's library is the organization's: Universal and Organization variables only (6.2).
+	const scope = target === "template" ? "organization" : "project";
 	const { state, update } = picker;
 	const search = useRef<HTMLInputElement>(null);
 	const allLevels = useRef<HTMLButtonElement>(null);
@@ -422,14 +450,14 @@ function PanelPicker({
 	const [announcement, setAnnouncement] = useState("");
 	const sites = useMemo(() => sortedSites(library.sites), [library.sites]);
 	const entries = useMemo(() => sortedEntries(library.variables, sites), [library.variables, sites]);
-	const wording = useMemo<Wording>(() => ({ removable, sites }), [removable, sites]);
+	const wording = useMemo<Wording>(() => ({ removable, sites, target }), [removable, sites, target]);
 	const byId = useMemo(
 		() => new Map<string, LibraryVariable>(library.variables.map(entry => [entry.variable.id, entry.variable])),
 		[library]
 	);
 	// The draft can change while the panel is open beside it (a question moved or added), so every state
 	// follows the draft as it is now.
-	const draft = useMemo(() => draftContext(raw), [raw]);
+	const draft = useMemo(() => draftContext(raw, { keepsRound: target !== "template" }), [raw, target]);
 	const alone = useMemo(
 		() =>
 			alonePicks(
@@ -460,7 +488,7 @@ function PanelPicker({
 		}
 		return notes;
 	}, [state.refused, state.ticked, byId, draft, ticked, wording]);
-	const chips = useMemo(() => levelChips(entries, sites, "project"), [entries, sites]);
+	const chips = useMemo(() => levelChips(entries, sites, scope), [entries, sites, scope]);
 	const deferredQuery = useDeferredValue(state.query);
 	const shown = filterEntries(entries, { level: state.level, group: null, format: null, q: deferredQuery });
 	const groups = groupedEntries(shown);
@@ -507,7 +535,7 @@ function PanelPicker({
 
 	let list: ReactNode;
 	if (levelCount(entries, state.level) === 0) {
-		const empty = emptyLevelText(state.level, "project", "elsewhere");
+		const empty = emptyLevelText(state.level, scope, "elsewhere");
 		list = (
 			<ScreenState
 				kind="empty"
@@ -592,6 +620,7 @@ function PanelPicker({
 										refused={refusals.get(entry.variable.id) ?? null}
 										expanded={state.expanded.has(entry.variable.id)}
 										onRetry={onRetry}
+										target={target}
 										onTick={on => tick(entry.variable, on)}
 										onExpand={() =>
 											update(current => ({
@@ -703,7 +732,7 @@ function PanelPicker({
 										: undefined
 						}
 						onClick={add}>
-						{addLabel(count)}
+						{addLabel(count, target)}
 					</Button>
 				</div>
 			</div>
@@ -808,7 +837,8 @@ function Row({
 	expanded,
 	onRetry,
 	onTick,
-	onExpand
+	onExpand,
+	target
 }: {
 	idBase: string;
 	entry: LibraryEntry;
@@ -822,6 +852,7 @@ function Row({
 	onRetry: () => void;
 	onTick: (on: boolean) => void;
 	onExpand: () => void;
+	target: "form" | "template";
 }) {
 	const { variable } = entry;
 	const rowId = `${idBase}-row-${variable.id}`;
@@ -872,8 +903,12 @@ function Row({
 							{summary}
 							{state?.kind === "in-form" ? (
 								<p className="type-small text-ink">
-									<span className="font-semibold">In this form</span>
-									{` · Question ${state.number}`}
+									<span className="font-semibold">
+										{target === "template" ? "In this template" : "In this form"}
+									</span>
+									{target === "template"
+										? ` · Position ${Number(state.number)}`
+										: ` · Question ${state.number}`}
 								</p>
 							) : (
 								<p className="type-small text-ink">
@@ -902,7 +937,9 @@ function Row({
 						{/* Only a row that can be added becomes a question; the facts below name any row's data column. */}
 						{state?.kind === "available" && (
 							<p className="type-small text-ink">
-								{`Becomes question ${variable.settings.exportColumn} in the ${variable.section} section, a copy of this wording and these settings. Later changes to the library do not change it.`}
+								{target === "template"
+									? `Joins the end of this template. A form started from the template copies it as question ${variable.settings.exportColumn} in the ${variable.section} section, as the library holds it then.`
+									: `Becomes question ${variable.settings.exportColumn} in the ${variable.section} section, a copy of this wording and these settings. Later changes to the library do not change it.`}
 							</p>
 						)}
 						<VariableDetails

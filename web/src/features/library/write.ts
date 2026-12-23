@@ -9,6 +9,7 @@ import type { components } from "@/lib/api/schema";
 import type { CreateItem } from "./authoring";
 import type { LibraryScope } from "./model";
 import { type VariableDetail, variableDetailSchema } from "./schema";
+import { type TemplateBody, type TemplateDetail, templateDetailSchema } from "./template";
 
 /**
  * `deleteProjectLibraryVariable` / `deleteOrgLibraryVariable` (contract "Endpoints"): the variable is deleted only
@@ -132,6 +133,85 @@ export async function replaceVariable(
 		const parsed = variableDetailSchema.safeParse(data);
 		if (!parsed.success) throw new ApiError("unknown", "retry");
 		return { ...parsed.data, etag: response.headers.get("ETag") ?? parsed.data.etag };
+	} catch (error) {
+		throw apiRequestError(error);
+	}
+}
+
+/* ── Form templates (BE-30) ───────────────────────────────────────────────── */
+
+type ApiTemplateBody = components["schemas"]["TemplateBody"];
+
+function templateBody(body: TemplateBody): ApiTemplateBody {
+	return { name: body.name, description: body.description, round: body.round, variable_ids: [...body.variable_ids] };
+}
+
+/** The saved template from a 200 or 201, with its new ETag. Anything else proves nothing either way. */
+function savedTemplate(response: Response, data: unknown, success: number): TemplateDetail {
+	const parsed = templateDetailSchema.safeParse(data);
+	if (response.status !== success || !parsed.success) throw new ApiError("unknown", "retry");
+	return { ...parsed.data, etag: response.headers.get("ETag") ?? parsed.data.etag };
+}
+
+/**
+ * `createOrgLibraryTemplate`: a new Organization template (organization owners and admins). 201 answers it with
+ * its ETag. `library_invalid` names each position the API refuses. An answer that cannot be read, or none at all,
+ * throws an `ApiError` without a status: the template may have been created, so the caller reads before saying
+ * more. Nothing here retries.
+ */
+export async function createTemplate(orgId: string, body: TemplateBody): Promise<TemplateDetail> {
+	const api = await apiClient();
+	try {
+		const { data, error, response } = await api.POST("/v1/orgs/{org_id}/library/templates", {
+			params: { path: { org_id: orgId } },
+			body: templateBody(body)
+		});
+		if (!response.ok) throw parseApiError(response.status, error, response.headers);
+		return savedTemplate(response, data, 201);
+	} catch (error) {
+		throw apiRequestError(error);
+	}
+}
+
+/**
+ * `replaceOrgLibraryTemplate`: the whole template, if it is still at `etag` (`If-Match`). 412 when it changed
+ * since it was read, 428 when the ETag was not accepted, 404 when it is gone, 403 for a Universal template.
+ * No answer at all throws an `ApiError` without a status, and the caller reads the template to learn whether
+ * this save landed.
+ */
+export async function replaceTemplate(
+	orgId: string,
+	templateId: string,
+	etag: string,
+	body: TemplateBody
+): Promise<TemplateDetail> {
+	const api = await apiClient();
+	try {
+		const { data, error, response } = await api.PUT("/v1/orgs/{org_id}/library/templates/{template_id}", {
+			params: { path: { org_id: orgId, template_id: templateId }, header: { "if-match": etag } },
+			body: templateBody(body)
+		});
+		if (!response.ok) throw parseApiError(response.status, error, response.headers);
+		return savedTemplate(response, data, 200);
+	} catch (error) {
+		throw apiRequestError(error);
+	}
+}
+
+/**
+ * `deleteOrgLibraryTemplate`: deleted only if still at `etag`, with no body. 204 is the only success. Forms
+ * already started from it keep their questions (L16). No answer at all throws an `ApiError` without a status,
+ * and the caller reads the template to learn whether it is gone.
+ */
+export async function deleteTemplate(orgId: string, templateId: string, etag: string): Promise<void> {
+	const api = await apiClient();
+	try {
+		const { error, response } = await api.DELETE("/v1/orgs/{org_id}/library/templates/{template_id}", {
+			params: { path: { org_id: orgId, template_id: templateId }, header: { "if-match": etag } }
+		});
+		if (response.status === 204) return;
+		if (!response.ok) throw parseApiError(response.status, error, response.headers);
+		throw new ApiError("unknown", "retry");
 	} catch (error) {
 		throw apiRequestError(error);
 	}
