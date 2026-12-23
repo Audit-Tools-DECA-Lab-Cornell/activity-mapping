@@ -844,7 +844,7 @@ export function CollectMap({
 						/>
 						<Switch
 							label="Show my location"
-							description="Shown on this map only. Never saved with a record."
+							description="Shown on this map only. Not saved unless you place a point there."
 							checked={me.status !== "off"}
 							onCheckedChange={(on) => {
 								if (on) turnLocationOn();

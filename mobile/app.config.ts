@@ -63,7 +63,7 @@ const base = {
 			"expo-location",
 			{
 				locationWhenInUsePermission:
-					"Activity Mapper shows where you are on the site map while you collect, so you can find your place. Your location is never saved with an observation or sent anywhere.",
+					"Activity Mapper shows where you are on the site map while you collect, and moves the map to you. Your location is not saved or sent unless you place a point there.",
 				locationAlwaysAndWhenInUsePermission: false,
 				locationAlwaysPermission: false,
 				motionUsagePermission: false,
