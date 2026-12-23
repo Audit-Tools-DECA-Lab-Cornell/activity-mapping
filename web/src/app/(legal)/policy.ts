@@ -43,8 +43,8 @@ export const policy = {
 	 * may change the window; keep this and the job in step.
 	 */
 	trainingRetention: "30 days after they arrive" as string | null,
-	/** Who delivers the sign-in codes and invitation emails. Not yet confirmed for the hosted service. */
-	emailProvider: null as string | null,
+	/** Who delivers the sign-in codes and invitation emails. Confirmed by the developer on December 23, 2026. */
+	emailProvider: "Brevo" as string | null,
 	/** The date this version of the policy takes effect. */
 	effectiveDate: "December 23, 2026"
 };
