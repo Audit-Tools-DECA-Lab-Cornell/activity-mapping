@@ -1,25 +1,30 @@
 import "server-only";
 
+import { redirect } from "next/navigation";
+
 import { Island } from "@/components/contour/Island";
 import { ScreenState } from "@/components/contour/ScreenState";
 import { LoadFailure } from "@/components/shell/LoadFailure";
 import { settle } from "@/lib/workspace/result";
 
 import { LibraryScreen } from "./LibraryScreen";
-import type { LibraryScope } from "./model";
-import { readOrgLibrary, readProjectLibrary } from "./read";
+import { readLibrary } from "./read";
+import { type LibraryPlace, variablePageHref } from "./variable";
 
 /** The filters a library address may carry; anything else is left out of the view (model.ts). */
 const VIEW_KEYS = ["level", "group", "format", "q"] as const;
 
-/** A variable to open in place, `?variable=<id>`: the link a copied question's source line gives (5.2). */
+/**
+ * `?variable=<id>`: the address a copied question's source line gave before the variable page existed. A
+ * variable this read lists now opens its page; any other value is left out, as an unknown filter is.
+ */
 function openedOf(query: Readonly<Record<string, string | string[] | undefined>>): string | null {
 	const value = query.variable;
 	const first = Array.isArray(value) ? value[0] : value;
 	return first ? first.toLowerCase() : null;
 }
 
-/** The address's filters, as the screen reads them on its first render. */
+/** The address's filters: what tells one view of the list from another. */
 function searchOf(query: Readonly<Record<string, string | string[] | undefined>>): string {
 	const params = new URLSearchParams();
 	for (const key of VIEW_KEYS) {
@@ -45,22 +50,20 @@ export function LibraryLoading() {
  * that this person may read this scope.
  */
 export async function LibraryCatalog({
-	scope,
+	place,
 	scopeId,
 	query,
-	variablesHref,
 	canAdd = false
 }: {
-	scope: LibraryScope;
+	place: LibraryPlace;
+	/** Whether the person may add a variable at some level shown: the page offers New variable. */
+	canAdd?: boolean;
 	/** The project's id on a project's page, the organization's on its own. */
 	scopeId: string;
 	query: Readonly<Record<string, string | string[] | undefined>>;
-	/** Where each variable's own page lives: `…/library/variables`. */
-	variablesHref: string;
-	/** The page offers this person "New variable" (LIBRARY-UI.md 4.2). */
-	canAdd?: boolean;
 }) {
-	const read = await settle(scope === "project" ? readProjectLibrary(scopeId) : readOrgLibrary(scopeId));
+	const scope = place.scope;
+	const read = await settle(readLibrary(scope, scopeId));
 	if (!read.ok)
 		return (
 			<LoadFailure
@@ -73,19 +76,9 @@ export async function LibraryCatalog({
 				}
 			/>
 		);
-	const search = searchOf(query);
 	const wanted = openedOf(query);
-	// Only a variable this read lists opens; any other value is left out, as an unknown filter is.
-	const opened = read.data.variables.some(entry => entry.variable.id === wanted) ? wanted : null;
+	if (wanted && read.data.variables.some(entry => entry.variable.id === wanted))
+		redirect(variablePageHref(place, wanted));
 	// A new address from a link starts a fresh view; the screen's own filter changes keep this one.
-	return (
-		<LibraryScreen
-			key={`${search}#${opened ?? ""}`}
-			scope={scope}
-			library={read.data}
-			opened={opened}
-			variablesHref={variablesHref}
-			canAdd={canAdd}
-		/>
-	);
+	return <LibraryScreen key={searchOf(query)} place={place} library={read.data} canAdd={canAdd} />;
 }

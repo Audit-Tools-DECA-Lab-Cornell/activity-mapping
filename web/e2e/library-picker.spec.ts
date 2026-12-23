@@ -250,12 +250,12 @@ const opener = (page: Page) => page.getByRole("button", { name: "Add from librar
  * The opener as an element, for its state while the panel is open: the sheet hides the page behind it from
  * the accessibility tree, so a role query would not find it then.
  */
+const openerElement = (page: Page) => page.locator("main button", { hasText: "Add from library" });
 /**
  * The selected question's Question ID, read inside the main landmark: just after a load, Next.js can still hold a
  * hidden, streamed copy of the page outside main, and a page-wide label lookup would match both.
  */
 const questionIdField = (page: Page) => page.getByRole("main").getByLabel("Question ID", { exact: true });
-const openerElement = (page: Page) => page.locator("main button", { hasText: "Add from library" });
 const questionList = (page: Page) => page.getByRole("list", { name: "Questions in this version" });
 const questionRows = (page: Page) => questionList(page).locator(":scope > li");
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save draft", exact: true });
@@ -293,11 +293,14 @@ function sourceLine(level: string, code: string, ...marks: string[]): RegExp {
 	);
 }
 
-/** The Library page's opener for a variable: its table row's on wide screens, its card's below 640 px. */
-const libraryToggle = (page: Page, variableId: string) =>
-	page.locator(
-		`button[aria-controls="library-row-${variableId}"]:visible, button[aria-controls="library-card-${variableId}"]:visible`
-	);
+/** The Library page's link to a variable's page: in its table row on wide screens, its card below 640 px. */
+const libraryLink = (page: Page, variableId: string) =>
+	page.locator(`a[href="${projectPath(`library/variables/${variableId}`)}"]:visible`);
+/** The variable page's usage heading for a count (variable.ts `usageHeading`). */
+const usageHeading = (count: number) =>
+	count === 0
+		? "No form in this project uses it"
+		: `Used in ${count} ${count === 1 ? "form" : "forms"} in this project`;
 /** The Library page's usage for a variable, "1 form" or "3 forms", never matched inside a longer number. */
 const formsCount = (count: number) => new RegExp(`(?<![\\d,])${count} ${count === 1 ? "form" : "forms"}`);
 
@@ -534,14 +537,11 @@ test.describe("a project manager", () => {
 		await expectReads(READS, before, 3);
 		await expectAxeClean(page, "a saved copy's source line");
 
-		// The code opens the variable's own page (WEB-63), which counts the same saved forms and lists this one.
+		// The code opens the variable's page, which reads the library once for itself, with the same count.
 		await source.getByRole("link", { name: /^Age1\b/ }).click();
 		await expect(page).toHaveURL(url => url.pathname === projectPath(`library/variables/${age1}`));
-		const main = page.getByRole("main");
-		await expect(main.getByRole("heading", { level: 1 })).toHaveText("Age1");
-		const usedIn = main.getByRole("region", { name: "Where it is used" });
-		await expect(usedIn).toContainText(usageSentence(usedBefore + 1));
-		await expect(usedIn.getByRole("link", { name: version, exact: true })).toBeVisible();
+		await expect(page.getByRole("region", { name: "Settings" })).toContainText("Child_AgeRange");
+		await expect(page.getByRole("region", { name: "Usage" })).toContainText(usageHeading(usedBefore + 1));
 		await expectReads(READS, before, 4);
 
 		// A stale save keeps the unsaved copy on screen, writes nothing, and reads nothing.
@@ -683,10 +683,8 @@ test.describe("a project manager", () => {
 		await expect(library).toHaveCount(0);
 
 		// The Library page reads it for itself and gives the same count.
-		await page.goto(projectPath(`library?variable=${age1}`));
-		const toggle = libraryToggle(page, age1);
-		await expect(toggle).toHaveAttribute("aria-expanded", "true");
-		await expect(page.locator("tr:visible, li:visible").filter({ has: toggle })).toContainText(
+		await page.goto(projectPath("library"));
+		await expect(page.locator("tr:visible, li:visible").filter({ has: libraryLink(page, age1) })).toContainText(
 			formsCount(usedBefore)
 		);
 		await expectReads(READS, before, 4);
@@ -932,29 +930,19 @@ test.describe("a project manager", () => {
 		await expect(preview).toContainText("Still reviewing this answer");
 	});
 
-	test("the ?variable address survives the search debounce and reload until the row closes or filters change", async ({
+	test("an older source address opens the variable's page, and a row's link opens the same page", async ({
 		page
 	}) => {
 		const age1 = universalIdOf("Age1");
-		const path = projectPath(`library?variable=${age1}`);
-		await page.clock.install();
-		await page.goto(path);
-		const toggle = libraryToggle(page, age1);
-		await expect(toggle).toBeFocused();
-		await page.clock.runFor(500);
-		expect(new URL(page.url()).searchParams.get("variable")).toBe(age1);
-		await page.reload();
-		await expect(toggle).toHaveAttribute("aria-expanded", "true");
-		await toggle.click();
-		await expect(toggle).toHaveAttribute("aria-expanded", "false");
-		await expect(page).toHaveURL(url => !url.searchParams.has("variable"));
-		await page.goto(path);
-		await expect(toggle).toBeFocused();
+		await page.goto(projectPath(`library?variable=${age1}`));
+		await expect(page).toHaveURL(url => url.pathname === projectPath(`library/variables/${age1}`));
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Child Age range");
+		await page.goto(projectPath("library"));
 		await page.getByRole("searchbox").fill("Clothing");
-		await page.clock.runFor(500);
-		await expect(page).toHaveURL(
-			url => url.searchParams.get("q") === "Clothing" && !url.searchParams.has("variable")
-		);
+		await expect(page).toHaveURL(url => url.searchParams.get("q") === "Clothing");
+		await page.getByRole("searchbox").fill("");
+		await libraryLink(page, age1).click();
+		await expect(page).toHaveURL(url => url.pathname === projectPath(`library/variables/${age1}`));
 	});
 
 	test("ticking two variables on one data column blocks the second; Cancel and Escape discard the ticks", async ({

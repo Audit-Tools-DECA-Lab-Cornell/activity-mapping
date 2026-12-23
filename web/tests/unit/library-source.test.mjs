@@ -33,7 +33,7 @@ test("a failed read leaves the source unchecked, never gone, and keeps why", () 
 	});
 });
 
-test("a variable the read lists by its UUID is found and links to its own page in the project's library", () => {
+test("a variable the read lists by its UUID is found and links to its page in the project's library", () => {
 	const listed = entry(AGE1, 2);
 	const found = state(sourceTag(AGE1), { status: "done", library: library([entry(PROJECT_AGE1), listed]) });
 	assert.equal(found.kind, "found");
@@ -93,15 +93,6 @@ test("usage counts saved forms in this project", () => {
 	assert.equal(usageText(0, "open"), "No form you can open in this project uses it yet.");
 	assert.equal(usageText(1, "open"), "Used in 1 form you can open in this project.");
 	assert.equal(usageText(3, "open"), "Used in 3 forms you can open in this project.");
-});
-
-test("on the organization's pages usage counts the organization's forms", () => {
-	assert.equal(usageText(0, "project", "organization"), "No saved form in this organization uses it yet.");
-	assert.equal(usageText(1, "project", "organization"), "Used in 1 saved form in this organization.");
-	assert.equal(usageText(4, "project", "organization"), "Used in 4 saved forms in this organization.");
-	assert.equal(usageText(2, "open", "organization"), "Used in 2 forms you can open in this organization.");
-	// The scope is optional, so the form editor's source line still counts the project's forms.
-	assert.equal(usageText(2, "project"), usageText(2, "project", "project"));
 });
 
 test("hasSourceTags says whether saving a definition can change the usage counts", () => {

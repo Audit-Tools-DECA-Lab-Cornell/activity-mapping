@@ -3,46 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { type ApiError, apiRequestError } from "@/lib/api/errors";
-import {
-	createLibraryVariables,
-	deleteLibraryVariable,
-	type LibraryTarget,
-	type LibraryVariableCreate,
-	type LibraryVariableReplace,
-	replaceLibraryVariable
-} from "@/lib/api/mutations";
+import { apiRequestError, failedWrite, UNCONFIRMED_CHANGE_COPY, wasRefused } from "@/lib/api/errors";
 import { resolveOrg, resolveProject } from "@/lib/api/workspace";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
-import { settle, toFailure } from "@/lib/workspace/result";
-import type { Failure, Result } from "@/lib/workspace/types";
+import { toFailure } from "@/lib/workspace/result";
+import type { Failure } from "@/lib/workspace/types";
 
-import {
-	readOrgLibrary,
-	readOrgVariable,
-	readOrgVariableUsage,
-	readProjectLibrary,
-	readProjectVariable,
-	readProjectVariableUsage
-} from "./read";
-import {
-	type CreatedVariables,
-	ETAG,
-	type Library,
-	SECTIONS,
-	UUID,
-	type VariableDetail,
-	type VariableUsage
-} from "./schema";
-import { CODE } from "./settings";
-import {
-	fieldText,
-	libraryFailure,
-	type LibraryOperation,
-	type LibraryWriteFailure,
-	refusedBefore,
-	roleRefusal
-} from "./write-result";
+import { readLibrary, readProjectLibrary, readVariable } from "./read";
+import { type LibraryRefusal, libraryRefusalOf, namedBlockers } from "./refusals";
+import { LEVELS, type Library, SECTIONS, type VariableDetail } from "./schema";
+import { type DeleteBlock, isVariableEtag, STALE_COPY, UNIVERSAL_READ_ONLY } from "./variable";
+import { createVariables, deleteVariable, replaceVariable } from "./write";
 
 /**
  * The library as the form editor reads it: the project's own scoped read, the one its Library page makes.
@@ -78,276 +50,408 @@ export async function readEditorLibraryAction(request: z.input<typeof input>): P
 	}
 }
 
-/* ── Variable pages (WEB-63) and Save to library (WEB-66) ───────────────────── */
+/* ── One variable: where it is and who may change it ───────────────────────── */
 
-/**
- * A variable's page and Save to library write here (LIBRARY-UI.md 8). Each action reads its input with zod,
- * checks the person's role again before anything is sent (the API decides per variable too), sends one
- * request and never sends it again: a change whose answer is lost may have landed, so the page reads back
- * instead (`readVariableAction`, `readLibraryAction`). After a change every page of the organization is
- * refreshed, since an Organization variable shows in each of its projects. A failure keeps what the API
- * named (`write-result.ts`); the shared form and workspace failures would drop it.
- */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const slug = z.string().min(1).max(200);
-const scopeInput = z.discriminatedUnion("kind", [
-	z.object({ kind: z.literal("project"), org: slug, project: slug }),
-	z.object({ kind: z.literal("organization"), org: slug })
-]);
-const variableInput = z
-	.string()
-	.regex(UUID)
-	.transform(id => id.toLowerCase());
-const etagInput = z.string().regex(ETAG);
-/** The API checks every setting strictly and refuses the rest (422 `library_invalid`). */
-const settingsInput = z.record(z.string(), z.unknown());
-const groupInput = z.string().min(1).max(100);
-const sectionInput = z.enum(SECTIONS);
-const CLIENT_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+/** A project's library (`project` given) or the organization's. */
+const place = {
+	org: z.string().min(1).max(200),
+	project: z.string().min(1).max(200).optional(),
+	variable: z.string().regex(UUID)
+};
 
-const itemInput = z
-	.object({
-		client_key: z.string().regex(CLIENT_KEY),
-		level: z.enum(["organization", "project", "site"]),
-		site_id: variableInput.optional(),
-		// The API's own code rule: a form question's code may start with a digit, which the library refuses.
-		code: z.string().regex(CODE),
-		group: groupInput,
-		section: sectionInput,
-		settings: settingsInput
-	})
-	// A site's variable names its site; any other leaves the key out, never null.
-	.refine(item => (item.level === "site") === (item.site_id !== undefined), { path: ["site_id"] });
+type Scoped = { readonly scope: "project" | "organization"; readonly scopeId: string };
 
-const createInput = z
-	.object({ scope: scopeInput, items: z.array(itemInput).min(1).max(2) })
-	// The organization's own library holds Organization variables only.
-	.refine(({ scope, items }) => scope.kind === "project" || items.every(item => item.level === "organization"))
-	// A pair is saved to one library, and each item is matched to its answer by its own key.
-	.refine(({ items }) => items.every(item => item.level === items[0].level && item.site_id === items[0].site_id))
-	.refine(({ items }) => new Set(items.map(item => item.client_key)).size === items.length);
-
-const libraryRequest = z.object({ scope: scopeInput });
-const variableRequest = libraryRequest.extend({ variable: variableInput });
-const replaceInput = variableRequest.extend({
-	etag: etagInput,
-	body: z.object({ group: groupInput, section: sectionInput, settings: settingsInput })
-});
-const deleteInput = variableRequest.extend({ etag: etagInput });
-
-type Scope = z.output<typeof scopeInput>;
-
-const NOT_UNDERSTOOD = "The request was not understood. Reload the page and try again.";
-const PROJECT_READERS = "Only project managers and viewers can open the project library.";
-const ORG_READERS = "Only organization owners and admins can open the organization library.";
-const ORG_WRITERS = "Only organization owners and admins can add variables to the Organization library.";
-
-/**
- * Input the action could not read. Field problems it can name go beside their fields, keyed as the API keys
- * its own (`items.0.code`; a change's `group`, not `body.group`), so a screen reads one set of keys.
- */
-function notUnderstood(op: LibraryOperation, error: z.ZodError): LibraryWriteFailure {
-	const fields: Record<string, string> = {};
-	for (const issue of error.issues) {
-		const id = (issue.path[0] === "body" ? issue.path.slice(1) : issue.path).join(".");
-		const text = fieldText(id);
-		if (text && !Object.hasOwn(fields, id)) fields[id] = text;
+/** Who may read the variable's library here: the page's own gate, checked again before any request. */
+async function readScope(org: string, project: string | undefined): Promise<Scoped | string> {
+	if (project !== undefined) {
+		const ref = await resolveProject(org, project);
+		if (!ref) return "This project is no longer there.";
+		if (!projectAbilities(ref.role).read) return "Only project managers and viewers can open the project library.";
+		return { scope: "project", scopeId: ref.id };
 	}
-	const why = Object.keys(fields).length > 0 ? "Check the highlighted fields." : NOT_UNDERSTOOD;
-	return { ...refusedBefore(op, "validation_failed", why), fields };
-}
-
-type Access =
-	| { readonly ok: true; readonly target: LibraryTarget; readonly managesOrganization: boolean }
-	| { readonly ok: false; readonly failure: LibraryWriteFailure };
-
-function denied(op: LibraryOperation, code: string, why: string): Access {
-	return { ok: false, failure: refusedBefore(op, code, why) };
-}
-
-/** A role that cannot send this: readers' own words for a read; for a change, what the API would answer. */
-function notAllowed(op: LibraryOperation, readers: string): Access {
-	return op === "read" ? denied(op, "role_required", readers) : { ok: false, failure: roleRefusal(op) };
+	const orgRef = await resolveOrg(org);
+	if (!orgRef) return "This organization is no longer there.";
+	if (!orgAbilities(orgRef.role).manage)
+		return "Only organization owners and admins can open the organization library.";
+	return { scope: "organization", scopeId: orgRef.id };
 }
 
 /**
- * Who may send this request, from the workspace this page already resolved: readers for a read, and for a
- * change project managers or the organization's owners and admins, as the library gates let them in. A
- * failure here happened before anything was sent, so it is a refusal.
+ * Who may change a variable of this level here (L10): Organization variables, the organization's owners and
+ * admins, from either library; Project and Site variables, the project's managers and the organization's
+ * owners and admins, from the project's library; Universal, nobody. The API decides again; this only keeps
+ * the page from sending a request it knows will be refused.
  */
-async function access(scope: Scope, op: LibraryOperation): Promise<Access> {
+async function changeScope(
+	org: string,
+	project: string | undefined,
+	level: (typeof LEVELS)[number]
+): Promise<Scoped | string> {
+	if (level === "universal") return UNIVERSAL_READ_ONLY;
+	const orgRef = await resolveOrg(org);
+	const orgManager = orgAbilities(orgRef?.role ?? null).manage;
+	if (project === undefined) {
+		if (!orgRef) return "This organization is no longer there.";
+		if (!orgManager) return "Only organization owners and admins can change the organization library.";
+		if (level !== "organization") return "This variable belongs to a project. Change it in that project's library.";
+		return { scope: "organization", scopeId: orgRef.id };
+	}
+	const ref = await resolveProject(org, project);
+	if (!ref) return "This project is no longer there.";
+	if (level === "organization" && !orgManager)
+		return "Organization variables are changed by the organization's owners and admins.";
+	if (level !== "organization" && !(projectAbilities(ref.role).manage || orgManager))
+		return "This project's variables are changed by its managers.";
+	return { scope: "project", scopeId: ref.id };
+}
+
+/**
+ * The scope's whole library, read again: after a create whose answer never came back, to show the manager what
+ * the library holds now before anything is adopted. It changes nothing, so nothing is refreshed.
+ */
+export async function readScopeLibraryAction(request: { org: string; project?: string }): Promise<EditorLibraryResult> {
+	const parsed = z.object({ org: place.org, project: place.project }).safeParse(request);
+	if (!parsed.success) return failed("bad_request", "The request was not understood. Reload the page and try again.");
 	try {
-		if (scope.kind === "organization") {
-			const orgRef = await resolveOrg(scope.org);
-			if (!orgRef) return denied(op, "not_found", "This organization is no longer there.");
-			if (!orgAbilities(orgRef.role).manage) return notAllowed(op, ORG_READERS);
-			return { ok: true, target: { kind: "organization", orgId: orgRef.id }, managesOrganization: true };
-		}
-		const [ref, orgRef] = await Promise.all([resolveProject(scope.org, scope.project), resolveOrg(scope.org)]);
-		if (!ref) return denied(op, "not_found", "This project is no longer there.");
-		const managesOrganization = orgAbilities(orgRef?.role ?? null).manage;
-		const allowed =
-			op === "read" ? projectAbilities(ref.role).read : projectAbilities(ref.role).manage || managesOrganization;
-		if (!allowed) return notAllowed(op, PROJECT_READERS);
-		return { ok: true, target: { kind: "project", projectId: ref.id }, managesOrganization };
+		const scoped = await readScope(parsed.data.org, parsed.data.project);
+		if (typeof scoped === "string") return failed("role_required", scoped);
+		return { status: "done", library: await readLibrary(scoped.scope, scoped.scopeId) };
 	} catch (error) {
-		// The workspace could not be read, so nothing was sent: a refusal, in the shared words for why.
-		const why = libraryFailure(apiRequestError(error), "read");
-		return { ok: false, failure: refusedBefore(op, why.code, why.message) };
+		return { status: "failed", failure: toFailure(error) };
 	}
 }
 
-/** One change, sent once. Every page of the organization is refreshed only after it is known to have landed. */
-async function changed<T extends object>(
-	scope: Scope,
-	op: LibraryOperation,
-	target: LibraryTarget,
-	send: (target: LibraryTarget) => Promise<T>
-): Promise<({ readonly status: "done" } & T) | LibraryWriteFailure> {
-	try {
-		const done = await send(target);
-		revalidatePath(`/o/${scope.org}`, "layout");
-		return { status: "done", ...done };
-	} catch (error) {
-		// Anything that is not an Activity Maps or network failure is rethrown there.
-		return libraryFailure(apiRequestError(error), op);
-	}
-}
-
-/** A read's answer, or the ApiError it failed with. Anything else is rethrown. */
-async function attempt<T>(promise: Promise<T>): Promise<{ ok: true; data: T } | { ok: false; error: ApiError }> {
-	try {
-		return { ok: true, data: await promise };
-	} catch (error) {
-		return { ok: false, error: apiRequestError(error) };
-	}
-}
-
-export type VariableReadResult =
-	| { readonly status: "done"; readonly detail: VariableDetail; readonly usage: Result<VariableUsage> }
-	/** The variable is not in this library: deleted, or never this scope's. */
+export type VariableCheckResult =
+	| { readonly status: "present"; readonly etag: string; readonly revision: number }
 	| { readonly status: "gone" }
-	| { readonly status: "failed"; readonly failure: LibraryWriteFailure };
+	| { readonly status: "failed"; readonly failure: Failure };
 
 /**
- * A variable and where it is used, read again: after a change whose answer was lost, or when its usage
- * could not be read. Viewers may read it. The usage may fail on its own; the variable is still shown.
+ * Whether the variable is still in the library, and at which revision. The delete dialog asks after its own
+ * call was lost on the way back, because only the library can say whether that delete landed. It changes
+ * nothing, so nothing is refreshed.
  */
-export async function readVariableAction(request: z.input<typeof variableRequest>): Promise<VariableReadResult> {
-	const parsed = variableRequest.safeParse(request);
-	if (!parsed.success) return { status: "failed", failure: notUnderstood("read", parsed.error) };
-	const { scope, variable } = parsed.data;
-	const allowed = await access(scope, "read");
-	if (!allowed.ok) return { status: "failed", failure: allowed.failure };
-	const { target } = allowed;
-	const [detail, usage] = await Promise.all([
-		attempt(
-			target.kind === "project"
-				? readProjectVariable(target.projectId, variable)
-				: readOrgVariable(target.orgId, variable)
-		),
-		settle(
-			target.kind === "project"
-				? readProjectVariableUsage(target.projectId, variable)
-				: readOrgVariableUsage(target.orgId, variable)
-		)
-	]);
-	if (detail.ok) return { status: "done", detail: detail.data, usage };
-	if (detail.error.status === 404) return { status: "gone" };
-	return { status: "failed", failure: libraryFailure(detail.error, "read") };
-}
-
-export type LibraryReadResult =
-	| { readonly status: "done"; readonly library: Library }
-	| { readonly status: "failed"; readonly failure: LibraryWriteFailure };
-
-/**
- * The scoped library read again, so a person can inspect a create whose answer was lost before using what
- * it finds. The form editor keeps `readEditorLibraryAction`.
- */
-export async function readLibraryAction(request: z.input<typeof libraryRequest>): Promise<LibraryReadResult> {
-	const parsed = libraryRequest.safeParse(request);
-	if (!parsed.success) return { status: "failed", failure: notUnderstood("read", parsed.error) };
-	const allowed = await access(parsed.data.scope, "read");
-	if (!allowed.ok) return { status: "failed", failure: allowed.failure };
-	const { target } = allowed;
+export async function checkVariableAction(request: z.input<z.ZodObject<typeof place>>): Promise<VariableCheckResult> {
+	const parsed = z.object(place).safeParse(request);
+	if (!parsed.success)
+		return {
+			status: "failed",
+			failure: {
+				code: "bad_request",
+				kind: "rejected",
+				message: "The request was not understood. Reload the page."
+			}
+		};
 	try {
-		const library =
-			target.kind === "project" ? await readProjectLibrary(target.projectId) : await readOrgLibrary(target.orgId);
-		return { status: "done", library };
+		const scoped = await readScope(parsed.data.org, parsed.data.project);
+		if (typeof scoped === "string")
+			return { status: "failed", failure: { code: "role_required", kind: "rejected", message: scoped } };
+		const found = await readVariable(scoped.scope, scoped.scopeId, parsed.data.variable);
+		return { status: "present", etag: found.etag, revision: found.revision };
 	} catch (error) {
-		return { status: "failed", failure: libraryFailure(apiRequestError(error), "read") };
+		const failure = toFailure(error);
+		if (failure.code === "not_found") return { status: "gone" };
+		return { status: "failed", failure };
 	}
 }
 
-export type CreateVariablesResult =
-	| { readonly status: "done"; readonly created: CreatedVariables["variables"] }
-	| LibraryWriteFailure;
+/* ── Delete ───────────────────────────────────────────────────────────────── */
+
+const deleteInput = z.object({
+	...place,
+	level: z.enum(LEVELS),
+	etag: z.string().min(1).max(200)
+});
+
+export type DeleteVariableResult =
+	| { readonly status: "deleted" }
+	/** A template lists it or another variable's rule needs it: the complete list the refusal named. */
+	| { readonly status: "in-use"; readonly block: DeleteBlock }
+	/** It changed since the page read it (412), or the page's ETag was refused (428). Nothing was deleted. */
+	| { readonly status: "stale"; readonly message: string }
+	/** It is no longer in the library: deleted elsewhere, by this delete whose reply was lost, or hidden now. */
+	| { readonly status: "gone"; readonly message: string }
+	/** `reload`: the library refused for a reason the page must read again to see; Delete is not offered again. */
+	| { readonly status: "failed"; readonly message: string; readonly reload?: boolean };
+
+const NOTHING = "Nothing was deleted.";
+const GONE_COPY = "This variable is no longer in the library, or you can no longer open it.";
+const IN_USE_UNNAMED = `Other variables or templates still need this variable, but ${PRODUCT_NAME} did not say which. Reload the page to see what uses it.`;
 
 /**
- * One variable, or a question and the parent its display rule needs, saved together or not at all
- * (LIBRARY-UI.md 4.3 "New variable", 5.3). A parent is named by `new:<client_key>`. Each answer row is
- * matched by its key, never by its place.
- */
-export async function createVariablesAction(request: z.input<typeof createInput>): Promise<CreateVariablesResult> {
-	const parsed = createInput.safeParse(request);
-	if (!parsed.success) return notUnderstood("create", parsed.error);
-	const { scope, items } = parsed.data;
-	const allowed = await access(scope, "create");
-	if (!allowed.ok) return allowed.failure;
-	// Organization variables are the organization's owners' and admins' to add, from either library page.
-	if (items.some(item => item.level === "organization") && !allowed.managesOrganization)
-		return refusedBefore("create", "role_required", ORG_WRITERS);
-	const sent: LibraryVariableCreate[] = items.map(item => ({
-		client_key: item.client_key,
-		level: item.level,
-		...(item.site_id !== undefined ? { site_id: item.site_id } : {}),
-		code: item.code,
-		group: item.group,
-		section: item.section,
-		settings: item.settings as LibraryVariableCreate["settings"]
-	}));
-	return changed(scope, "create", allowed.target, async target => ({
-		created: (await createLibraryVariables(target, sent)).variables
-	}));
-}
-
-export type ReplaceVariableResult = { readonly status: "done"; readonly detail: VariableDetail } | LibraryWriteFailure;
-
-/**
- * Replaces a variable's group, form section and settings at the revision the page loaded. Only the answer
- * replaces the page's copy and its ETag; a refusal leaves both as they were.
- */
-export async function replaceVariableAction(request: z.input<typeof replaceInput>): Promise<ReplaceVariableResult> {
-	const parsed = replaceInput.safeParse(request);
-	if (!parsed.success) return notUnderstood("replace", parsed.error);
-	const { scope, variable, etag, body } = parsed.data;
-	const allowed = await access(scope, "replace");
-	if (!allowed.ok) return allowed.failure;
-	const sent: LibraryVariableReplace = {
-		group: body.group,
-		section: body.section,
-		settings: body.settings as LibraryVariableReplace["settings"]
-	};
-	return changed(scope, "replace", allowed.target, async target => ({
-		detail: await replaceLibraryVariable(target, variable, sent, etag)
-	}));
-}
-
-export type DeleteVariableResult = { readonly status: "done" } | LibraryWriteFailure;
-
-/**
- * Deletes a variable at the revision the page loaded, with no body. Another variable that needs it is a
- * refusal naming it; an empty usage list never proves it can go.
+ * Deletes one variable, if it is still as the page read it (`If-Match`). Existing forms keep their copies and
+ * never block (L11). A refusal says what did not happen and why. A delete that was not answered is checked by
+ * reading the variable again, never by sending the delete again: gone means it is gone, by whatever hand,
+ * and still there means it was not deleted.
  */
 export async function deleteVariableAction(request: z.input<typeof deleteInput>): Promise<DeleteVariableResult> {
 	const parsed = deleteInput.safeParse(request);
-	if (!parsed.success) return notUnderstood("delete", parsed.error);
-	const { scope, variable, etag } = parsed.data;
-	const allowed = await access(scope, "delete");
-	if (!allowed.ok) return allowed.failure;
-	return changed(scope, "delete", allowed.target, async target => {
-		await deleteLibraryVariable(target, variable, etag);
-		return {};
+	if (!parsed.success)
+		return {
+			status: "failed",
+			message: `${NOTHING} The request was not understood. Reload the page and try again.`
+		};
+	const { org, project, variable, level, etag } = parsed.data;
+	if (!isVariableEtag(etag)) return { status: "stale", message: `${NOTHING} ${STALE_COPY}` };
+	let scoped: Scoped | string;
+	try {
+		scoped = await changeScope(org, project, level);
+	} catch (error) {
+		return { status: "failed", message: `${NOTHING} ${toFailure(error).message}` };
+	}
+	if (typeof scoped === "string") return { status: "failed", message: `${NOTHING} ${scoped}` };
+	try {
+		await deleteVariable(scoped.scope, scoped.scopeId, variable, etag);
+	} catch (error) {
+		const failure = apiRequestError(error);
+		if (failure.code === "library_in_use") {
+			// Only blockers that are named block with a list; an unreadable or empty list proves nothing.
+			const blockers = namedBlockers(failure.libraryBlockers);
+			if (blockers)
+				return { status: "in-use", block: { templates: blockers.templates, variables: blockers.variables } };
+			return { status: "failed", message: `${NOTHING} ${IN_USE_UNNAMED}`, reload: true };
+		}
+		if (failure.status === 412 || failure.status === 428)
+			return { status: "stale", message: `${NOTHING} ${STALE_COPY}` };
+		if (failure.status === 404) return { status: "gone", message: `${NOTHING} ${GONE_COPY}` };
+		if (wasRefused(failure)) return { status: "failed", message: failedWrite(NOTHING, failure) };
+		return afterLostReply(scoped, variable);
+	}
+	revalidatePath(`/o/${org}`, "layout");
+	return { status: "deleted" };
+}
+
+/** The delete was not answered, or failed on the API's side: read the variable to learn what happened. */
+async function afterLostReply(scoped: Scoped, variable: string): Promise<DeleteVariableResult> {
+	try {
+		await readVariable(scoped.scope, scoped.scopeId, variable);
+		return {
+			status: "failed",
+			message: `${PRODUCT_NAME} did not confirm the delete. The variable is still in the library, so nothing was deleted. Try again.`
+		};
+	} catch (error) {
+		const failure = apiRequestError(error);
+		if (failure.status === 404)
+			return {
+				status: "gone",
+				message: `${PRODUCT_NAME} did not confirm the delete, and the variable is no longer in the library.`
+			};
+		return { status: "failed", message: UNCONFIRMED_CHANGE_COPY };
+	}
+}
+
+/* ── Create ───────────────────────────────────────────────────────────────── */
+
+const settings = z.record(z.string(), z.unknown());
+
+const createItem = z.object({
+	client_key: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/),
+	level: z.enum(["organization", "project", "site"]),
+	site_id: z.string().regex(UUID).optional(),
+	code: z.string().min(1).max(100),
+	group: z.string().min(1).max(100),
+	section: z.enum(SECTIONS),
+	settings
+});
+
+const createInput = z.object({
+	org: z.string().min(1).max(200),
+	project: z.string().min(1).max(200).optional(),
+	items: z.array(createItem).min(1).max(2)
+});
+
+export type CreateVariablesResult =
+	/** In the order sent, matched by client key. */
+	| { readonly status: "created"; readonly variables: readonly { clientKey: string; variable: VariableDetail }[] }
+	| { readonly status: "refused"; readonly refusal: LibraryRefusal }
+	/** No answer, or a failure on the library's side: the variables may exist. Read the library before saying more. */
+	| { readonly status: "unconfirmed" }
+	| { readonly status: "failed"; readonly message: string };
+
+const NOT_SAVED = "Nothing was saved.";
+const UNCONFIRMED_SAVE = `${PRODUCT_NAME} could not confirm the save.`;
+
+/**
+ * Creates one variable, or a parent and its child in one all-or-nothing request (contract "Endpoints", WEB-63 and
+ * WEB-66). Both items go to one library, which the person must be allowed to change here; nothing is sent
+ * otherwise. A refusal is returned with the library's details. An unanswered create is never sent again: the
+ * caller reads the library and lets the manager inspect what is there before anything is adopted.
+ */
+export async function createVariablesAction(request: z.input<typeof createInput>): Promise<CreateVariablesResult> {
+	const parsed = createInput.safeParse(request);
+	if (!parsed.success)
+		return {
+			status: "failed",
+			message: `${NOT_SAVED} The request was not understood. Reload the page and try again.`
+		};
+	const { org, project, items } = parsed.data;
+	const [first] = items;
+	if (!first || items.some(item => item.level !== first.level || item.site_id !== first.site_id))
+		return { status: "failed", message: `${NOT_SAVED} A variable and its parent are saved to the same library.` };
+	if ((first.level === "site") !== (first.site_id !== undefined))
+		return { status: "failed", message: `${NOT_SAVED} Choose the site again.` };
+	let scoped: Scoped | string;
+	try {
+		scoped = await changeScope(org, project, first.level);
+	} catch (error) {
+		return { status: "failed", message: `${NOT_SAVED} ${toFailure(error).message}` };
+	}
+	if (typeof scoped === "string") return { status: "failed", message: `${NOT_SAVED} ${scoped}` };
+	try {
+		const created = await createVariables(scoped.scope, scoped.scopeId, items);
+		revalidatePath(`/o/${org}`, "layout");
+		return { status: "created", variables: created };
+	} catch (error) {
+		const failure = apiRequestError(error);
+		const refusal = libraryRefusalOf(failure);
+		if (refusal) return { status: "refused", refusal };
+		if (wasRefused(failure)) return { status: "failed", message: failedWrite(NOT_SAVED, failure) };
+		return { status: "unconfirmed" };
+	}
+}
+
+/* ── Replace ──────────────────────────────────────────────────────────────── */
+
+const replaceInput = z.object({
+	...place,
+	level: z.enum(LEVELS),
+	etag: z.string().min(1).max(200),
+	body: z.object({ group: z.string().min(1).max(100), section: z.enum(SECTIONS), settings })
+});
+
+export type ReplaceVariableResult =
+	| { readonly status: "saved"; readonly variable: VariableDetail }
+	| { readonly status: "refused"; readonly refusal: LibraryRefusal }
+	/**
+	 * It changed since the page read it (412, 428), or another save landed while this one went unanswered.
+	 * `unsure`: more than one did, so this one may have landed first and been changed since.
+	 */
+	| { readonly status: "stale"; readonly unsure?: true }
+	| { readonly status: "gone"; readonly message: string }
+	/**
+	 * The save went unanswered, and the variable could not be read to settle it: it may have landed. `again`: whether
+	 * reading it once more could tell.
+	 */
+	| { readonly status: "unconfirmed"; readonly message: string; readonly again: boolean }
+	| { readonly status: "failed"; readonly message: string };
+
+/** The revision an ETag names, or null when it names none. */
+function revisionOf(etag: string): number | null {
+	const match = /:(\d+)"$/.exec(etag);
+	return match ? Number(match[1]) : null;
+}
+
+/** Key-order-free comparison of two JSON values, absent and null alike. */
+function same(left: unknown, right: unknown): boolean {
+	if (left === right || (left == null && right == null)) return true;
+	if (typeof left !== "object" || typeof right !== "object" || left === null || right === null) return false;
+	if (Array.isArray(left) !== Array.isArray(right)) return false;
+	if (Array.isArray(left))
+		return (
+			left.length === (right as unknown[]).length &&
+			left.every((value, index) => same(value, (right as unknown[])[index]))
+		);
+	const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+	return [...keys].every(key =>
+		same((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key])
+	);
+}
+
+/**
+ * Replaces a variable's group, section and settings, if it is still as the page read it (`If-Match`). Nothing is
+ * merged. A refusal is returned with what it names. A save that went unanswered is checked by reading the variable:
+ * if it now holds exactly what was sent, the save landed; if someone else saved meanwhile, it is stale; if it is
+ * unchanged, nothing was saved. It is never sent again on its own.
+ */
+export async function replaceVariableAction(request: z.input<typeof replaceInput>): Promise<ReplaceVariableResult> {
+	const parsed = replaceInput.safeParse(request);
+	if (!parsed.success)
+		return {
+			status: "failed",
+			message: `${NOT_SAVED} The request was not understood. Reload the page and try again.`
+		};
+	const { org, project, variable, level, etag, body } = parsed.data;
+	if (!isVariableEtag(etag)) return { status: "stale" };
+	let scoped: Scoped | string;
+	try {
+		scoped = await changeScope(org, project, level);
+	} catch (error) {
+		return { status: "failed", message: `${NOT_SAVED} ${toFailure(error).message}` };
+	}
+	if (typeof scoped === "string") return { status: "failed", message: `${NOT_SAVED} ${scoped}` };
+	try {
+		const saved = await replaceVariable(scoped.scope, scoped.scopeId, variable, etag, body);
+		revalidatePath(`/o/${org}`, "layout");
+		return { status: "saved", variable: saved };
+	} catch (error) {
+		const failure = apiRequestError(error);
+		const refusal = libraryRefusalOf(failure);
+		if (refusal) return { status: "refused", refusal };
+		if (failure.status === 412 || failure.status === 428) return { status: "stale" };
+		if (failure.status === 404) return { status: "gone", message: `${NOT_SAVED} ${GONE_COPY}` };
+		if (wasRefused(failure)) return { status: "failed", message: failedWrite(NOT_SAVED, failure) };
+		return replaceAfterLostReply(scoped, variable, etag, body);
+	}
+}
+
+/**
+ * What became of a save whose answer never reached the browser, asked with exactly what was sent. It reads the
+ * variable and compares, as an unanswered save does above, and never saves. A save found to have landed refreshes
+ * the library's pages, since its own answer, which would have, was lost.
+ */
+export async function checkReplaceAction(request: z.input<typeof replaceInput>): Promise<ReplaceVariableResult> {
+	const parsed = replaceInput.safeParse(request);
+	const unsettled = (why: string): ReplaceVariableResult => ({
+		status: "unconfirmed",
+		message: `${UNCONFIRMED_SAVE} ${why}`,
+		again: false
 	});
+	if (!parsed.success) return unsettled("The request was not understood. Reload the page.");
+	const { org, project, variable, etag, body } = parsed.data;
+	// The save itself is not sent with an ETag like this.
+	if (!isVariableEtag(etag)) return { status: "stale" };
+	let scoped: Scoped | string;
+	try {
+		scoped = await readScope(org, project);
+	} catch (error) {
+		const failure = toFailure(error);
+		return failure.kind === "rejected"
+			? unsettled(failure.message)
+			: { status: "unconfirmed", message: UNCONFIRMED_SAVE, again: true };
+	}
+	if (typeof scoped === "string") return unsettled(scoped);
+	const result = await replaceAfterLostReply(scoped, variable, etag, body);
+	if (result.status === "saved") revalidatePath(`/o/${org}`, "layout");
+	return result;
+}
+
+async function replaceAfterLostReply(
+	scoped: Scoped,
+	variable: string,
+	etag: string,
+	body: { group: string; section: string; settings: Record<string, unknown> }
+): Promise<ReplaceVariableResult> {
+	try {
+		const stored = await readVariable(scoped.scope, scoped.scopeId, variable);
+		if (stored.group === body.group && stored.section === body.section && same(stored.settings, body.settings))
+			return { status: "saved", variable: stored };
+		const sent = revisionOf(etag);
+		if (sent !== null && stored.revision > sent + 1) return { status: "stale", unsure: true };
+		if (sent !== null && stored.revision > sent) return { status: "stale" };
+		return {
+			status: "failed",
+			message: `${PRODUCT_NAME} did not confirm the save. The variable is unchanged, so nothing was saved. Save again.`
+		};
+	} catch (error) {
+		const failure = apiRequestError(error);
+		// It may have been saved before the variable went or the access did, so this does not say that nothing was.
+		const why = failure.status === 404 ? GONE_COPY : wasRefused(failure) ? failure.message : null;
+		return {
+			status: "unconfirmed",
+			message: why ? `${UNCONFIRMED_SAVE} ${why}` : UNCONFIRMED_SAVE,
+			again: why === null
+		};
+	}
 }

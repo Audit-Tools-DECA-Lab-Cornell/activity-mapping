@@ -1,37 +1,42 @@
 import "server-only";
 
 import { cache } from "react";
-import type { z } from "zod";
 
-import { call } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { apiClient, call } from "@/lib/api/client";
+import { ApiError, apiRequestError, parseApiError } from "@/lib/api/errors";
 
+import type { LibraryScope } from "./model";
 import {
 	type Library,
 	librarySchema,
-	usageSchema,
 	type VariableDetail,
 	variableDetailSchema,
-	type VariableUsage
+	type VariableUsage,
+	variableUsageSchema
 } from "./schema";
 
 /**
- * The library reads (BE-27, BE-29): one request per page visit for everything the page lists, as the signed-in
+ * The library reads (BE-27): one request per page visit for everything the page lists, as the signed-in
  * person. Cached for the request only. A caller decides who may read before calling: the API refuses the
  * rest, and a page must never send a request it knows will be refused (gates.tsx).
  */
 
-function parsed<T>(schema: z.ZodType<T>, data: unknown): T {
-	const result = schema.safeParse(data);
-	if (!result.success) throw new ApiError("unknown", "retry");
-	return result.data;
+function parsedWith<T>(schema: { safeParse(data: unknown): { success: true; data: T } | { success: false } }) {
+	return (data: unknown): T => {
+		const result = schema.safeParse(data);
+		if (!result.success) throw new ApiError("unknown", "retry");
+		return result.data;
+	};
 }
+
+const parsed = parsedWith<Library>(librarySchema);
+const parsedUsage = parsedWith<VariableUsage>(variableUsageSchema);
+const parsedDetail = parsedWith<VariableDetail>(variableDetailSchema);
 
 /** Every variable a project can use: all four levels, and the project's sites. Managers and viewers only. */
 export const readProjectLibrary = cache(
 	async (projectId: string): Promise<Library> =>
 		parsed(
-			librarySchema,
 			await call<unknown>(api =>
 				api.GET("/v1/projects/{project_id}/library/variables", { params: { path: { project_id: projectId } } })
 			)
@@ -42,64 +47,54 @@ export const readProjectLibrary = cache(
 export const readOrgLibrary = cache(
 	async (orgId: string): Promise<Library> =>
 		parsed(
-			librarySchema,
 			await call<unknown>(api =>
 				api.GET("/v1/orgs/{org_id}/library/variables", { params: { path: { org_id: orgId } } })
 			)
 		)
 );
 
+/** The scope's whole library: the project's or the organization's. */
+export function readLibrary(scope: LibraryScope, scopeId: string): Promise<Library> {
+	return scope === "project" ? readProjectLibrary(scopeId) : readOrgLibrary(scopeId);
+}
+
 /**
- * One variable the project can use, with the revision a change must name. 404 when the project cannot see it:
- * deleted, or another project's.
+ * One variable and its strong ETag, which a delete or a save sends back as `If-Match` (contract "Endpoints").
+ * The `ETag` header is the authority; the body's copy is used only when a proxy dropped the header.
  */
-export const readProjectVariable = cache(
-	async (projectId: string, variableId: string): Promise<VariableDetail> =>
-		parsed(
-			variableDetailSchema,
-			await call<unknown>(api =>
-				api.GET("/v1/projects/{project_id}/library/variables/{variable_id}", {
-					params: { path: { project_id: projectId, variable_id: variableId } }
-				})
-			)
-		)
+export const readVariable = cache(
+	async (scope: LibraryScope, scopeId: string, variableId: string): Promise<VariableDetail> => {
+		const api = await apiClient();
+		try {
+			const { data, error, response } =
+				scope === "project"
+					? await api.GET("/v1/projects/{project_id}/library/variables/{variable_id}", {
+							params: { path: { project_id: scopeId, variable_id: variableId } }
+						})
+					: await api.GET("/v1/orgs/{org_id}/library/variables/{variable_id}", {
+							params: { path: { org_id: scopeId, variable_id: variableId } }
+						});
+			if (!response.ok || data === undefined) throw parseApiError(response.status, error, response.headers);
+			const detail = parsedDetail(data);
+			return { ...detail, etag: response.headers.get("ETag") ?? detail.etag };
+		} catch (error) {
+			throw apiRequestError(error);
+		}
+	}
 );
 
-/** One Universal or Organization variable. 404 for a project's or a site's variable, which this page cannot see. */
-export const readOrgVariable = cache(
-	async (orgId: string, variableId: string): Promise<VariableDetail> =>
-		parsed(
-			variableDetailSchema,
+/** Where the variable is used, as the caller may see it, and whether the caller may change it. */
+export const readVariableUsage = cache(
+	async (scope: LibraryScope, scopeId: string, variableId: string): Promise<VariableUsage> =>
+		parsedUsage(
 			await call<unknown>(api =>
-				api.GET("/v1/orgs/{org_id}/library/variables/{variable_id}", {
-					params: { path: { org_id: orgId, variable_id: variableId } }
-				})
-			)
-		)
-);
-
-/** Where a variable is used in this project, among the forms and variables the person can open. */
-export const readProjectVariableUsage = cache(
-	async (projectId: string, variableId: string): Promise<VariableUsage> =>
-		parsed(
-			usageSchema,
-			await call<unknown>(api =>
-				api.GET("/v1/projects/{project_id}/library/variables/{variable_id}/usage", {
-					params: { path: { project_id: projectId, variable_id: variableId } }
-				})
-			)
-		)
-);
-
-/** Where a variable is used across the organization; only Universal and Organization variables are named. */
-export const readOrgVariableUsage = cache(
-	async (orgId: string, variableId: string): Promise<VariableUsage> =>
-		parsed(
-			usageSchema,
-			await call<unknown>(api =>
-				api.GET("/v1/orgs/{org_id}/library/variables/{variable_id}/usage", {
-					params: { path: { org_id: orgId, variable_id: variableId } }
-				})
+				scope === "project"
+					? api.GET("/v1/projects/{project_id}/library/variables/{variable_id}/usage", {
+							params: { path: { project_id: scopeId, variable_id: variableId } }
+						})
+					: api.GET("/v1/orgs/{org_id}/library/variables/{variable_id}/usage", {
+							params: { path: { org_id: scopeId, variable_id: variableId } }
+						})
 			)
 		)
 );

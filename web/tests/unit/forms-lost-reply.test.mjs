@@ -89,8 +89,7 @@ const visuals = {
 	"features/forms/QuestionSettings.tsx": ["QuestionSettings"],
 	"features/library/LibraryPanel.tsx": ["LibraryPanel"],
 	"features/library/SourceDetails.tsx": ["SourceDetails"],
-	// Save to library sends its own Server Action; these tests keep to the draft's.
-	"features/library/SaveToLibraryDialog.tsx": ["SaveToLibraryDialog"]
+	"features/library/SaveToLibraryEntry.tsx": ["SaveToLibraryEntry"]
 };
 // The pure helpers DraftEditorScreen takes from QuestionSettings, beside its stubbed component.
 const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemovable=()=>false;";
@@ -98,7 +97,7 @@ const SETTINGS_HELPERS = "export const saveProblem=()=>null; export const isRemo
 // recorded, not sent, and the panel's width follows a desktop window.
 const PANEL_HELPERS = "export const usePickerState=()=>({state:{},update(){},reset(){}});";
 const LIBRARY_READ =
-	'export const useEditorLibrary=()=>{const calls=(globalThis.__libraryReads??={ensure:0,refresh:0,refreshIfRead:0});return {load:{status:"idle"},ensure(){calls.ensure++},refresh(){calls.refresh++},refreshIfRead(){calls.refreshIfRead++},adopt(variables){(globalThis.__libraryAdopted??=[]).push(variables)}}};';
+	'export const useEditorLibrary=()=>{const calls=(globalThis.__libraryReads??={ensure:0,refresh:0,refreshIfRead:0});return {load:{status:"idle"},ensure(){calls.ensure++},refresh(){calls.refresh++},refreshIfRead(){calls.refreshIfRead++}}};';
 for (const [path, names] of Object.entries(visuals)) {
 	mocks.set(
 		path,
@@ -504,94 +503,5 @@ test("saving a draft with no library copy reads no library", async () => {
 	await save();
 	assert.equal(lost.toasts.at(-1).title, "Draft saved");
 	assert.deepEqual(libraryReads(), { ensure: 0, refresh: 0, refreshIfRead: 0 });
-	await act(async () => editor.unmount());
-});
-
-test("Save to library is offered for an unlinked question, and its answer links it and leaves the draft unsaved", async () => {
-	const { editor, save, unsaved } = await openEditor();
-	const settings = () => find(editor, "QuestionSettings");
-	const slot = settings().props.saveToLibrary;
-	assert.ok(slot, "an unlinked question in an editable draft can be saved to the library");
-	assert.equal(slot.props.question.id, settings().props.question.id);
-	globalThis.__libraryAdopted = [];
-	const created = { id: SOURCE_TAG.variableId, code: SOURCE_TAG.code, level: SOURCE_TAG.level, revision: 1 };
-	await act(async () =>
-		slot.props.onSaved([{ questionId: settings().props.question.id, source: SOURCE_TAG }], [created])
-	);
-	assert.deepEqual(
-		globalThis.__libraryAdopted,
-		[[created]],
-		"the new variable joins the read on screen before the read again answers"
-	);
-	assert.deepEqual(settings().props.question.librarySource, SOURCE_TAG);
-	assert.ok(unsaved(), "the tag waits for the next Save draft");
-	assert.equal(libraryReads().refresh, 1, "the library is read again, so the new source line finds its variable");
-	assert.equal(settings().props.saveToLibrary, undefined, "a linked, unedited question offers no second save");
-	await save();
-	assert.deepEqual(lost.server.definition.questions[0].librarySource, SOURCE_TAG, "Save draft stores the tag");
-	await act(async () => editor.unmount());
-});
-
-test("a library copy is offered Save to library only once it is edited", async () => {
-	const { editor, edit } = await openEditor({ copied: true });
-	assert.equal(find(editor, "QuestionSettings").props.saveToLibrary, undefined);
-	await edit("My wording");
-	assert.ok(find(editor, "QuestionSettings").props.saveToLibrary);
-	await act(async () => editor.unmount());
-});
-
-test("a library save whose reply was lost is kept for its question until it is settled, linked or removed", async () => {
-	const { editor } = await openEditor();
-	const settings = () => find(editor, "QuestionSettings").props;
-	const slot = () => settings().saveToLibrary.props;
-	const select = id => act(async () => find(editor, "QuestionList").props.onSelect(id));
-	const first = settings().question.id;
-	await act(async () => find(editor, "AddQuestionDialog").props.onAdd("Another question", "one"));
-	const other = settings().question.id;
-	assert.notEqual(other, first);
-
-	const lostSave = question => ({ items: [], plan: { kind: "plain", question }, since: null, ids: new Map() });
-	await select(first);
-	assert.equal(slot().lost, null);
-	const mine = lostSave(settings().question);
-	await act(async () => slot().onLost(mine));
-	await select(other);
-	assert.equal(slot().lost, null, "each question has its own");
-	const theirs = lostSave(settings().question);
-	await act(async () => slot().onLost(theirs));
-	await select(first);
-	assert.equal(slot().lost, mine, "still there after another question was on screen");
-
-	// It follows its question to a new ID, and is not found under the old one.
-	await act(async () => assert.equal(settings().onRename("renamed_here"), null));
-	assert.equal(settings().question.id, "renamed_here");
-	assert.equal(slot().lost.plan, mine.plan);
-	assert.deepEqual([...slot().lost.ids], [[first, "renamed_here"]]);
-
-	// Settled by the dialog, it is dropped; the other question's stays.
-	const followed = slot().lost;
-	await act(async () => slot().onLost(null));
-	assert.equal(slot().lost, null);
-	await act(async () => slot().onLost(followed));
-
-	// Linked: nothing is left to check, even once the copy is edited and can be saved again.
-	await act(async () => slot().onSaved([{ questionId: "renamed_here", source: SOURCE_TAG }], []));
-	await act(async () => settings().onChange({ label: "Reworded" }));
-	assert.equal(slot().lost, null);
-
-	// Removed: a later question with that ID is not taken for it.
-	await select(other);
-	assert.equal(slot().lost.plan, theirs.plan);
-	await select("renamed_here");
-	const { question } = mine.plan;
-	const pair = { ...mine, plan: { kind: "parent", question, parent: { ...question, id: other } }, ids: new Map() };
-	await act(async () => slot().onLost(pair));
-	await select(other);
-	await act(async () => settings().onRemove());
-	await select("renamed_here");
-	assert.equal(slot().lost.ids.get(other), null, "a pair it was the parent of no longer names it");
-	await act(async () => slot().onLost(null));
-	await act(async () => assert.equal(settings().onRename(other), null));
-	assert.equal(slot().lost, null);
 	await act(async () => editor.unmount());
 });

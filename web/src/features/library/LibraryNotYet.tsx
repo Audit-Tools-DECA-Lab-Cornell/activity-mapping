@@ -2,10 +2,7 @@ import { type Crumb } from "@/components/contour/Breadcrumbs";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { NotAvailable } from "@/components/shell/NotAvailable";
 
-/**
- * The library pages that are not built yet. The Library page lists variables (WEB-62) and each variable has
- * its own page (WEB-63); form templates come later.
- */
+/** The library pages that are not built yet: form templates (WEB-68 to WEB-70). */
 export type LibraryLater = "templates";
 
 export type LibraryNotYetProps = {

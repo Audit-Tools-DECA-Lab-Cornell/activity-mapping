@@ -128,51 +128,6 @@ export function removeVariables(ids: readonly string[]): void {
 	sql(`DELETE FROM fieldmaps.library_variables WHERE id IN (${list}) AND level <> 'universal'`);
 }
 
-/** A stored library variable, or null once it is gone: what a write through the page left behind. */
-export type StoredVariable = {
-	id: string;
-	level: string;
-	siteId: string | null;
-	code: string;
-	group: string;
-	section: string;
-	revision: number;
-	settings: Record<string, unknown>;
-};
-
-function storedRows(where: string): StoredVariable[] {
-	return sql(
-		`SELECT json_build_object('id', id, 'level', level, 'siteId', site_id, 'code', code, 'group', group_name,
-			'section', section, 'revision', revision, 'settings', settings)::text
-		FROM fieldmaps.library_variables WHERE ${where} ORDER BY code, id`
-	).map(([row = "{}"]) => JSON.parse(row) as StoredVariable);
-}
-
-export function storedVariable(id: string): StoredVariable | null {
-	return storedRows(`id = '${checkedUuid(id)}'`)[0] ?? null;
-}
-
-/** This organization's variables (never Universal) with exactly this code, at any level. */
-export function variablesByCode(code: string): StoredVariable[] {
-	const org = checkedUuid(manifest().organizationId);
-	return storedRows(`organization_id = '${org}' AND level <> 'universal' AND code = ${literal(code)}`);
-}
-
-/**
- * Removes this organization's non-Universal variables whose code starts with the prefix, so a run's own rows
- * go even when a test stopped part-way. The guard on deleting a variable another one needs lives in the API,
- * not the table, so one statement removes parents and children together. The prefix must be a run's own
- * (a letter, then letters, digits, `_` or `-`, at least four characters), never a code a seed uses.
- */
-export function removeVariablesByCodePrefix(prefix: string): void {
-	if (!/^[A-Za-z][A-Za-z0-9_-]{3,}$/.test(prefix)) throw new Error(`Not a run prefix: ${prefix}`);
-	const org = checkedUuid(manifest().organizationId);
-	sql(
-		`DELETE FROM fieldmaps.library_variables
-		WHERE organization_id = '${org}' AND level <> 'universal' AND starts_with(code, ${literal(prefix)})`
-	);
-}
-
 export function universalCount(): number {
 	const [[count = "0"] = []] = sql("SELECT count(*) FROM fieldmaps.library_variables WHERE level = 'universal'");
 	return Number(count);
@@ -186,27 +141,17 @@ export function universalCount(): number {
 const API_LOG =
 	process.env.E2E_API_LOG ?? fileURLToPath(new URL("../../../database/.local/e2e/api.log", import.meta.url));
 
-/** The library's operations, as the API names them in its request log. */
+/** The library operations the specs count, as the API names them in its request log. */
 export type LibraryOperation =
 	| "listProjectLibraryVariables"
 	| "listOrgLibraryVariables"
-	| "getProjectLibraryVariable"
-	| "getOrgLibraryVariable"
-	| "getProjectLibraryVariableUsage"
-	| "getOrgLibraryVariableUsage"
 	| "createProjectLibraryVariables"
-	| "createOrgLibraryVariables"
-	| "replaceProjectLibraryVariable"
-	| "replaceOrgLibraryVariable"
-	| "deleteProjectLibraryVariable"
-	| "deleteOrgLibraryVariable";
-/** The two list reads, as the earlier specs count them. */
-export type LibraryRead = Extract<LibraryOperation, `list${string}`>;
+	| "replaceProjectLibraryVariable";
 
 /**
  * How many requests for a library operation the local API has answered (any 2xx: a read's 200, a create's
- * 201, a delete's 204) and refused (anything else): `null` when this run did not start the API (another
- * process owns it and its log), so a spec can say it could not check rather than pass.
+ * 201) and refused (anything else): `null` when this run did not start the API (another process owns it and
+ * its log), so a spec can say it could not check rather than pass.
  */
 export function libraryReads(operation: LibraryOperation): { answered: number; refused: number } | null {
 	if (!existsSync(API_LOG)) return null;

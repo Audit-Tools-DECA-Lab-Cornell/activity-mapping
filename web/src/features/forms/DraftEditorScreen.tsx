@@ -15,9 +15,16 @@ import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
 import { type Added, LibraryPanel, usePickerState } from "@/features/library/LibraryPanel";
 import { removalRefusal } from "@/features/library/pick";
-import { type LostSaves, removeFromLostSaves, renameInLostSaves, withLostSave } from "@/features/library/save-plan";
-import { type SavedTag, SaveToLibraryDialog } from "@/features/library/SaveToLibraryDialog";
-import type { LibraryVariable } from "@/features/library/schema";
+import {
+	type LinkedVariable,
+	linkQuestions,
+	type LostSave,
+	lostSaveOf,
+	renamedInLostSaves,
+	withLostSave,
+	withoutSent
+} from "@/features/library/save-to-library";
+import { SaveToLibraryEntry } from "@/features/library/SaveToLibraryEntry";
 import { hasSourceTags, sourceState } from "@/features/library/source";
 import { SourceDetails } from "@/features/library/SourceDetails";
 import { useEditorLibrary } from "@/features/library/useEditorLibrary";
@@ -28,6 +35,7 @@ import type { VersionState } from "@/lib/api/types";
 import { validateFormDefinition } from "@/lib/forms";
 import { plural } from "@/lib/labels";
 import type { ProjectedSite } from "@/lib/plan";
+import { useHere } from "@/lib/useHere";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 import { ActionNote } from "./ActionNote";
@@ -46,7 +54,6 @@ import {
 	type RawDefinition,
 	type RawQuestion,
 	removeQuestion,
-	tagQuestion,
 	updateQuestion
 } from "./raw";
 import type { FormActionFailure } from "./result";
@@ -93,7 +100,7 @@ export function DraftEditorScreen({
 	base,
 	baseProblem,
 	canManage,
-	canManageOrganization,
+	orgManager = false,
 	collector
 }: {
 	org: string;
@@ -105,8 +112,8 @@ export function DraftEditorScreen({
 	/** Why the version before could not be read, when it could not. */
 	baseProblem: string | null;
 	canManage: boolean;
-	/** An owner or admin of the organization, who may also save questions to its Organization library. */
-	canManageOrganization: boolean;
+	/** The organization's owners and admins may also save a question to the Organization library. */
+	orgManager?: boolean;
 	collector: CollectorContext;
 }) {
 	const router = useRouter();
@@ -125,9 +132,6 @@ export function DraftEditorScreen({
 	const [savedOnce, setSavedOnce] = useState(false);
 	// Session additions are removable here; persistent provenance lives on each question’s source tag.
 	const [copied, setCopied] = useState<ReadonlySet<string>>(() => new Set());
-	// Saves to the library whose replies were lost, until each is linked or a later one goes through. They outlive
-	// the settings of the question they are about, which go when another question is chosen.
-	const [lostSaves, setLostSaves] = useState<LostSaves>(() => new Map());
 	const [pending, start] = useTransition();
 	// The wording of each Save whose outcome is unknown (the reply never arrived) since the page last heard
 	// from the draft. Any of them may have been committed, so a later refusal is checked against them.
@@ -143,14 +147,18 @@ export function DraftEditorScreen({
 	// "Add from library" and the source lines share one library read, asked when first needed.
 	const library = useEditorLibrary(org, project);
 	const picker = usePickerState();
+	// The question being saved to the library, while its dialog is open (LIBRARY-UI.md 5.3).
+	const [savingToLibrary, setSavingToLibrary] = useState<string | null>(null);
+	// Library saves whose answer never came back, kept while their questions are neither linked nor saved again.
+	const [lostSaves, setLostSaves] = useState<readonly LostSave[]>([]);
+	const sourceLine = useRef<HTMLDivElement>(null);
+	const here = useHere();
 	const [panelOpen, setPanelOpen] = useState(false);
 	// From 1024 px the panel replaces the settings and the collector view; below that it is a sheet.
 	const wide = useMediaQuery("(min-width: 64rem)");
 	const panelId = useId();
 	const opener = useRef<HTMLButtonElement>(null);
 	const returnFocus = useRef(false);
-	// Save to library links the question, which takes its trigger away: focus goes to the new source line.
-	const sourceLine = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		// The sheet returns focus itself as it closes; the panel in the grid is simply gone.
 		if (panelOpen || !returnFocus.current) return;
@@ -222,7 +230,7 @@ export function DraftEditorScreen({
 		setRaw(result.raw);
 		setChosen(result.id);
 		setRefused({});
-		setLostSaves(current => renameInLostSaves(current, selectedId, result.id));
+		setLostSaves(current => renamedInLostSaves(current, selectedId, result.id));
 		if (copied.has(selectedId))
 			setCopied(current => new Set([...current].map(id => (id === selectedId ? result.id : id))));
 		return null;
@@ -388,31 +396,35 @@ export function DraftEditorScreen({
 		});
 	}
 
-	/**
-	 * Save to library answered: each saved question now carries its variable's source tag. Only the tags change,
-	 * so the draft shows unsaved edits and the next Save draft stores them (LIBRARY-UI.md 5.3).
-	 */
-	function applySaved(tags: readonly SavedTag[], variables: readonly LibraryVariable[]) {
-		setRaw(current => tags.reduce((next, tag) => tagQuestion(next, tag.questionId, tag.source), current));
-		// Linked now, so an earlier save of either question has nothing left to check.
-		setLostSaves(current => tags.reduce((next, tag) => withLostSave(next, tag.questionId, null), current));
-		// The read on screen does not list the new variables yet: add them, so their source lines find them and the
-		// next Save to library knows they are saved, then read the library again for the counts.
-		library.adopt(variables);
-		library.refresh();
-	}
-
-	function focusSourceLine() {
-		sourceLine.current?.querySelector<HTMLElement>('[role="group"]')?.focus();
-	}
-
 	function remove(id: string) {
 		// The settings show why instead of the button; this keeps a stale click from changing the round.
 		if (removalRefusal(raw, id) !== null) return;
 		setRaw(current => removeQuestion(current, id));
+		setLostSaves(current => withoutSent(current, [id]));
 		setChosen(null);
-		setLostSaves(current => removeFromLostSaves(current, id));
 		if (copied.has(id)) setCopied(current => new Set([...current].filter(candidate => candidate !== id)));
+	}
+
+	/** These questions are in the library now. False once the form has been left: its questions are not linked. */
+	function linkToLibrary(linked: readonly LinkedVariable[]): boolean {
+		if (!here.current) return false;
+		const savedAt = new Date().toISOString();
+		setRaw(current => linkQuestions(current, linked, savedAt));
+		setLostSaves(current =>
+			withoutSent(
+				current,
+				linked.map(each => each.questionId)
+			)
+		);
+		library.refresh();
+		return true;
+	}
+
+	/** A library save that was not answered: the library is read again for what became of it. */
+	function keepLostSave(lost: LostSave) {
+		if (!here.current) return;
+		setLostSaves(current => withLostSave(current, lost));
+		library.refresh();
 	}
 
 	function startFromThis() {
@@ -616,36 +628,41 @@ export function DraftEditorScreen({
 							copiedFromLibrary={copied.has(selected.id)}
 							source={
 								selected.librarySource ? (
-									<div ref={sourceLine}>
-										<SourceDetails
-											tag={selected.librarySource}
-											state={sourceState(selected.librarySource, library.load, org, project)}
-											load={library.load}
-											timeZone={collector.timeZone ?? "UTC"}
-											editable={editable}
-											seesDrafts={canManage}
-											onRetry={library.refresh}
-										/>
-									</div>
+									<SourceDetails
+										tag={selected.librarySource}
+										state={sourceState(selected.librarySource, library.load, org, project)}
+										load={library.load}
+										timeZone={collector.timeZone ?? "UTC"}
+										editable={editable}
+										seesDrafts={canManage}
+										groupRef={sourceLine}
+										onRetry={library.refresh}
+									/>
 								) : undefined
 							}
-							saveToLibrary={
-								// A question not linked to a variable, or a copy changed in this form, can become one.
-								editable && (!selected.librarySource || selected.librarySource.edited) ? (
-									<SaveToLibraryDialog
+							libraryAction={
+								editable ? (
+									<SaveToLibraryEntry
 										org={org}
 										project={project}
-										raw={raw}
 										question={selected}
-										library={library}
-										canManageOrganization={canManageOrganization}
-										timeZone={collector.timeZone ?? "UTC"}
-										lost={lostSaves.get(selected.id) ?? null}
-										onLost={lost =>
-											setLostSaves(current => withLostSave(current, selected.id, lost))
+										raw={raw}
+										load={library.load}
+										lost={lostSaveOf(lostSaves, selected.id)}
+										orgManager={orgManager}
+										open={savingToLibrary === selected.id}
+										sourceLine={sourceLine}
+										onOpen={() => {
+											library.ensure();
+											setSavingToLibrary(selected.id);
+										}}
+										// A late answer closes its own question's dialog, not one opened since.
+										onClose={() =>
+											setSavingToLibrary(current => (current === selected.id ? null : current))
 										}
-										onSaved={applySaved}
-										focusAfterSave={focusSourceLine}
+										onRetry={library.refresh}
+										onLinked={linkToLibrary}
+										onLost={keepLostSave}
 									/>
 								) : undefined
 							}

@@ -1,4 +1,5 @@
 import { listForms } from "./api";
+import { universalIdOf } from "./library";
 import { manifest, orgPath, projectPath, type Role, SEED } from "./manifest";
 
 /** One page the honesty scan opens, as the account that would normally see it. */
@@ -66,6 +67,12 @@ export const SCAN_ROUTES: ScanRoute[] = [
 	{ name: "form-publish", role: "manager", path: async () => `${await seededDraft()}/publish` },
 	{ name: "library", role: "manager", path: () => projectPath("library") },
 	{ name: "library-templates", role: "manager", path: () => projectPath("library/templates") },
+	{
+		name: "library-variable",
+		role: "manager",
+		path: () => projectPath(`library/variables/${universalIdOf("Age1")}`)
+	},
+	{ name: "library-new-variable", role: "manager", path: () => projectPath("library/variables/new") },
 	{ name: "manager-org-library", role: "manager", path: () => orgPath("library") },
 	{ name: "team", role: "manager", path: () => projectPath("team") },
 	{ name: "qgis", role: "manager", path: () => projectPath("qgis") },
@@ -77,6 +84,11 @@ export const SCAN_ROUTES: ScanRoute[] = [
 	{ name: "viewer-overview", role: "viewer", path: () => projectPath() },
 	{ name: "viewer-team", role: "viewer", path: () => projectPath("team") },
 	{ name: "viewer-new-variable", role: "viewer", path: () => projectPath("library/variables/new") },
+	{
+		name: "viewer-library-variable",
+		role: "viewer",
+		path: () => projectPath(`library/variables/${universalIdOf("PlayType1")}`)
+	},
 	{ name: "viewer-zones", role: "viewer", path: () => projectPath(`sites/${SEED.sites.fallCreek}/zones`) },
 	{ name: "observer-collect", role: "observer", path: () => orgPath("collect") },
 
@@ -85,6 +97,8 @@ export const SCAN_ROUTES: ScanRoute[] = [
 	{ name: "org-members", role: "owner", path: () => orgPath("members") },
 	{ name: "org-library", role: "owner", path: () => orgPath("library") },
 	{ name: "org-library-templates", role: "owner", path: () => orgPath("library/templates") },
+	{ name: "org-library-variable", role: "owner", path: () => orgPath(`library/variables/${universalIdOf("Age1")}`) },
+	{ name: "org-library-new-variable", role: "owner", path: () => orgPath("library/variables/new") },
 	{ name: "org-settings", role: "owner", path: () => orgPath("settings") },
 	{ name: "org-missing", role: "owner", path: () => "/o/no-such-organization", status: 404 },
 	// The sample workspace is gone: its old address is a plain not-found page, not a demo.

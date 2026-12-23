@@ -15,7 +15,7 @@ A manager building a form stops retyping questions. They open a panel beside the
 
 The feature is not done until both parts work. Type-ahead suggestions come after both (WEB-72).
 
-**Words.** A _variable_ is an item in a library. A _question_ is what it becomes inside a form. A _form template_ is a list of variables. The interface uses these three words and no others for them.
+**Words.** A *variable* is an item in a library. A *question* is what it becomes inside a form. A *form template* is a list of variables. The interface uses these three words and no others for them.
 
 ## 2. Decisions
 
@@ -115,9 +115,9 @@ Variables view:
 - **Filters:** level chips with counts (All, Universal, Organization, Project, then one chip per site), a group select, a format select and a search box. Search matches code, name, data column and option labels.
 - **Table:** Code, Variable, Group, Format, Level, Used in. Universal rows carry a lock. A row opens its detail page. "Used in" counts forms in this project; on the organization page it counts forms in this organization. The column header says which.
 - **Empty states, one per level:**
-    - Project: "This project has no variables of its own. Save one from a form question, or create one here."
-    - Site: "No variables belong to this site."
-    - Organization: the same pattern, naming who can add them.
+  - Project: "This project has no variables of its own. Save one from a form question, or create one here."
+  - Site: "No variables belong to this site."
+  - Organization: the same pattern, naming who can add them.
 - **Loading and failure:** the page's existing skeleton and "We could not load the library" with Try again. Nothing is shown from memory.
 
 ### 4.3 Variable page
@@ -140,13 +140,12 @@ Behaviour:
 
 As built (WEB-63). These points were not in the design above:
 
-- **Preview** is titled "What observers see". A question with a display rule shows the variables it needs first, so the rule can be tried.
-- **Code** is asked once, on a new variable, and is fixed afterwards. A taken code is said on the field: "Age1 is already a code in the Project library. Choose another code."
-- **Read-only lines for the other levels:** "Only organization owners and admins can change Organization variables." and "Only project managers can change this variable."
-- **Usage lists the variables that need this one,** each linked when this library lists it. An empty list is not proof that the variable can be deleted, because a variable in another project may need it. The API decides, and a refusal names it: "Shade2 uses this variable. Change Shade2 first. It is in another project."
-- **A lost reply is read back, never sent again.** A save that landed says "Saved. Activity Maps confirmed it after the connection dropped." A new variable that may have landed is shown to check, and is opened only when the manager asks.
-- **An answer that arrives late loses nothing.** "Save and leave" leaves only if the manager is still leaving and has typed nothing since. "Keep editing" cancels it, and newer edits stay unsaved. The delete dialog stays open until its delete is answered. A new variable saved while more was typed says "Shade9 is in the Project library. What you typed after you saved is not in it." and offers "Open Shade9", which asks before that typing is dropped.
-- **Form templates** do not appear in the usage column or in refusals yet. That wording arrives with reference templates (WEB-68 to WEB-70).
+- **Preview** is titled "As observers see it · phone". A question with a display rule shows the variables it needs first, so the rule can be tried.
+- **Code and level** are asked once, on a new variable, and are fixed afterwards. A taken code is said on the field: "This library already has a variable with the code Age1."
+- **Read-only lines for the other levels:** "Organization variables are changed by the organization's owners and admins." and "This project's variables are changed by its managers."
+- **Usage lists the variables whose rule needs this one.** An empty list is not proof that the variable can be deleted, because a variable in another project may need it. The API decides, and the refusal names what needs it.
+- **A lost reply is read back, never sent again.** A new variable that may have landed is offered to open and check. A change is looked up, and when the look-up fails too the editor says "Activity Maps could not confirm the save. Your wording is still here. Check again before you save again." with Check again.
+- **An answer that arrives late loses nothing and moves nobody.** Someone who has left the page is told what was saved or deleted and stays where they are. Text typed while a save was on its way stays, unsaved: "What you changed while it saved is still here. Save changes to keep it." Leaving during a save, or after an unconfirmed one, says that it may have gone through.
 
 ## 5. Form editor
 
@@ -215,9 +214,9 @@ On success the question gains its source tag and a toast links to the variable. 
 
 As built (WEB-66). These points were not in the design above:
 
+- **The source line links to the variable,** in place of a link in the toast. The toast says to save the draft to keep the source.
 - **Saving with a parent is one request.** Both variables are saved or neither is.
-- **A shared data column is refused before sending.** The question and every variable its rule needs must have different data columns. The dialog names the clash and offers to save without the rule when that resolves it.
-- **A lost reply never links the question by itself.** The library is read again. If a variable with that code is there, the manager chooses "Link the question to Shade1". If the question changed in the meantime, the link is marked as edited in this form. The unconfirmed save stays with its question while other questions are chosen, and through a change of its ID, until it is linked or a later save goes through. If a later save of the same question is unconfirmed too, that one is checked instead.
+- **A lost reply never links the question by itself.** The library is read again. If a variable with that code is there, the manager chooses "Use Shade1 for this question". With a parent, both questions are linked, or neither when the library has only one of them. A question changed in the meantime is linked as edited in this form. The unconfirmed save stays with its question while other questions are chosen, and through a change of its ID, until it is linked or a later save goes through. If a later save of the same question is unconfirmed too, that one is checked instead.
 
 ## 6. Form templates
 
@@ -261,24 +260,20 @@ Two consequences for the library:
 ## 7. Flows
 
 **Build a form from the library (the main flow).**
-
 1. Forms, New form, choose Standard Short Form, name it. A draft opens with the template's questions, each tagged.
 2. Add from library, search "wildlife", tick Wildlife2. The panel says it also adds Wildlife1. Add 2 questions.
 3. Add a question for one custom item. Save the draft. Publish as today.
 
 **Keep a question for next time.**
-
 1. In a draft, select the custom question. Save to library, level Project, group "Site specifics". Save.
 2. In any other form of the project, Add from library shows it under Project.
 
 **Set up an organization's standard.**
-
 1. Organization, Library, New variable, "Org account ID", level Organization.
 2. Form templates, New template, add Universal variables and the new one, save.
 3. In every project, New form now lists that template.
 
 **Change a variable.**
-
 1. Library, open the variable, edit the options, Save. The note says which forms keep their copy and which templates will use the new version.
 
 ## 8. Frontend structure

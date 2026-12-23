@@ -6,7 +6,6 @@ import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import type { Failure } from "@/lib/workspace/types";
 
 import { readEditorLibraryAction } from "./actions";
-import type { LibraryVariable } from "./schema";
 import type { LibraryLoad } from "./source";
 
 export type EditorLibrary = {
@@ -21,11 +20,6 @@ export type EditorLibrary = {
 	readonly refresh: () => void;
 	/** Reads it again if it has been read: after a save that can change how many saved forms use a variable. */
 	readonly refreshIfRead: () => void;
-	/**
-	 * Adds variables this page has just created to the list on screen, as no saved form uses yet, so a source
-	 * line and the next Save to library know them before the read again answers. A later read replaces them.
-	 */
-	readonly adopt: (variables: readonly LibraryVariable[]) => void;
 };
 
 function unanswered(error: unknown): Failure {
@@ -88,22 +82,5 @@ export function useEditorLibrary(org: string, project: string): EditorLibrary {
 		if (current.current.status !== "idle") void read();
 	}, [read]);
 
-	const adopt = useCallback((variables: readonly LibraryVariable[]) => {
-		const now = current.current;
-		if (now.status !== "done") return;
-		const known = new Set(now.library.variables.map(({ variable }) => variable.id.toLowerCase()));
-		const added = variables
-			.filter(variable => !known.has(variable.id.toLowerCase()))
-			// The person who just created it may change it; the read again says so for certain.
-			.map(variable => ({ variable, used_in_forms: 0, can_edit: true }));
-		if (added.length === 0) return;
-		const next: LibraryLoad = {
-			...now,
-			library: { ...now.library, variables: [...now.library.variables, ...added] }
-		};
-		current.current = next;
-		setLoad(next);
-	}, []);
-
-	return { load, ensure, refresh, refreshIfRead, adopt };
+	return { load, ensure, refresh, refreshIfRead };
 }

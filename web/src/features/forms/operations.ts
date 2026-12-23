@@ -19,7 +19,7 @@ function conditionReferences(condition: Condition): readonly string[] {
 	}
 }
 
-export function references(question: RawQuestion): readonly string[] {
+function references(question: RawQuestion): readonly string[] {
 	return [
 		...(question.dependsOn ? conditionReferences(question.dependsOn) : []),
 		...(question.dynamicFrom ? [question.dynamicFrom.question] : [])

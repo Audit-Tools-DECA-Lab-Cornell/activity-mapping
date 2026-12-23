@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { Condition, formDefinitionSchema, LibrarySource, optionSchema, questionSchema } from "@/lib/forms";
+import type { Condition, formDefinitionSchema, optionSchema, questionSchema } from "@/lib/forms";
 
 /**
  * The form editor works on the definition as authored: the shape `contracts/forms/*.json` holds and the API
@@ -82,19 +82,6 @@ export function updateQuestion(raw: RawDefinition, id: string, patch: Partial<Ra
 			}
 			return withEditedSource(question, next as RawQuestion);
 		})
-	};
-}
-
-/**
- * Links a question to the library variable it was just saved as. `updateQuestion` keeps a question's old tag
- * and marks it edited, which is right for an edit but not here: saving replaces the tag outright.
- */
-export function tagQuestion(raw: RawDefinition, id: string, source: LibrarySource): RawDefinition {
-	return {
-		...raw,
-		questions: raw.questions.map(question =>
-			question.id === id ? { ...question, librarySource: source } : question
-		)
 	};
 }
 

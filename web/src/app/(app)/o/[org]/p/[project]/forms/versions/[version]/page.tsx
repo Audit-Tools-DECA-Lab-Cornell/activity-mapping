@@ -120,13 +120,11 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 			/>
 		);
 
-	const [formList, siteList, projectInfo, identity, orgRef] = await Promise.all([
+	const [formList, siteList, projectInfo, identity] = await Promise.all([
 		settle(listForms(ref.id)),
 		settle(listSites(ref.id)),
 		settle(getProject(ref.id)),
-		settle(getMe()),
-		// The same workspace read that found the project, so it answers alike.
-		resolveOrg(org)
+		settle(getMe())
 	]);
 	if (!projectInfo.ok) return <LoadFailure failure={projectInfo.failure} what="this project's form settings" />;
 
@@ -189,8 +187,7 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 			base={base}
 			baseProblem={baseProblem}
 			canManage={projectAbilities(ref.role).manage}
-			// Owners and admins may also save a question to the organization's library (LIBRARY-UI.md 5.3).
-			canManageOrganization={orgAbilities(orgRef?.role ?? null).manage}
+			orgManager={orgAbilities((await resolveOrg(org))?.role ?? null).manage}
 			collector={collector}
 		/>
 	);

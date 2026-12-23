@@ -52,7 +52,7 @@ export const LEVEL_LABEL: Record<Level, string> = {
 	site: "Site"
 };
 
-export const LEVEL_RANK: Record<Level, number> = { universal: 0, organization: 1, project: 2, site: 3 };
+const LEVEL_RANK: Record<Level, number> = { universal: 0, organization: 1, project: 2, site: 3 };
 
 /** Answer formats in the form editor's own words. */
 export function formatLabel(format: Format): string {
@@ -160,9 +160,8 @@ function levelOrAll(level: string, { scope, sites }: ViewContext): LevelFilter {
 }
 
 /** The address of a view: "?level=project&q=age", or "" for everything. */
-export function libraryQuery(view: LibraryView, target: string | null = null): string {
+export function libraryQuery(view: LibraryView): string {
 	const params = new URLSearchParams();
-	if (target) params.set("variable", target);
 	if (view.level !== "all") params.set("level", view.level);
 	if (view.group) params.set("group", view.group);
 	if (view.format) params.set("format", view.format);
@@ -290,34 +289,38 @@ export function levelLabel(
 }
 
 /**
- * What an empty level says (LIBRARY-UI.md 4.2), naming who can add to it. `canAdd`: this page offers "New
- * variable" to this person, so the sentence can point at it. Only the organization's own page adds
- * Organization variables from an empty Organization level; a project's page adds them through New variable.
+ * How an empty level says a variable can be added: `here` on the Library page for someone who may add one (its
+ * New variable button), `elsewhere` in the form editor's panel, which adds none itself, and `no` for someone
+ * who may not add one, naming who may.
  */
+export type Adding = "here" | "elsewhere" | "no";
+
+function howToAdd(level: LevelFilter, scope: LibraryScope, adding: Adding): string {
+	const organization = level === "organization" || (level === "all" && scope === "organization");
+	if (adding === "no")
+		return organization ? "Organization owners and admins can add them." : "Project managers can add them.";
+	if (adding === "elsewhere")
+		return organization
+			? "Add one on the organization's Library page."
+			: "Add one on the Library page, or save a question from a form with Save to library.";
+	return organization
+		? "Add one with New variable."
+		: "Add one with New variable, or save a question from a form with Save to library.";
+}
+
+/** What an empty level says (LIBRARY-UI.md 4.2), and how a variable is added to it. */
 export function emptyLevelText(
 	level: LevelFilter,
 	scope: LibraryScope,
-	canAdd = false
+	adding: Adding = "no"
 ): { readonly title: string; readonly body: string } {
 	if (level.startsWith("site-"))
-		return {
-			title: "No variables belong to this site",
-			body: canAdd ? "Create one here." : "Project managers can add them."
-		};
+		return { title: "No variables belong to this site", body: howToAdd(level, scope, adding) };
 	switch (level) {
 		case "project":
-			return {
-				title: "This project has no variables of its own",
-				body: canAdd ? "Save one from a form question, or create one here." : "Project managers can add them."
-			};
+			return { title: "This project has no variables of its own", body: howToAdd(level, scope, adding) };
 		case "organization":
-			return {
-				title: "This organization has no variables of its own",
-				body:
-					canAdd && scope === "organization"
-						? "Organization owners and admins can add them. Create one here."
-						: "Organization owners and admins can add them."
-			};
+			return { title: "This organization has no variables of its own", body: howToAdd(level, scope, adding) };
 		case "universal":
 			return {
 				title: "No Universal variables yet",
@@ -326,10 +329,7 @@ export function emptyLevelText(
 		default:
 			return {
 				title: "No variables yet",
-				body:
-					scope === "project"
-						? `This project can use no variables yet.${canAdd ? " Save one from a form question, or create one here." : ""}`
-						: `This organization can use no variables yet.${canAdd ? " Create one here." : ""}`
+				body: `${scope === "project" ? "This project" : "This organization"} can use no variables yet. ${howToAdd(level, scope, adding)}`
 			};
 	}
 }

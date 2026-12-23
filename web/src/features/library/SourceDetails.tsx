@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 
 import { FactsList } from "@/components/contour/FactsList";
 import { Icon } from "@/components/contour/Icon";
@@ -93,6 +93,7 @@ export function SourceDetails({
 	timeZone,
 	editable,
 	seesDrafts,
+	groupRef,
 	onRetry
 }: {
 	tag: LibrarySource;
@@ -104,10 +105,13 @@ export function SourceDetails({
 	editable: boolean;
 	/** The person reads every saved version, drafts included, so the count is the whole project's. */
 	seesDrafts: boolean;
+	/** For focus to come here once a question is saved to the library, when its button gives way to this line. */
+	groupRef?: RefObject<HTMLDivElement | null>;
 	onRetry: () => void;
 }) {
 	const id = useId();
-	const group = useRef<HTMLDivElement>(null);
+	const ownRef = useRef<HTMLDivElement>(null);
+	const group = groupRef ?? ownRef;
 	const [open, setOpen] = useState(false);
 	const sites = load.status === "done" ? load.library.sites : [];
 	const level = sourceLevel(tag, state, sites);
@@ -130,7 +134,7 @@ export function SourceDetails({
 			aria-busy={state.kind === "checking"}>
 			{/* What the read says arrives after the line is shown: a link, a failure, a count. */}
 			<div aria-live="polite" className="flex flex-col gap-1.5">
-				<p className="type-small text-ink-2">
+				<p className="type-small wrap-anywhere text-ink-2">
 					{`From the ${level} library · `}
 					{state.kind === "found" ? (
 						<TextLink tone="ink" href={state.href} className="type-mono-data">

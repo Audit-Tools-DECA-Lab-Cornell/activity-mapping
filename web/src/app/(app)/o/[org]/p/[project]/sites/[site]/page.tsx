@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/contour/PageHeader";
 import { LoadFailure } from "@/components/shell/LoadFailure";
+import { SiteVariablesLink } from "@/features/library/SiteVariablesLink";
 import { ResumeSetup } from "@/features/map-setup/ResumeSetup";
 import { SiteScreen } from "@/features/sites/SiteScreen";
 import { siteView, zoneRows } from "@/features/sites/view";
@@ -82,6 +83,11 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
 				zoneRows={zoneRows(view.zones, groups, view.package?.version ?? null)}
 				countsFailure={counts && !counts.ok ? counts.failure : null}
 				zoneEntry={zoneEntry(site.data)}
+				libraryLink={
+					projectAbilities(ref.role).read ? (
+						<SiteVariablesLink org={org} project={code} projectId={ref.id} siteId={site.data.site_id} />
+					) : null
+				}
 			/>
 		</div>
 	);
