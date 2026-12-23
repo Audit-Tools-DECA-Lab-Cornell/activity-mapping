@@ -10,14 +10,13 @@ const connection = publicConfigSchema.parse(
 );
 
 /** Use one native identifier across both platforms; Android package segments cannot contain hyphens. */
-const applicationId = `com.decalab.activitymapper${connection.bundleIdSuffix}`;
+const applicationId = `com.decalab.activitymapper`;
 
 const base = {
 	name: "Activity Mapper",
 	slug: "activity-mapper",
 	version: "1.0.0",
-	// Expo prefers the first scheme; keep the old one registered for existing links.
-	scheme: ["activitymapper", "decamark"],
+	scheme: "activitymapper",
 	orientation: "default",
 	userInterfaceStyle: "automatic",
 	icon: "./assets/icon.png",
@@ -78,10 +77,11 @@ const base = {
 		typedRoutes: true,
 	},
 	backgroundColor: "#F0F3EC",
+	owner: "yee-decalab-cornell",
 	extra: {
 		router: {},
 		eas: {
-			projectId: "3b38a05c-e875-4ba6-a5df-eee550c22d5c",
+			projectId: "f4d17ed8-bac9-4bcd-b13b-4fb3bcd339f1",
 		},
 	},
 } satisfies ExpoConfig;

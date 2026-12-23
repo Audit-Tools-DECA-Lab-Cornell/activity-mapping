@@ -58,7 +58,7 @@
 		"production": {
 			"android": {
 				"track": "alpha",
-				"serviceAccountKeyPath": "./credentials/google/field-maps.json",
+				"serviceAccountKeyPath": "./credentials/google/activity-mapper.json",
 				"releaseStatus": "completed"
 			}
 		}
