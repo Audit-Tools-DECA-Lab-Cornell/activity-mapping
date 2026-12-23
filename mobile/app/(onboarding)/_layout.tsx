@@ -16,18 +16,18 @@ import { useTheme } from "../../src/ui";
 export const unstable_settings = { initialRouteName: "profile" };
 
 export default function OnboardingLayout() {
-  const { c } = useTheme();
-  return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: c.ground },
-      }}
-    >
-      <Stack.Screen name="profile" />
-      <Stack.Screen name="join/index" />
-      <Stack.Screen name="join/[code]" options={{ animation: "none" }} />
-      <Stack.Screen name="invitation/[code]" />
-    </Stack>
-  );
+	const { c } = useTheme();
+	return (
+		<Stack
+			screenOptions={{
+				headerShown: false,
+				contentStyle: { backgroundColor: c.ground },
+			}}
+		>
+			<Stack.Screen name="profile" />
+			<Stack.Screen name="join/index" />
+			<Stack.Screen name="join/[code]" options={{ animation: "none" }} />
+			<Stack.Screen name="invitation/[code]" />
+		</Stack>
+	);
 }

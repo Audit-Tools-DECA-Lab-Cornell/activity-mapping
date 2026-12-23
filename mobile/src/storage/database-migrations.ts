@@ -9,14 +9,14 @@ const MASTER_SCHEMA_VERSION = 6;
 
 /** What every refused start says. It is the only thing a person sees, so it also says nothing was lost. */
 export const UNREADABLE_VERSION_MESSAGE =
-  "This version cannot read the records on this device. Update Activity Maps; nothing was deleted.";
+	"This version cannot read the records on this device. Update Activity Maps; nothing was deleted.";
 
 /** Thrown, before anything is written, when the records on this device are not in a version this build reads. */
 export class CollectorVersionError extends Error {
-  constructor() {
-    super(UNREADABLE_VERSION_MESSAGE);
-    this.name = "CollectorVersionError";
-  }
+	constructor() {
+		super(UNREADABLE_VERSION_MESSAGE);
+		this.name = "CollectorVersionError";
+	}
 }
 
 /**
@@ -52,9 +52,9 @@ const observationIndexes = `
 
 /** The failure shown on a held bound record with no frozen body, which no build can send. */
 const heldWithoutBody = JSON.stringify({
-  message:
-    "An older version of Activity Maps saved this record and this version cannot send it. It stays on this device.",
-  code: "saved-by-older-version",
+	message:
+		"An older version of Activity Maps saved this record and this version cannot send it. It stays on this device.",
+	code: "saved-by-older-version",
 }).replaceAll("'", "''");
 
 const pilotSchema = `
@@ -101,7 +101,7 @@ const pilotSchema = `
  *   `active_sessions` and `package_selections`, are dropped: they hold no observation or draft.
  */
 async function upgradeFromMaster(db: LocalDatabase): Promise<void> {
-  await db.execAsync(`
+	await db.execAsync(`
     DROP INDEX observations_created_at;
     DROP INDEX observations_pending;
     DROP INDEX observations_package_reference;
@@ -129,14 +129,14 @@ async function upgradeFromMaster(db: LocalDatabase): Promise<void> {
 }
 
 async function inTransaction(db: LocalDatabase, version: number, step: () => Promise<void>) {
-  await db.execAsync("BEGIN IMMEDIATE;");
-  try {
-    await step();
-    await db.execAsync(`PRAGMA user_version = ${version}; COMMIT;`);
-  } catch (error) {
-    await db.execAsync("ROLLBACK;");
-    throw error;
-  }
+	await db.execAsync("BEGIN IMMEDIATE;");
+	try {
+		await step();
+		await db.execAsync(`PRAGMA user_version = ${version}; COMMIT;`);
+	} catch (error) {
+		await db.execAsync("ROLLBACK;");
+		throw error;
+	}
 }
 
 /**
@@ -149,56 +149,49 @@ async function inTransaction(db: LocalDatabase, version: number, step: () => Pro
  *   throws `CollectorVersionError` before anything is written.
  * `steps` is the migration list; only tests pass another.
  */
-export function initializeDatabase(
-  db: LocalDatabase,
-  steps: readonly Migration[] = migrations,
-): Promise<void> {
-  const target = PILOT_SCHEMA_VERSION + steps.length;
-  return databaseWrite(db, async () => {
-    const rows = z
-      .array(z.object({ user_version: z.number().int() }))
-      .parse(await db.getAllAsync("PRAGMA user_version"));
-    let version = rows[0]?.user_version ?? 0;
-    const readable =
-      version === 0 ||
-      version === MASTER_SCHEMA_VERSION ||
-      (version >= PILOT_SCHEMA_VERSION && version <= target);
-    if (!readable) throw new CollectorVersionError();
-    await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
-    if (version === 0) {
-      await inTransaction(db, PILOT_SCHEMA_VERSION, async () => {
-        await db.execAsync(
-          `${pilotSchema} INSERT INTO local_metadata VALUES ('package_files_need_reset', '1');`,
-        );
-      });
-      version = PILOT_SCHEMA_VERSION;
-    } else if (version === MASTER_SCHEMA_VERSION) {
-      await inTransaction(db, PILOT_SCHEMA_VERSION, () => upgradeFromMaster(db));
-      version = PILOT_SCHEMA_VERSION;
-    }
-    for (; version < target; version++) {
-      const step = steps[version - PILOT_SCHEMA_VERSION];
-      if (!step) throw new CollectorVersionError();
-      await inTransaction(db, version + 1, () => step(db));
-    }
-  });
+export function initializeDatabase(db: LocalDatabase, steps: readonly Migration[] = migrations): Promise<void> {
+	const target = PILOT_SCHEMA_VERSION + steps.length;
+	return databaseWrite(db, async () => {
+		const rows = z
+			.array(z.object({ user_version: z.number().int() }))
+			.parse(await db.getAllAsync("PRAGMA user_version"));
+		let version = rows[0]?.user_version ?? 0;
+		const readable =
+			version === 0 ||
+			version === MASTER_SCHEMA_VERSION ||
+			(version >= PILOT_SCHEMA_VERSION && version <= target);
+		if (!readable) throw new CollectorVersionError();
+		await db.execAsync("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
+		if (version === 0) {
+			await inTransaction(db, PILOT_SCHEMA_VERSION, async () => {
+				await db.execAsync(
+					`${pilotSchema} INSERT INTO local_metadata VALUES ('package_files_need_reset', '1');`,
+				);
+			});
+			version = PILOT_SCHEMA_VERSION;
+		} else if (version === MASTER_SCHEMA_VERSION) {
+			await inTransaction(db, PILOT_SCHEMA_VERSION, () => upgradeFromMaster(db));
+			version = PILOT_SCHEMA_VERSION;
+		}
+		for (; version < target; version++) {
+			const step = steps[version - PILOT_SCHEMA_VERSION];
+			if (!step) throw new CollectorVersionError();
+			await inTransaction(db, version + 1, () => step(db));
+		}
+	});
 }
 
 export function packageFileResetPending(db: LocalDatabase): Promise<boolean> {
-  return databaseWrite(db, async () => {
-    const rows = z
-      .array(z.object({ value: z.literal("1") }))
-      .parse(
-        await db.getAllAsync(
-          "SELECT value FROM local_metadata WHERE key = 'package_files_need_reset'",
-        ),
-      );
-    return rows.length > 0;
-  });
+	return databaseWrite(db, async () => {
+		const rows = z
+			.array(z.object({ value: z.literal("1") }))
+			.parse(await db.getAllAsync("SELECT value FROM local_metadata WHERE key = 'package_files_need_reset'"));
+		return rows.length > 0;
+	});
 }
 
 export function completePackageFileReset(db: LocalDatabase): Promise<void> {
-  return databaseWrite(db, async () => {
-    await db.runAsync("DELETE FROM local_metadata WHERE key = 'package_files_need_reset'");
-  });
+	return databaseWrite(db, async () => {
+		await db.runAsync("DELETE FROM local_metadata WHERE key = 'package_files_need_reset'");
+	});
 }

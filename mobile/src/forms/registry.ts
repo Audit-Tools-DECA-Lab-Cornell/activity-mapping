@@ -8,7 +8,7 @@ import { type FormDefinition, isObserverQuestion } from "./definition";
  * package installs (`packages/hosted`), so there is no registry of versions to look one up in.
  */
 export function carriedQuestionIds(form: FormDefinition): readonly string[] {
-  return form.questions
-    .filter((question) => isObserverQuestion(question, form.columnNaming))
-    .map((question) => question.id);
+	return form.questions
+		.filter((question) => isObserverQuestion(question, form.columnNaming))
+		.map((question) => question.id);
 }

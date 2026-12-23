@@ -17,21 +17,20 @@ export const FALLBACK_ORG = "Activity Maps";
 const TRAINING_SUMMARY = "Practice every step · never in research exports";
 
 export function deviceProjects(
-  projects: Identity["project_memberships"],
-  organizations: Identity["organization_memberships"],
-  hostedSiteIds: (projectId: string) => string[] = () => [],
+	projects: Identity["project_memberships"],
+	organizations: Identity["organization_memberships"],
+	hostedSiteIds: (projectId: string) => string[] = () => [],
 ): PreviewProject[] {
-  return projects.map((membership) => {
-    const org =
-      organizations.find((entry) => entry.organization_id === membership.organization_id)?.name ??
-      FALLBACK_ORG;
-    return {
-      id: membership.project_id,
-      name: membership.name,
-      org,
-      summary: membership.is_training ? TRAINING_SUMMARY : `${org} · ${membership.role} access`,
-      siteIds: hostedSiteIds(membership.project_id),
-      training: membership.is_training,
-    };
-  });
+	return projects.map((membership) => {
+		const org =
+			organizations.find((entry) => entry.organization_id === membership.organization_id)?.name ?? FALLBACK_ORG;
+		return {
+			id: membership.project_id,
+			name: membership.name,
+			org,
+			summary: membership.is_training ? TRAINING_SUMMARY : `${org} · ${membership.role} access`,
+			siteIds: hostedSiteIds(membership.project_id),
+			training: membership.is_training,
+		};
+	});
 }

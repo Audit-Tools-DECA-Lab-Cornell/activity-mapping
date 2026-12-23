@@ -8,15 +8,15 @@ import { useTheme } from "../../src/ui/theme";
  * any link into this group goes back to the start.
  */
 export default function DevLayout() {
-  const { c } = useTheme();
-  if (!PREVIEW_ALLOWED) return <Redirect href="/" />;
-  return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: c.ground },
-        animation: "none",
-      }}
-    />
-  );
+	const { c } = useTheme();
+	if (!PREVIEW_ALLOWED) return <Redirect href="/" />;
+	return (
+		<Stack
+			screenOptions={{
+				headerShown: false,
+				contentStyle: { backgroundColor: c.ground },
+				animation: "none",
+			}}
+		/>
+	);
 }

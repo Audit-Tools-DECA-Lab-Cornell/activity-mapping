@@ -15,25 +15,25 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
  * - `explain/[question]`: "Explain this question" as a native form sheet over collect.
  */
 export default function AppLayout() {
-  const { c } = useTheme();
-  return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: c.ground },
-      }}
-    >
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="collect" options={{ animation: "fade", gestureEnabled: false }} />
-      <Stack.Screen
-        name="explain/[question]"
-        options={{
-          presentation: "formSheet",
-          sheetAllowedDetents: [0.6, 1],
-          sheetGrabberVisible: true,
-          contentStyle: { backgroundColor: c.island },
-        }}
-      />
-    </Stack>
-  );
+	const { c } = useTheme();
+	return (
+		<Stack
+			screenOptions={{
+				headerShown: false,
+				contentStyle: { backgroundColor: c.ground },
+			}}
+		>
+			<Stack.Screen name="(tabs)" />
+			<Stack.Screen name="collect" options={{ animation: "fade", gestureEnabled: false }} />
+			<Stack.Screen
+				name="explain/[question]"
+				options={{
+					presentation: "formSheet",
+					sheetAllowedDetents: [0.6, 1],
+					sheetGrabberVisible: true,
+					contentStyle: { backgroundColor: c.island },
+				}}
+			/>
+		</Stack>
+	);
 }

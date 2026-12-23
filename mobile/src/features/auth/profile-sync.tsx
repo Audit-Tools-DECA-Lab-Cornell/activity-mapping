@@ -3,13 +3,7 @@ import { useAccount } from "../../auth/provider";
 import type { ProfilePatch } from "../../data/api/identity";
 import { type ApiResult, useMe } from "../../data/api/me-provider";
 import { useDataSource } from "../preview/data-source";
-import {
-  markProfileSent,
-  type ProfileEdit,
-  pendingEdit,
-  profileOwner,
-  useProfile,
-} from "./profile-store";
+import { markProfileSent, type ProfileEdit, pendingEdit, profileOwner, useProfile } from "./profile-store";
 
 /**
  * Sends the observer profile saved on this device to the account (`PATCH /v1/me`). Onboarding saves
@@ -25,20 +19,20 @@ import {
 
 /** What became of a pending edit. */
 export type SendOutcome =
-  /** The server saved it. */
-  | "sent"
-  /** Kept on this device for the next try: offline, no session, or the server could not answer. */
-  | "queued"
-  /** The server reported this account deleted; the gate takes over. */
-  | "deleted"
-  /** Nothing was waiting to be sent. */
-  | "nothing";
+	/** The server saved it. */
+	| "sent"
+	/** Kept on this device for the next try: offline, no session, or the server could not answer. */
+	| "queued"
+	/** The server reported this account deleted; the gate takes over. */
+	| "deleted"
+	/** Nothing was waiting to be sent. */
+	| "nothing";
 
 /** What the step says while an edit waits on this phone. */
 export const PROFILE_QUEUED = "Saved on this phone. It reaches your account when you are online.";
 
 export function profilePatch(edit: ProfileEdit): ProfilePatch {
-  return { display_name: edit.name, observer_initials: edit.initials };
+	return { display_name: edit.name, observer_initials: edit.initials };
 }
 
 /**
@@ -46,24 +40,24 @@ export function profilePatch(edit: ProfileEdit): ProfilePatch {
  * with a fake update and store.
  */
 export async function sendProfileEdit(
-  edit: ProfileEdit | null,
-  update: (patch: ProfilePatch) => Promise<ApiResult>,
-  confirm: (sent: ProfileEdit) => void,
+	edit: ProfileEdit | null,
+	update: (patch: ProfilePatch) => Promise<ApiResult>,
+	confirm: (sent: ProfileEdit) => void,
 ): Promise<SendOutcome> {
-  if (!edit) return "nothing";
-  const result = await update(profilePatch(edit));
-  if (result.ok) {
-    confirm(edit);
-    return "sent";
-  }
-  return result.error.code === "account_deleted" ? "deleted" : "queued";
+	if (!edit) return "nothing";
+	const result = await update(profilePatch(edit));
+	if (result.ok) {
+		confirm(edit);
+		return "sent";
+	}
+	return result.error.code === "account_deleted" ? "deleted" : "queued";
 }
 
 /** Sends one edit to the account and settles how it went. */
 export type ProfileSend = (edit: ProfileEdit) => Promise<SendOutcome>;
 
 function sameEdit(a: ProfileEdit, b: ProfileEdit): boolean {
-  return a.name === b.name && a.initials === b.initials;
+	return a.name === b.name && a.initials === b.initials;
 }
 
 /**
@@ -79,38 +73,38 @@ function sameEdit(a: ProfileEdit, b: ProfileEdit): boolean {
  *   the follow-up and its `send` is the latest one handed in. After a deleted account, nothing is sent.
  */
 export function createProfileSender(
-  read: (owner: string) => ProfileEdit | null,
+	read: (owner: string) => ProfileEdit | null,
 ): (owner: string, send: ProfileSend) => Promise<SendOutcome> {
-  type Sending = {
-    readonly edit: ProfileEdit;
-    readonly outcome: Promise<SendOutcome>;
-    send: ProfileSend;
-    next?: Promise<SendOutcome>;
-  };
-  const sending = new Map<string, Sending>();
+	type Sending = {
+		readonly edit: ProfileEdit;
+		readonly outcome: Promise<SendOutcome>;
+		send: ProfileSend;
+		next?: Promise<SendOutcome>;
+	};
+	const sending = new Map<string, Sending>();
 
-  function flush(owner: string, send: ProfileSend): Promise<SendOutcome> {
-    const edit = read(owner);
-    if (!edit) return Promise.resolve("nothing");
-    const running = sending.get(owner);
-    if (running) {
-      if (sameEdit(running.edit, edit)) return running.outcome;
-      running.send = send;
-      running.next ??= running.outcome.then(
-        (outcome) => (outcome === "deleted" ? outcome : flush(owner, running.send)),
-        () => flush(owner, running.send),
-      );
-      return running.next;
-    }
-    const outcome = (async () => send(edit))().finally(() => {
-      if (sending.get(owner) === entry) sending.delete(owner);
-    });
-    const entry: Sending = { edit, outcome, send };
-    sending.set(owner, entry);
-    return outcome;
-  }
+	function flush(owner: string, send: ProfileSend): Promise<SendOutcome> {
+		const edit = read(owner);
+		if (!edit) return Promise.resolve("nothing");
+		const running = sending.get(owner);
+		if (running) {
+			if (sameEdit(running.edit, edit)) return running.outcome;
+			running.send = send;
+			running.next ??= running.outcome.then(
+				(outcome) => (outcome === "deleted" ? outcome : flush(owner, running.send)),
+				() => flush(owner, running.send),
+			);
+			return running.next;
+		}
+		const outcome = (async () => send(edit))().finally(() => {
+			if (sending.get(owner) === entry) sending.delete(owner);
+		});
+		const entry: Sending = { edit, outcome, send };
+		sending.set(owner, entry);
+		return outcome;
+	}
 
-  return flush;
+	return flush;
 }
 
 /** Every account's sends, shared by the step and the queue. */
@@ -122,33 +116,33 @@ const sendInOrder = createProfileSender(pendingEdit);
  * `createProfileSender`). The outcome is that of the send the call joined.
  */
 export function useProfileSync(): { flush: () => Promise<SendOutcome> } {
-  const { account, session, accountDeleted } = useAccount();
-  const { mode } = useDataSource();
-  const { updateProfile } = useMe();
-  const owner = profileOwner(account?.id);
-  const canSend = mode === "device" && account !== null && session !== null && !accountDeleted;
+	const { account, session, accountDeleted } = useAccount();
+	const { mode } = useDataSource();
+	const { updateProfile } = useMe();
+	const owner = profileOwner(account?.id);
+	const canSend = mode === "device" && account !== null && session !== null && !accountDeleted;
 
-  // Checked when a send starts, which can be after a wait: an edit is never sent after a sign-out, or
-  // through a session that now belongs to another account.
-  const live = useRef({ owner, canSend });
-  useEffect(() => {
-    live.current = { owner, canSend };
-    return () => {
-      live.current = { owner, canSend: false };
-    };
-  }, [owner, canSend]);
+	// Checked when a send starts, which can be after a wait: an edit is never sent after a sign-out, or
+	// through a session that now belongs to another account.
+	const live = useRef({ owner, canSend });
+	useEffect(() => {
+		live.current = { owner, canSend };
+		return () => {
+			live.current = { owner, canSend: false };
+		};
+	}, [owner, canSend]);
 
-  const flush = useCallback(async (): Promise<SendOutcome> => {
-    if (!pendingEdit(owner)) return "nothing";
-    if (!canSend) return "queued";
-    return sendInOrder(owner, (edit) => {
-      const now = live.current;
-      if (now.owner !== owner || !now.canSend) return Promise.resolve("queued");
-      return sendProfileEdit(edit, updateProfile, (sent) => markProfileSent(owner, sent));
-    });
-  }, [owner, canSend, updateProfile]);
+	const flush = useCallback(async (): Promise<SendOutcome> => {
+		if (!pendingEdit(owner)) return "nothing";
+		if (!canSend) return "queued";
+		return sendInOrder(owner, (edit) => {
+			const now = live.current;
+			if (now.owner !== owner || !now.canSend) return Promise.resolve("queued");
+			return sendProfileEdit(edit, updateProfile, (sent) => markProfileSent(owner, sent));
+		});
+	}, [owner, canSend, updateProfile]);
 
-  return { flush };
+	return { flush };
 }
 
 /**
@@ -156,12 +150,12 @@ export function useProfileSync(): { flush: () => Promise<SendOutcome> } {
  * changes, and after each `/v1/me` refresh (which runs on sign-in and on every resume). Renders nothing.
  */
 export function ProfileQueue() {
-  const { flush } = useProfileSync();
-  const { pending } = useProfile();
-  const { profile } = useMe();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: every successful /v1/me read brings a new profile object, which is the cue to retry.
-  useEffect(() => {
-    if (pending) void flush();
-  }, [pending, profile, flush]);
-  return null;
+	const { flush } = useProfileSync();
+	const { pending } = useProfile();
+	const { profile } = useMe();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: every successful /v1/me read brings a new profile object, which is the cue to retry.
+	useEffect(() => {
+		if (pending) void flush();
+	}, [pending, profile, flush]);
+	return null;
 }

@@ -3,10 +3,10 @@ import { Directory, File, Paths } from "expo-file-system";
 import { useEffect, useSyncExternalStore } from "react";
 import { Dimensions, Platform } from "react-native";
 import {
-  createOrientationController,
-  createOrientationPreference,
-  type NativeLock,
-  type OrientationChoice,
+	createOrientationController,
+	createOrientationPreference,
+	type NativeLock,
+	type OrientationChoice,
 } from "./orientation-policy";
 import { isTabletScreen } from "./use-layout";
 
@@ -16,9 +16,9 @@ import { isTabletScreen } from "./use-layout";
  * refusing to open. The rule itself lives in `orientation-policy.ts`.
  */
 async function apply(lock: NativeLock): Promise<void> {
-  if (!requireOptionalNativeModule("ExpoScreenOrientation")) return;
-  const orientation = await import("expo-screen-orientation");
-  await orientation.lockAsync(orientation.OrientationLock[lock]);
+	if (!requireOptionalNativeModule("ExpoScreenOrientation")) return;
+	const orientation = await import("expo-screen-orientation");
+	await orientation.lockAsync(orientation.OrientationLock[lock]);
 }
 
 const controller = createOrientationController(apply, isTabletScreen, Platform.OS === "ios");
@@ -29,26 +29,26 @@ const controller = createOrientationController(apply, isTabletScreen, Platform.O
  * out leaves it alone.
  */
 function preferenceFile() {
-  return new File(Paths.document, "preferences", "orientation.json");
+	return new File(Paths.document, "preferences", "orientation.json");
 }
 
 const preference = createOrientationPreference(
-  {
-    read: () => {
-      const file = preferenceFile();
-      return file.exists ? file.textSync() : null;
-    },
-    write: (text) => {
-      new Directory(Paths.document, "preferences").create({
-        intermediates: true,
-        idempotent: true,
-      });
-      preferenceFile().write(text);
-    },
-  },
-  (choice) => {
-    void controller.choose(choice);
-  },
+	{
+		read: () => {
+			const file = preferenceFile();
+			return file.exists ? file.textSync() : null;
+		},
+		write: (text) => {
+			new Directory(Paths.document, "preferences").create({
+				intermediates: true,
+				idempotent: true,
+			});
+			preferenceFile().write(text);
+		},
+	},
+	(choice) => {
+		void controller.choose(choice);
+	},
 );
 
 /**
@@ -57,20 +57,17 @@ const preference = createOrientationPreference(
  * when it opens or closes. No screen sets its own lock.
  */
 export function useOrientationPreference(): void {
-  useEffect(() => {
-    void controller.choose(preference.current());
-    const subscription = Dimensions.addEventListener("change", () => {
-      void controller.reconcile();
-    });
-    return () => subscription.remove();
-  }, []);
+	useEffect(() => {
+		void controller.choose(preference.current());
+		const subscription = Dimensions.addEventListener("change", () => {
+			void controller.reconcile();
+		});
+		return () => subscription.remove();
+	}, []);
 }
 
 /** The observer's choice and a setter that applies it at once and keeps it for the next launch. */
-export function useOrientationChoice(): readonly [
-  OrientationChoice,
-  (choice: OrientationChoice) => string | null,
-] {
-  const choice = useSyncExternalStore(preference.subscribe, preference.current, preference.current);
-  return [choice, preference.choose];
+export function useOrientationChoice(): readonly [OrientationChoice, (choice: OrientationChoice) => string | null] {
+	const choice = useSyncExternalStore(preference.subscribe, preference.current, preference.current);
+	return [choice, preference.choose];
 }

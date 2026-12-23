@@ -9,12 +9,12 @@ const PROPERTY = "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY";
  * ../README.md.
  */
 module.exports = function withLargeScreenOrientation(config) {
-  return withAndroidManifest(config, (manifestConfig) => {
-    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifestConfig.modResults);
-    application.property = [
-      ...(application.property ?? []).filter((entry) => entry.$["android:name"] !== PROPERTY),
-      { $: { "android:name": PROPERTY, "android:value": "true" } },
-    ];
-    return manifestConfig;
-  });
+	return withAndroidManifest(config, (manifestConfig) => {
+		const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifestConfig.modResults);
+		application.property = [
+			...(application.property ?? []).filter((entry) => entry.$["android:name"] !== PROPERTY),
+			{ $: { "android:name": PROPERTY, "android:value": "true" } },
+		];
+		return manifestConfig;
+	});
 };

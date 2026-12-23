@@ -10,11 +10,11 @@ import { rememberInvitation } from "../src/features/onboarding/pending-invitatio
  * invitation directly, and nothing is joined without the confirm screen.
  */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
-  try {
-    const code = joinCodeFromLink(path);
-    if (code) rememberInvitation(code);
-  } catch {
-    // A link must never stop the app from opening.
-  }
-  return path;
+	try {
+		const code = joinCodeFromLink(path);
+		if (code) rememberInvitation(code);
+	} catch {
+		// A link must never stop the app from opening.
+	}
+	return path;
 }

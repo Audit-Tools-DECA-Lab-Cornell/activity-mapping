@@ -11,26 +11,26 @@ import { AccountMark, PageIntro } from "../../../../src/features/projects/parts"
 import { useOrientationChoice } from "../../../../src/layout/orientation";
 import { ORIENTATION_CHOICES, orientationLabels } from "../../../../src/layout/orientation-policy";
 import {
-  Button,
-  FactsList,
-  Island,
-  ListRow,
-  Note,
-  RadioRows,
-  Screen,
-  ScreenHeader,
-  StateBadge,
-  Text,
-  type Theme,
-  useStyles,
+	Button,
+	FactsList,
+	Island,
+	ListRow,
+	Note,
+	RadioRows,
+	Screen,
+	ScreenHeader,
+	StateBadge,
+	Text,
+	type Theme,
+	useStyles,
 } from "../../../../src/ui";
 
 function accountStyles(t: Theme) {
-  return StyleSheet.create({
-    body: { gap: t.space.s6 },
-    actions: { gap: t.space.s3 },
-    line: { paddingHorizontal: t.space.s1 },
-  });
+	return StyleSheet.create({
+		body: { gap: t.space.s6 },
+		actions: { gap: t.space.s3 },
+		line: { paddingHorizontal: t.space.s1 },
+	});
 }
 
 /**
@@ -40,150 +40,148 @@ function accountStyles(t: Theme) {
  * (MOB-29).
  */
 export default function AccountScreen() {
-  const s = useStyles(accountStyles);
-  const { account, session } = useAccount();
-  const me = useMe();
-  const profile = useProfile();
-  const work = useLocalWork();
-  const [orientation, chooseOrientation] = useOrientationChoice();
-  const [orientationProblem, setOrientationProblem] = useState<string | null>(null);
+	const s = useStyles(accountStyles);
+	const { account, session } = useAccount();
+	const me = useMe();
+	const profile = useProfile();
+	const work = useLocalWork();
+	const [orientation, chooseOrientation] = useOrientationChoice();
+	const [orientationProblem, setOrientationProblem] = useState<string | null>(null);
 
-  const email = account?.email ?? session?.user.email ?? "this account";
-  const name = (profile.saved ? profile.name : me.profile?.display_name) || "Not set";
-  const initials = (profile.saved ? profile.initials : me.profile?.observer_initials) || null;
+	const email = account?.email ?? session?.user.email ?? "this account";
+	const name = (profile.saved ? profile.name : me.profile?.display_name) || "Not set";
+	const initials = (profile.saved ? profile.initials : me.profile?.observer_initials) || null;
 
-  return (
-    <Screen scroll dock testID="account-home">
-      <ScreenHeader showOnline avatar={<AccountMark />} />
-      <View style={s.body}>
-        <PageIntro title="Account" lead={email} />
-        <ResumeUploadsNote />
+	return (
+		<Screen scroll dock testID="account-home">
+			<ScreenHeader showOnline avatar={<AccountMark />} />
+			<View style={s.body}>
+				<PageIntro title="Account" lead={email} />
+				<ResumeUploadsNote />
 
-        <Island
-          title="Profile"
-          footer={
-            <Button
-              variant="outline"
-              label="Edit profile"
-              onPress={() => router.push("/account/profile")}
-              testID="account-edit-profile"
-            />
-          }
-        >
-          <FactsList
-            items={[
-              { label: "Name", value: name },
-              { label: "Observer code", value: initials ?? "Not set", mono: initials !== null },
-              { label: "Email", value: email },
-            ]}
-          />
-          <ProfileQueuedLine />
-        </Island>
+				<Island
+					title="Profile"
+					footer={
+						<Button
+							variant="outline"
+							label="Edit profile"
+							onPress={() => router.push("/account/profile")}
+							testID="account-edit-profile"
+						/>
+					}
+				>
+					<FactsList
+						items={[
+							{ label: "Name", value: name },
+							{ label: "Observer code", value: initials ?? "Not set", mono: initials !== null },
+							{ label: "Email", value: email },
+						]}
+					/>
+					<ProfileQueuedLine />
+				</Island>
 
-        <Island
-          title="On this device"
-          description="Records stay here until Activity Maps acknowledges them."
-          padded={false}
-          testID="account-device"
-        >
-          {work.loading ? (
-            <ListRow title="Reading records from this device…" />
-          ) : work.error ? (
-            <Note
-              tone="attention"
-              title="The records on this device could not be counted."
-              action={
-                <Button variant="ink" label="Try again" icon="rotate-cw" onPress={work.retry} />
-              }
-              testID="account-device-unread"
-            >
-              They are still on this device; nothing was removed.
-            </Note>
-          ) : (
-            <>
-              <ListRow
-                title={<StateBadge kind="queue" state="onDevice" />}
-                trailing={<Text variant="monoData">{`${work.onDevice}`}</Text>}
-                accessibilityLabel={`On device: ${work.onDevice}`}
-              />
-              <ListRow
-                divider
-                title={<StateBadge kind="queue" state="attention" />}
-                trailing={<Text variant="monoData">{`${work.attention}`}</Text>}
-                accessibilityLabel={`Needs attention: ${work.attention}`}
-              />
-              <ListRow
-                divider
-                title={<StateBadge kind="queue" state="uploaded" />}
-                trailing={<Text variant="monoData">{`${work.uploaded}`}</Text>}
-                accessibilityLabel={`Uploaded: ${work.uploaded}`}
-              />
-              <ListRow
-                divider
-                title="Unfinished observations"
-                trailing={<Text variant="monoData">{`${work.drafts}`}</Text>}
-              />
-            </>
-          )}
-        </Island>
+				<Island
+					title="On this device"
+					description="Records stay here until Activity Maps acknowledges them."
+					padded={false}
+					testID="account-device"
+				>
+					{work.loading ? (
+						<ListRow title="Reading records from this device…" />
+					) : work.error ? (
+						<Note
+							tone="attention"
+							title="The records on this device could not be counted."
+							action={<Button variant="ink" label="Try again" icon="rotate-cw" onPress={work.retry} />}
+							testID="account-device-unread"
+						>
+							They are still on this device; nothing was removed.
+						</Note>
+					) : (
+						<>
+							<ListRow
+								title={<StateBadge kind="queue" state="onDevice" />}
+								trailing={<Text variant="monoData">{`${work.onDevice}`}</Text>}
+								accessibilityLabel={`On device: ${work.onDevice}`}
+							/>
+							<ListRow
+								divider
+								title={<StateBadge kind="queue" state="attention" />}
+								trailing={<Text variant="monoData">{`${work.attention}`}</Text>}
+								accessibilityLabel={`Needs attention: ${work.attention}`}
+							/>
+							<ListRow
+								divider
+								title={<StateBadge kind="queue" state="uploaded" />}
+								trailing={<Text variant="monoData">{`${work.uploaded}`}</Text>}
+								accessibilityLabel={`Uploaded: ${work.uploaded}`}
+							/>
+							<ListRow
+								divider
+								title="Unfinished observations"
+								trailing={<Text variant="monoData">{`${work.drafts}`}</Text>}
+							/>
+						</>
+					)}
+				</Island>
 
-        <Island title="Screen orientation">
-          <RadioRows
-            label="Screen orientation"
-            options={ORIENTATION_CHOICES.map((choice) => ({
-              value: choice,
-              label: orientationLabels[choice],
-            }))}
-            value={orientation}
-            onValueChange={(choice) => setOrientationProblem(chooseOrientation(choice))}
-            testID="account-orientation"
-          />
-          {orientationProblem ? (
-            <Note tone="attention" title={orientationProblem} />
-          ) : (
-            <Text variant="small" tone="ink2">
-              {orientation === "device"
-                ? "Every screen turns with the device."
-                : `Every screen stays in ${orientation} until you change it here.`}
-            </Text>
-          )}
-        </Island>
+				<Island title="Screen orientation">
+					<RadioRows
+						label="Screen orientation"
+						options={ORIENTATION_CHOICES.map((choice) => ({
+							value: choice,
+							label: orientationLabels[choice],
+						}))}
+						value={orientation}
+						onValueChange={(choice) => setOrientationProblem(chooseOrientation(choice))}
+						testID="account-orientation"
+					/>
+					{orientationProblem ? (
+						<Note tone="attention" title={orientationProblem} />
+					) : (
+						<Text variant="small" tone="ink2">
+							{orientation === "device"
+								? "Every screen turns with the device."
+								: `Every screen stays in ${orientation} until you change it here.`}
+						</Text>
+					)}
+				</Island>
 
-        <Island padded={false}>
-          <ListRow
-            title="Field guide"
-            subtitle="How collecting works, readable with no signal."
-            icon="book-open"
-            onPress={() => router.push("/account/field-guide")}
-          />
-        </Island>
+				<Island padded={false}>
+					<ListRow
+						title="Field guide"
+						subtitle="How collecting works, readable with no signal."
+						icon="book-open"
+						onPress={() => router.push("/account/field-guide")}
+					/>
+				</Island>
 
-        <View style={s.actions}>
-          <Button
-            variant="outline"
-            label="Sign out"
-            icon="log-out"
-            fullWidth
-            onPress={() => router.push("/account/sign-out")}
-            accessibilityHint="Shows what stays on this device before signing out."
-            testID="account-sign-out"
-          />
-          <Button
-            variant="danger"
-            label="Review account deletion"
-            icon="trash-2"
-            fullWidth
-            onPress={() => router.push("/account/delete-account")}
-            accessibilityHint="Lists what deleting the account does. Nothing is deleted yet."
-            testID="account-delete"
-          />
-          <View style={s.line}>
-            <Text variant="small" tone="ink2">
-              You can also delete your account on the web, signed in at decamark.vercel.app/account.
-            </Text>
-          </View>
-        </View>
-      </View>
-    </Screen>
-  );
+				<View style={s.actions}>
+					<Button
+						variant="outline"
+						label="Sign out"
+						icon="log-out"
+						fullWidth
+						onPress={() => router.push("/account/sign-out")}
+						accessibilityHint="Shows what stays on this device before signing out."
+						testID="account-sign-out"
+					/>
+					<Button
+						variant="danger"
+						label="Review account deletion"
+						icon="trash-2"
+						fullWidth
+						onPress={() => router.push("/account/delete-account")}
+						accessibilityHint="Lists what deleting the account does. Nothing is deleted yet."
+						testID="account-delete"
+					/>
+					<View style={s.line}>
+						<Text variant="small" tone="ink2">
+							You can also delete your account on the web, signed in at decamark.vercel.app/account.
+						</Text>
+					</View>
+				</View>
+			</View>
+		</Screen>
+	);
 }

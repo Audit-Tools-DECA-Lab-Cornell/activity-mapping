@@ -8,27 +8,27 @@ import { Keyboard, type KeyboardEvent, Platform } from "react-native";
  * nothing (React Native's own avoidance listens to Show and Hide alone, for the same reason).
  */
 function listen(onShow: (event: KeyboardEvent) => void, onHide: () => void): () => void {
-  const ios = Platform.OS === "ios";
-  const shown = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", onShow);
-  const hidden = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", onHide);
-  return () => {
-    shown.remove();
-    hidden.remove();
-  };
+	const ios = Platform.OS === "ios";
+	const shown = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", onShow);
+	const hidden = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", onHide);
+	return () => {
+		shown.remove();
+		hidden.remove();
+	};
 }
 
 /** Whether the software keyboard is up. */
 export function useKeyboardVisible(): boolean {
-  const [visible, setVisible] = useState(() => Keyboard.isVisible());
-  useEffect(
-    () =>
-      listen(
-        () => setVisible(true),
-        () => setVisible(false),
-      ),
-    [],
-  );
-  return visible;
+	const [visible, setVisible] = useState(() => Keyboard.isVisible());
+	useEffect(
+		() =>
+			listen(
+				() => setVisible(true),
+				() => setVisible(false),
+			),
+		[],
+	);
+	return visible;
 }
 
 /**
@@ -37,18 +37,16 @@ export function useKeyboardVisible(): boolean {
  * the system-bar inset (`imeInsets.bottom - barInsets.bottom`).
  */
 export function useKeyboardHeight(): number {
-  const [height, setHeight] = useState(() =>
-    Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0,
-  );
-  useEffect(
-    () =>
-      listen(
-        (event) => setHeight(event.endCoordinates.height),
-        () => setHeight(0),
-      ),
-    [],
-  );
-  return height;
+	const [height, setHeight] = useState(() => (Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0));
+	useEffect(
+		() =>
+			listen(
+				(event) => setHeight(event.endCoordinates.height),
+				() => setHeight(0),
+			),
+		[],
+	);
+	return height;
 }
 
 /**
@@ -59,5 +57,5 @@ export function useKeyboardHeight(): number {
  * already leaves out the system bars.
  */
 export function keyboardLift(keyboardHeight: number, bottomInset: number): number {
-  return Math.max(0, Platform.OS === "ios" ? keyboardHeight - bottomInset : keyboardHeight);
+	return Math.max(0, Platform.OS === "ios" ? keyboardHeight - bottomInset : keyboardHeight);
 }

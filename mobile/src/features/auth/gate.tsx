@@ -38,90 +38,83 @@ export type GateRoute = "auth" | "onboarding" | "app" | "hold";
 export type LocalProfile = "none" | "started" | "complete";
 
 export type GateInput = {
-  /** A live session. */
-  session: boolean;
-  /** An account remembered on this device, even with an expired token. */
-  cachedAccount: boolean;
-  /** The account on this device was reported deleted by the server. */
-  accountDeleted: boolean;
-  /** `/v1/me` has settled for the account: read, cached, or not readable right now. */
-  meReady: boolean;
-  /** The server profile carries observer initials. */
-  serverInitials: boolean;
-  localProfile: LocalProfile;
-  override?: GateOverride | undefined;
-  /** Overrides apply only in development and review builds. */
-  overrideAllowed?: boolean | undefined;
+	/** A live session. */
+	session: boolean;
+	/** An account remembered on this device, even with an expired token. */
+	cachedAccount: boolean;
+	/** The account on this device was reported deleted by the server. */
+	accountDeleted: boolean;
+	/** `/v1/me` has settled for the account: read, cached, or not readable right now. */
+	meReady: boolean;
+	/** The server profile carries observer initials. */
+	serverInitials: boolean;
+	localProfile: LocalProfile;
+	override?: GateOverride | undefined;
+	/** Overrides apply only in development and review builds. */
+	overrideAllowed?: boolean | undefined;
 };
 
 export type GateDecision = {
-  signedIn: boolean;
-  needsOnboarding: boolean;
-  /** Welcome names the deleted account's records, and nothing new is collected for it. */
-  accountDeleted: boolean;
-  /**
-   * The auth screens can be opened: there is no live session. An account kept on this device after its
-   * session was lost still lands in the app (it is declared first), and "Sign in to resume uploads"
-   * opens sign-in over it.
-   */
-  authOpen: boolean;
-  route: GateRoute;
-  /** The dev override decided, not the account. */
-  overridden: boolean;
+	signedIn: boolean;
+	needsOnboarding: boolean;
+	/** Welcome names the deleted account's records, and nothing new is collected for it. */
+	accountDeleted: boolean;
+	/**
+	 * The auth screens can be opened: there is no live session. An account kept on this device after its
+	 * session was lost still lands in the app (it is declared first), and "Sign in to resume uploads"
+	 * opens sign-in over it.
+	 */
+	authOpen: boolean;
+	route: GateRoute;
+	/** The dev override decided, not the account. */
+	overridden: boolean;
 };
 
 const FORCED: Record<Exclude<GateOverride, "real">, Omit<GateDecision, "overridden">> = {
-  "signed-out": {
-    signedIn: false,
-    needsOnboarding: false,
-    accountDeleted: false,
-    authOpen: true,
-    route: "auth",
-  },
-  deleted: {
-    signedIn: false,
-    needsOnboarding: false,
-    accountDeleted: true,
-    authOpen: true,
-    route: "auth",
-  },
-  onboarding: {
-    signedIn: true,
-    needsOnboarding: true,
-    accountDeleted: false,
-    authOpen: false,
-    route: "onboarding",
-  },
-  "signed-in": {
-    signedIn: true,
-    needsOnboarding: false,
-    accountDeleted: false,
-    authOpen: false,
-    route: "app",
-  },
+	"signed-out": {
+		signedIn: false,
+		needsOnboarding: false,
+		accountDeleted: false,
+		authOpen: true,
+		route: "auth",
+	},
+	deleted: {
+		signedIn: false,
+		needsOnboarding: false,
+		accountDeleted: true,
+		authOpen: true,
+		route: "auth",
+	},
+	onboarding: {
+		signedIn: true,
+		needsOnboarding: true,
+		accountDeleted: false,
+		authOpen: false,
+		route: "onboarding",
+	},
+	"signed-in": {
+		signedIn: true,
+		needsOnboarding: false,
+		accountDeleted: false,
+		authOpen: false,
+		route: "app",
+	},
 };
 
 /** The gate as a pure function of what the device knows. */
 export function decideGate(input: GateInput): GateDecision {
-  const override = input.override ?? "real";
-  if (input.overrideAllowed === true && override !== "real")
-    return { ...FORCED[override], overridden: true };
-  const accountDeleted = input.accountDeleted;
-  const signedIn = !accountDeleted && (input.session || input.cachedAccount);
-  const holding = signedIn && input.localProfile === "none" && !input.meReady;
-  const needsOnboarding =
-    signedIn &&
-    !holding &&
-    (input.localProfile === "started" || (input.localProfile === "none" && !input.serverInitials));
-  const route: GateRoute = !signedIn
-    ? "auth"
-    : holding
-      ? "hold"
-      : needsOnboarding
-        ? "onboarding"
-        : "app";
-  const authOpen = !signedIn || !input.session;
-  return { signedIn, needsOnboarding, accountDeleted, authOpen, route, overridden: false };
+	const override = input.override ?? "real";
+	if (input.overrideAllowed === true && override !== "real") return { ...FORCED[override], overridden: true };
+	const accountDeleted = input.accountDeleted;
+	const signedIn = !accountDeleted && (input.session || input.cachedAccount);
+	const holding = signedIn && input.localProfile === "none" && !input.meReady;
+	const needsOnboarding =
+		signedIn &&
+		!holding &&
+		(input.localProfile === "started" || (input.localProfile === "none" && !input.serverInitials));
+	const route: GateRoute = !signedIn ? "auth" : holding ? "hold" : needsOnboarding ? "onboarding" : "app";
+	const authOpen = !signedIn || !input.session;
+	return { signedIn, needsOnboarding, accountDeleted, authOpen, route, overridden: false };
 }
 
 const OVERRIDE_KEY = "fm.dev.gate";
@@ -129,82 +122,69 @@ const overrideListeners = new Set<() => void>();
 let overrideCache: GateOverride | undefined;
 
 function isOverride(value: unknown): value is GateOverride {
-  return typeof value === "string" && (GATE_OVERRIDES as readonly string[]).includes(value);
+	return typeof value === "string" && (GATE_OVERRIDES as readonly string[]).includes(value);
 }
 
 function readOverride(): GateOverride {
-  if (!PREVIEW_ALLOWED) return "real";
-  if (overrideCache === undefined) {
-    try {
-      const stored = Storage.getItemSync(OVERRIDE_KEY);
-      overrideCache = isOverride(stored) ? stored : "real";
-    } catch {
-      overrideCache = "real";
-    }
-  }
-  return overrideCache;
+	if (!PREVIEW_ALLOWED) return "real";
+	if (overrideCache === undefined) {
+		try {
+			const stored = Storage.getItemSync(OVERRIDE_KEY);
+			overrideCache = isOverride(stored) ? stored : "real";
+		} catch {
+			overrideCache = "real";
+		}
+	}
+	return overrideCache;
 }
 
 function writeOverride(next: GateOverride): void {
-  if (!PREVIEW_ALLOWED) return;
-  overrideCache = next;
-  try {
-    Storage.setItemSync(OVERRIDE_KEY, next);
-  } catch {
-    // The override still applies until the app closes.
-  }
-  for (const listener of overrideListeners) listener();
+	if (!PREVIEW_ALLOWED) return;
+	overrideCache = next;
+	try {
+		Storage.setItemSync(OVERRIDE_KEY, next);
+	} catch {
+		// The override still applies until the app closes.
+	}
+	for (const listener of overrideListeners) listener();
 }
 
 function subscribeOverride(listener: () => void): () => void {
-  overrideListeners.add(listener);
-  return () => {
-    overrideListeners.delete(listener);
-  };
+	overrideListeners.add(listener);
+	return () => {
+		overrideListeners.delete(listener);
+	};
 }
 
 export type Gate = GateDecision & {
-  /** What the account and profile alone decide, whatever the override says. */
-  real: GateDecision;
-  devOverride: GateOverride;
-  setDevOverride: (next: GateOverride) => void;
-  /** Development and review builds only. */
-  overrideAllowed: boolean;
+	/** What the account and profile alone decide, whatever the override says. */
+	real: GateDecision;
+	devOverride: GateOverride;
+	setDevOverride: (next: GateOverride) => void;
+	/** Development and review builds only. */
+	overrideAllowed: boolean;
 };
 
 export function useGate(): Gate {
-  const { session, account, accountDeleted } = useAccount();
-  const me = useMe();
-  const profile = useProfile();
-  const devOverride = useSyncExternalStore(subscribeOverride, readOverride, readOverride);
-  const setDevOverride = useCallback((next: GateOverride) => writeOverride(next), []);
-  const serverInitials = isValidInitials(me.profile?.observer_initials ?? "");
-  const localProfile: LocalProfile = profile.complete
-    ? "complete"
-    : profile.saved
-      ? "started"
-      : "none";
+	const { session, account, accountDeleted } = useAccount();
+	const me = useMe();
+	const profile = useProfile();
+	const devOverride = useSyncExternalStore(subscribeOverride, readOverride, readOverride);
+	const setDevOverride = useCallback((next: GateOverride) => writeOverride(next), []);
+	const serverInitials = isValidInitials(me.profile?.observer_initials ?? "");
+	const localProfile: LocalProfile = profile.complete ? "complete" : profile.saved ? "started" : "none";
 
-  return useMemo(() => {
-    const input: GateInput = {
-      session: session !== null,
-      cachedAccount: account !== null,
-      accountDeleted,
-      meReady: me.ready,
-      serverInitials,
-      localProfile,
-    };
-    const real = decideGate(input);
-    const shown = decideGate({ ...input, override: devOverride, overrideAllowed: PREVIEW_ALLOWED });
-    return { ...shown, real, devOverride, setDevOverride, overrideAllowed: PREVIEW_ALLOWED };
-  }, [
-    session,
-    account,
-    accountDeleted,
-    me.ready,
-    serverInitials,
-    localProfile,
-    devOverride,
-    setDevOverride,
-  ]);
+	return useMemo(() => {
+		const input: GateInput = {
+			session: session !== null,
+			cachedAccount: account !== null,
+			accountDeleted,
+			meReady: me.ready,
+			serverInitials,
+			localProfile,
+		};
+		const real = decideGate(input);
+		const shown = decideGate({ ...input, override: devOverride, overrideAllowed: PREVIEW_ALLOWED });
+		return { ...shown, real, devOverride, setDevOverride, overrideAllowed: PREVIEW_ALLOWED };
+	}, [session, account, accountDeleted, me.ready, serverInitials, localProfile, devOverride, setDevOverride]);
 }

@@ -18,64 +18,64 @@ import treesData from "./sites/fall-creek/trees.json";
 
 const lngLat = z.tuple([z.number(), z.number()]);
 const site = z
-  .object({
-    centre: lngLat,
-    bounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
-    zone: z.object({
-      west: z.number(),
-      south: z.number(),
-      east: z.number(),
-      north: z.number(),
-      zoom: z.number(),
-    }),
-    aerial: z.object({ corners: z.tuple([lngLat, lngLat, lngLat, lngLat]), matte: z.string() }),
-  })
-  .parse(siteData);
+	.object({
+		centre: lngLat,
+		bounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+		zone: z.object({
+			west: z.number(),
+			south: z.number(),
+			east: z.number(),
+			north: z.number(),
+			zoom: z.number(),
+		}),
+		aerial: z.object({ corners: z.tuple([lngLat, lngLat, lngLat, lngLat]), matte: z.string() }),
+	})
+	.parse(siteData);
 
 export const fallCreekCentre: Coordinate = site.centre;
 export const fallCreekBounds: LngLatBounds = site.bounds;
 
 /** No observation zones are defined for this site yet, so the one zone is the whole playground. */
 export const fallCreekZone: SiteZone = {
-  zoneId: "practice:fall-creek:A",
-  displayAnchor: site.centre,
-  polygon: [
-    [
-      [site.zone.west, site.zone.south],
-      [site.zone.east, site.zone.south],
-      [site.zone.east, site.zone.north],
-      [site.zone.west, site.zone.north],
-      [site.zone.west, site.zone.south],
-    ],
-  ],
-  id: "A",
-  label: "Zone A · Whole playground",
-  centre: site.centre,
-  ...site.zone,
+	zoneId: "practice:fall-creek:A",
+	displayAnchor: site.centre,
+	polygon: [
+		[
+			[site.zone.west, site.zone.south],
+			[site.zone.east, site.zone.south],
+			[site.zone.east, site.zone.north],
+			[site.zone.west, site.zone.north],
+			[site.zone.west, site.zone.south],
+		],
+	],
+	id: "A",
+	label: "Zone A · Whole playground",
+	centre: site.centre,
+	...site.zone,
 };
 
 export const fallCreekEquipment = equipmentData as FeatureCollection;
 export const fallCreekTrees = treesData as FeatureCollection;
 export const fallCreekZoneGeometry: FeatureCollection = {
-  type: "FeatureCollection",
-  features: [
-    {
-      type: "Feature",
-      properties: { kind: "zone", id: fallCreekZone.id, label: fallCreekZone.label },
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [site.zone.west, site.zone.south],
-            [site.zone.east, site.zone.south],
-            [site.zone.east, site.zone.north],
-            [site.zone.west, site.zone.north],
-            [site.zone.west, site.zone.south],
-          ],
-        ],
-      },
-    },
-  ],
+	type: "FeatureCollection",
+	features: [
+		{
+			type: "Feature",
+			properties: { kind: "zone", id: fallCreekZone.id, label: fallCreekZone.label },
+			geometry: {
+				type: "Polygon",
+				coordinates: [
+					[
+						[site.zone.west, site.zone.south],
+						[site.zone.east, site.zone.south],
+						[site.zone.east, site.zone.north],
+						[site.zone.west, site.zone.north],
+						[site.zone.west, site.zone.south],
+					],
+				],
+			},
+		},
+	],
 };
 
 /** Ground surfaces in QGIS drawing order, bottom first. */
@@ -87,24 +87,24 @@ const SURFACE_ORDER = ["dirt", "path", "blacktop", "mulch", "grass"] as const;
  * day is light, to match the QGIS drawings it was traced from.
  */
 export function fallCreekBase(palette: MapPalette): StyleSpecification {
-  return {
-    version: 8,
-    name: `Fall Creek plan base (${palette.label.toLowerCase()})`,
-    sources: { surfaces: { type: "geojson", data: surfacesData as FeatureCollection } },
-    layers: [
-      { id: "background", type: "background", paint: { "background-color": palette.background } },
-      ...SURFACE_ORDER.map((kind) => ({
-        id: `surface-${kind}`,
-        type: "fill" as const,
-        source: "surfaces",
-        filter: ["==", "kind", kind] as ["==", string, string],
-        paint: {
-          "fill-color": palette.surfaces[kind].fill,
-          "fill-outline-color": palette.surfaces[kind].edge,
-        },
-      })),
-    ],
-  };
+	return {
+		version: 8,
+		name: `Fall Creek plan base (${palette.label.toLowerCase()})`,
+		sources: { surfaces: { type: "geojson", data: surfacesData as FeatureCollection } },
+		layers: [
+			{ id: "background", type: "background", paint: { "background-color": palette.background } },
+			...SURFACE_ORDER.map((kind) => ({
+				id: `surface-${kind}`,
+				type: "fill" as const,
+				source: "surfaces",
+				filter: ["==", "kind", kind] as ["==", string, string],
+				paint: {
+					"fill-color": palette.surfaces[kind].fill,
+					"fill-outline-color": palette.surfaces[kind].edge,
+				},
+			})),
+		],
+	};
 }
 
 /**
@@ -112,17 +112,17 @@ export function fallCreekBase(palette: MapPalette): StyleSpecification {
  * corner coordinates in double precision, where the iOS component rounds them to floats.
  */
 export const fallCreekAerial: StyleSpecification = {
-  version: 8,
-  name: "Fall Creek drone orthomosaic",
-  sources: {
-    aerial: {
-      type: "image",
-      url: Image.resolveAssetSource(require("./sites/fall-creek/aerial.jpg")).uri,
-      coordinates: site.aerial.corners,
-    },
-  },
-  layers: [
-    { id: "background", type: "background", paint: { "background-color": site.aerial.matte } },
-    { id: "aerial", type: "raster", source: "aerial" },
-  ],
+	version: 8,
+	name: "Fall Creek drone orthomosaic",
+	sources: {
+		aerial: {
+			type: "image",
+			url: Image.resolveAssetSource(require("./sites/fall-creek/aerial.jpg")).uri,
+			coordinates: site.aerial.corners,
+		},
+	},
+	layers: [
+		{ id: "background", type: "background", paint: { "background-color": site.aerial.matte } },
+		{ id: "aerial", type: "raster", source: "aerial" },
+	],
 };

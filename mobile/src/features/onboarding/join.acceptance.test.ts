@@ -10,7 +10,7 @@ import { ALREADY_MEMBER, invitationFromPreview, joinCodeOf, joinFailure } from "
 
 // The gate is decided by a pure function; keep the native modules its hook reaches out of Node.
 vi.mock("expo-sqlite/kv-store", () => ({
-  default: { getItemSync: () => null, setItemSync: () => undefined },
+	default: { getItemSync: () => null, setItemSync: () => undefined },
 }));
 vi.mock("../../auth/provider", () => ({ useAccount: () => ({}) }));
 vi.mock("../../data/api/me-provider", () => ({ useMe: () => ({}) }));
@@ -31,159 +31,151 @@ const { decideGate } = await import("../auth/gate");
  */
 
 const {
-  DECAMARK_JOIN_LOCAL_TEST: flag,
-  DECAMARK_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
-  DECAMARK_LOCAL_SUPABASE_KEY: publishableKey = "",
-  DECAMARK_LOCAL_API_URL: apiUrl = "http://127.0.0.1:8001",
-  DECAMARK_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
-  DECAMARK_LOCAL_PROJECT_ID: projectId = "",
+	DECAMARK_JOIN_LOCAL_TEST: flag,
+	DECAMARK_LOCAL_SUPABASE_URL: supabaseUrl = "http://127.0.0.1:54321",
+	DECAMARK_LOCAL_SUPABASE_KEY: publishableKey = "",
+	DECAMARK_LOCAL_API_URL: apiUrl = "http://127.0.0.1:8001",
+	DECAMARK_LOCAL_MAILPIT_URL: mailpit = "http://127.0.0.1:54324",
+	DECAMARK_LOCAL_PROJECT_ID: projectId = "",
 } = process.env;
 const enabled = flag === "1";
 const MANAGER = { email: "manager@fieldmaps.test", password: "FieldMaps-local-only-42!" };
 
 function loopback(value: string, port: string): string {
-  const url = new URL(value);
-  if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.port !== port)
-    throw new Error(`Only the local stack is used; refusing ${url.origin}.`);
-  return url.origin;
+	const url = new URL(value);
+	if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || url.port !== port)
+		throw new Error(`Only the local stack is used; refusing ${url.origin}.`);
+	return url.origin;
 }
 
 type Listing = { messages: { ID: string; Subject: string; To: { Address: string }[] }[] };
 
 async function verificationCode(email: string): Promise<string> {
-  const origin = loopback(mailpit, "54324");
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const listing = (await (await fetch(`${origin}/api/v1/messages`)).json()) as Listing;
-    const message = listing.messages.find(
-      (item) =>
-        item.Subject.toLowerCase().includes("verification") &&
-        item.To.some((to) => to.Address === email),
-    );
-    if (message) {
-      const detail = (await (await fetch(`${origin}/api/v1/message/${message.ID}`)).json()) as {
-        Text: string;
-        HTML: string;
-      };
-      const code = /\b(\d{6})\b/.exec(`${detail.Text} ${detail.HTML}`)?.[1];
-      if (code) return code;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`Mailpit did not receive the verification code for ${email}`);
+	const origin = loopback(mailpit, "54324");
+	for (let attempt = 0; attempt < 40; attempt++) {
+		const listing = (await (await fetch(`${origin}/api/v1/messages`)).json()) as Listing;
+		const message = listing.messages.find(
+			(item) => item.Subject.toLowerCase().includes("verification") && item.To.some((to) => to.Address === email),
+		);
+		if (message) {
+			const detail = (await (await fetch(`${origin}/api/v1/message/${message.ID}`)).json()) as {
+				Text: string;
+				HTML: string;
+			};
+			const code = /\b(\d{6})\b/.exec(`${detail.Text} ${detail.HTML}`)?.[1];
+			if (code) return code;
+		}
+		await new Promise((resolve) => setTimeout(resolve, 500));
+	}
+	throw new Error(`Mailpit did not receive the verification code for ${email}`);
 }
 
 function localClient() {
-  const store = new Map<string, string>();
-  return createClient(loopback(supabaseUrl, "54321"), publishableKey, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-      storage: {
-        getItem: (key) => store.get(key) ?? null,
-        setItem: (key, value) => {
-          store.set(key, value);
-        },
-        removeItem: (key) => {
-          store.delete(key);
-        },
-      },
-    },
-  });
+	const store = new Map<string, string>();
+	return createClient(loopback(supabaseUrl, "54321"), publishableKey, {
+		auth: {
+			persistSession: true,
+			autoRefreshToken: false,
+			detectSessionInUrl: false,
+			storage: {
+				getItem: (key) => store.get(key) ?? null,
+				setItem: (key, value) => {
+					store.set(key, value);
+				},
+				removeItem: (key) => {
+					store.delete(key);
+				},
+			},
+		},
+	});
 }
 
 it.skipIf(!enabled)(
-  "a new observer reaches Projects with Training, then redeems a manager's code and sees the joined project",
-  { timeout: 120_000 },
-  async () => {
-    if (!publishableKey || !projectId) throw new Error("The local key and project are required");
-    const api = loopback(apiUrl, "8001");
+	"a new observer reaches Projects with Training, then redeems a manager's code and sees the joined project",
+	{ timeout: 120_000 },
+	async () => {
+		if (!publishableKey || !projectId) throw new Error("The local key and project are required");
+		const api = loopback(apiUrl, "8001");
 
-    // A manager makes a single-use observer code on the web's endpoint.
-    const manager = localClient();
-    const signedIn = await manager.auth.signInWithPassword(MANAGER);
-    expect(signedIn.error).toBeNull();
-    const created = await fetch(`${api}/v1/projects/${projectId}/invitations`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${signedIn.data.session?.access_token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ role: "observer", max_uses: 1 }),
-    });
-    expect(created.status).toBe(201);
-    const { code: issued } = (await created.json()) as { code: string };
+		// A manager makes a single-use observer code on the web's endpoint.
+		const manager = localClient();
+		const signedIn = await manager.auth.signInWithPassword(MANAGER);
+		expect(signedIn.error).toBeNull();
+		const created = await fetch(`${api}/v1/projects/${projectId}/invitations`, {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${signedIn.data.session?.access_token}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ role: "observer", max_uses: 1 }),
+		});
+		expect(created.status).toBe(201);
+		const { code: issued } = (await created.json()) as { code: string };
 
-    // The observer signs up on the phone path and verifies with the code from Mailpit.
-    const phone = localClient();
-    const email = `mob06-${Date.now()}@example.com`;
-    expect(await createAccount(phone.auth, email, "DecamarkObserver!1015")).toEqual({ ok: true });
-    expect(await verifyEmail(phone.auth, email, await verificationCode(email))).toEqual({
-      ok: true,
-    });
-    const client = createApiClient(api, async () => {
-      const { data } = await phone.auth.getSession();
-      return data.session?.access_token ?? null;
-    });
-    const signal = new AbortController().signal;
+		// The observer signs up on the phone path and verifies with the code from Mailpit.
+		const phone = localClient();
+		const email = `mob06-${Date.now()}@example.com`;
+		expect(await createAccount(phone.auth, email, "DecamarkObserver!1015")).toEqual({ ok: true });
+		expect(await verifyEmail(phone.auth, email, await verificationCode(email))).toEqual({
+			ok: true,
+		});
+		const client = createApiClient(api, async () => {
+			const { data } = await phone.auth.getSession();
+			return data.session?.access_token ?? null;
+		});
+		const signal = new AbortController().signal;
 
-    // Before the profile: Training is there, and the gate sends the account to onboarding.
-    const first = await client.me(signal);
-    expect(first.project_memberships.map((project) => project.is_training)).toEqual([true]);
-    const gate = (initials: string | null) =>
-      decideGate({
-        session: true,
-        cachedAccount: true,
-        accountDeleted: false,
-        meReady: true,
-        serverInitials: isValidInitials(initials ?? ""),
-        localProfile: "none",
-      }).route;
-    expect(gate(first.profile.observer_initials)).toBe("onboarding");
+		// Before the profile: Training is there, and the gate sends the account to onboarding.
+		const first = await client.me(signal);
+		expect(first.project_memberships.map((project) => project.is_training)).toEqual([true]);
+		const gate = (initials: string | null) =>
+			decideGate({
+				session: true,
+				cachedAccount: true,
+				accountDeleted: false,
+				meReady: true,
+				serverInitials: isValidInitials(initials ?? ""),
+				localProfile: "none",
+			}).route;
+		expect(gate(first.profile.observer_initials)).toBe("onboarding");
 
-    // The profile step: PATCH /v1/me. Then the app opens on Projects, with Training on the list.
-    await client.updateProfile(
-      { display_name: "Mobile Observer", observer_initials: "MO" },
-      signal,
-    );
-    const profiled = await client.me(signal);
-    expect(profiled.profile.observer_initials).toBe("MO");
-    expect(gate(profiled.profile.observer_initials)).toBe("app");
-    const training = deviceProjects(
-      profiled.project_memberships,
-      profiled.organization_memberships,
-    );
-    expect(training.map((project) => project.training)).toEqual([true]);
-    const before = refreshMeCache(profiled, null);
-    expect(before.activeProjectId).toBe(training[0]?.id);
+		// The profile step: PATCH /v1/me. Then the app opens on Projects, with Training on the list.
+		await client.updateProfile({ display_name: "Mobile Observer", observer_initials: "MO" }, signal);
+		const profiled = await client.me(signal);
+		expect(profiled.profile.observer_initials).toBe("MO");
+		expect(gate(profiled.profile.observer_initials)).toBe("app");
+		const training = deviceProjects(profiled.project_memberships, profiled.organization_memberships);
+		expect(training.map((project) => project.training)).toEqual([true]);
+		const before = refreshMeCache(profiled, null);
+		expect(before.activeProjectId).toBe(training[0]?.id);
 
-    // The join step: the code as typed (lower case, with a dash) previews, then redeems.
-    const typed = `${issued.slice(0, 4).toLowerCase()}-${issued.slice(4)}`;
-    const code = joinCodeOf(typed);
-    expect(code).toBe(issued);
-    const invitation = invitationFromPreview(code, await client.previewInvitation(code, signal));
-    expect(invitation.role).toBe("observer");
-    const joined = await client.redeemInvitation(code, signal);
-    expect(joined.project_id).toBe(projectId);
+		// The join step: the code as typed (lower case, with a dash) previews, then redeems.
+		const typed = `${issued.slice(0, 4).toLowerCase()}-${issued.slice(4)}`;
+		const code = joinCodeOf(typed);
+		expect(code).toBe(issued);
+		const invitation = invitationFromPreview(code, await client.previewInvitation(code, signal));
+		expect(invitation.role).toBe("observer");
+		const joined = await client.redeemInvitation(code, signal);
+		expect(joined.project_id).toBe(projectId);
 
-    // /v1/me again, and the joined project made active: Projects lists it beside Training.
-    const after = await client.me(signal);
-    const snapshot = { ...refreshMeCache(after, before), activeProjectId: joined.project_id };
-    expect(selectProject(after, snapshot.activeProjectId)).toBe(projectId);
-    const listed = deviceProjects(after.project_memberships, after.organization_memberships);
-    expect(listed.map((project) => [project.id === projectId, project.training]).sort()).toEqual([
-      [false, true],
-      [true, false],
-    ]);
-    expect(listed.find((project) => project.id === projectId)?.name).toBe(invitation.project);
+		// /v1/me again, and the joined project made active: Projects lists it beside Training.
+		const after = await client.me(signal);
+		const snapshot = { ...refreshMeCache(after, before), activeProjectId: joined.project_id };
+		expect(selectProject(after, snapshot.activeProjectId)).toBe(projectId);
+		const listed = deviceProjects(after.project_memberships, after.organization_memberships);
+		expect(listed.map((project) => [project.id === projectId, project.training]).sort()).toEqual([
+			[false, true],
+			[true, false],
+		]);
+		expect(listed.find((project) => project.id === projectId)?.name).toBe(invitation.project);
 
-    // The single-use code is spent: a second try says so, in the join step's words.
-    const again = await client.redeemInvitation(code, signal).catch((error: unknown) => error);
-    expect(again).toBeInstanceOf(ApiError);
-    expect(joinFailure(again as ApiError, "redeem").message).not.toBe("");
-    expect(ALREADY_MEMBER).toBe("You may already be in this project.");
+		// The single-use code is spent: a second try says so, in the join step's words.
+		const again = await client.redeemInvitation(code, signal).catch((error: unknown) => error);
+		expect(again).toBeInstanceOf(ApiError);
+		expect(joinFailure(again as ApiError, "redeem").message).not.toBe("");
+		expect(ALREADY_MEMBER).toBe("You may already be in this project.");
 
-    await phone.auth.signOut({ scope: "local" });
-    await manager.auth.signOut({ scope: "local" });
-  },
+		await phone.auth.signOut({ scope: "local" });
+		await manager.auth.signOut({ scope: "local" });
+	},
 );

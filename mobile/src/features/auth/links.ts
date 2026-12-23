@@ -6,7 +6,7 @@ export const PRIVACY_URL = "https://decamark.vercel.app/privacy";
 
 /** Opens the privacy information in the browser. Says where it lives if the browser cannot open. */
 export function openPrivacy(): void {
-  Linking.openURL(PRIVACY_URL).catch(() => {
-    announce("The privacy information could not open here. It is at decamark.vercel.app/privacy.");
-  });
+	Linking.openURL(PRIVACY_URL).catch(() => {
+		announce("The privacy information could not open here. It is at decamark.vercel.app/privacy.");
+	});
 }

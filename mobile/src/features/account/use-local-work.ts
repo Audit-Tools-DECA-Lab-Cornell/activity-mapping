@@ -9,25 +9,25 @@ import type { LocalWork } from "./leaving";
  * mean nothing (never "nothing is waiting"), with `retry` to read it again.
  */
 export function useLocalWork(): LocalWork & {
-  /** Saved here and not sent yet. */
-  readonly onDevice: number;
-  /** Acknowledged by Activity Maps, kept here for reference. */
-  readonly uploaded: number;
-  readonly loading: boolean;
-  readonly error: string | null;
-  readonly retry: () => void;
+	/** Saved here and not sent yet. */
+	readonly onDevice: number;
+	/** Acknowledged by Activity Maps, kept here for reference. */
+	readonly uploaded: number;
+	readonly loading: boolean;
+	readonly error: string | null;
+	readonly retry: () => void;
 } {
-  const queue = useQueue();
-  const session = useFieldSession();
-  const open = session.recovered !== null || session.inProgress !== null ? 1 : 0;
-  return {
-    onDevice: queue.counts.onDevice + queue.counts.uploading,
-    uploaded: queue.counts.uploaded,
-    unsent: queue.unsent,
-    attention: queue.counts.attention,
-    drafts: open + session.parked.length,
-    loading: queue.loading,
-    error: queue.loading ? null : queue.error,
-    retry: queue.retry,
-  };
+	const queue = useQueue();
+	const session = useFieldSession();
+	const open = session.recovered !== null || session.inProgress !== null ? 1 : 0;
+	return {
+		onDevice: queue.counts.onDevice + queue.counts.uploading,
+		uploaded: queue.counts.uploaded,
+		unsent: queue.unsent,
+		attention: queue.counts.attention,
+		drafts: open + session.parked.length,
+		loading: queue.loading,
+		error: queue.loading ? null : queue.error,
+		retry: queue.retry,
+	};
 }
