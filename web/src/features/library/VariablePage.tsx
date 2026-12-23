@@ -5,10 +5,11 @@ import { Island } from "@/components/contour/Island";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { ScreenState } from "@/components/contour/ScreenState";
 import { LoadFailure } from "@/components/shell/LoadFailure";
+import { getProject } from "@/lib/api/workspace";
 import { settle } from "@/lib/workspace/result";
 
 import { readLibrary, readVariable, readVariableUsage } from "./read";
-import { libraryHref, type LibraryPlace } from "./variable";
+import { editAccess, libraryHref, type LibraryPlace } from "./variable";
 import { VariableScreen } from "./VariableScreen";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -83,12 +84,21 @@ export async function VariablePage({
 }) {
 	const id = variableId.toLowerCase();
 	if (!UUID.test(id)) return <VariableMissing place={place} />;
-	const [detail, usage, library] = await Promise.all([
+	const [detail, usage, library, project] = await Promise.all([
 		settle(readVariable(place.scope, scopeId, id)),
 		settle(readVariableUsage(place.scope, scopeId, id)),
-		settle(readLibrary(place.scope, scopeId))
+		settle(readLibrary(place.scope, scopeId)),
+		projectId ? settle(getProject(projectId)) : null
 	]);
-	const failed = !detail.ok ? detail.failure : !usage.ok ? usage.failure : !library.ok ? library.failure : null;
+	const readFailed = !detail.ok ? detail.failure : !usage.ok ? usage.failure : !library.ok ? library.failure : null;
+	// The editor gives a date or time the project's time zone: when that read failed, the page says so rather than
+	// guess one. Someone who may only read the variable needs no time zone.
+	const failed =
+		readFailed ??
+		(project && !project.ok && detail.ok && usage.ok && editAccess(detail.data, usage.data).kind === "edit"
+			? project.failure
+			: null);
+	const failedWhat = readFailed ? "the variable" : "the project";
 	if (failed?.code === "not_found") return <VariableMissing place={place} />;
 	if (failed || !detail.ok || !usage.ok || !library.ok)
 		return (
@@ -97,7 +107,7 @@ export async function VariablePage({
 					breadcrumbs={[{ label: "Library", href: libraryHref(place) }, { label: "Variable" }]}
 					title="Variable"
 				/>
-				{failed && <LoadFailure failure={failed} what="the variable" noAccess={NO_ACCESS[place.scope]} />}
+				{failed && <LoadFailure failure={failed} what={failedWhat} noAccess={NO_ACCESS[place.scope]} />}
 			</div>
 		);
 	return (
@@ -108,6 +118,8 @@ export async function VariablePage({
 			detail={detail.data}
 			usage={usage.data}
 			library={library.data}
+			// The organization's page has no project; a read-only page never shows the editor that uses it.
+			timeZone={project?.ok ? project.data.timezone : "UTC"}
 		/>
 	);
 }

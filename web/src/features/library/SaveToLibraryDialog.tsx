@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { type RefObject, useId, useMemo, useState, useTransition } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Checkbox } from "@/components/contour/Checkbox";
@@ -15,7 +15,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import type { LibrarySource } from "@/lib/forms";
 
 import type { RawDefinition, RawQuestion } from "../forms/raw";
-import { CODE_PATTERN, type LevelChoice, LIMITS, type SaveRefusal, takenCodes } from "./authoring";
+import { CODE_PATTERN, type CreateItem, type LevelChoice, LIMITS, type SaveRefusal, takenCodes } from "./authoring";
 import { LEVEL_LABEL } from "./model";
 import {
 	adoptionCandidates,
@@ -46,13 +46,15 @@ export type SaveToLibraryDialogProps = {
 	/** The levels this person may save to here (`levelChoices`). */
 	choices: readonly LevelChoice[];
 	/** Sends the one or two create items. */
-	create: (items: Record<string, unknown>[]) => Promise<CreateOutcome>;
+	create: (items: CreateItem[]) => Promise<CreateOutcome>;
 	/** Reads the library again after an unconfirmed create, to show what is there now. */
 	reread: () => Promise<readonly LibraryVariable[] | null>;
 	/** The source tags the saved questions carry now, by question ID. The draft stores them at its next save. */
 	onTagged: (tags: ReadonlyMap<string, LibrarySource>) => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	/** Where focus goes when the dialog closes: the button that opened it, when it is still there. */
+	returnFocus?: RefObject<HTMLElement | null>;
 };
 
 /**
@@ -71,7 +73,8 @@ export function SaveToLibraryDialog({
 	reread,
 	onTagged,
 	open,
-	onOpenChange
+	onOpenChange,
+	returnFocus
 }: SaveToLibraryDialogProps) {
 	const id = useId();
 	const [choiceIndex, setChoiceIndex] = useState(0);
@@ -154,6 +157,11 @@ export function SaveToLibraryDialog({
 			open={open}
 			onOpenChange={next => {
 				if (!pending) onOpenChange(next);
+			}}
+			onCloseAutoFocus={event => {
+				if (!returnFocus?.current?.isConnected) return;
+				event.preventDefault();
+				returnFocus.current.focus();
 			}}
 			title="Save to library"
 			description="The question becomes a variable other forms can add. This form keeps its question as it is."

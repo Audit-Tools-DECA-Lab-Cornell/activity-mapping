@@ -52,9 +52,12 @@ export function LibraryLoading() {
 export async function LibraryCatalog({
 	place,
 	scopeId,
-	query
+	query,
+	canAdd = false
 }: {
 	place: LibraryPlace;
+	/** Whether the person may add a variable at some level shown: the page offers New variable. */
+	canAdd?: boolean;
 	/** The project's id on a project's page, the organization's on its own. */
 	scopeId: string;
 	query: Readonly<Record<string, string | string[] | undefined>>;
@@ -78,5 +81,5 @@ export async function LibraryCatalog({
 		redirect(variablePageHref(place, wanted));
 	const search = searchOf(query);
 	// A new address from a link starts a fresh view; the screen's own filter changes keep this one.
-	return <LibraryScreen key={search} place={place} library={read.data} search={search} />;
+	return <LibraryScreen key={search} place={place} library={read.data} search={search} canAdd={canAdd} />;
 }

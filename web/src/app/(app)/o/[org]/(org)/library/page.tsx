@@ -28,7 +28,12 @@ export default async function OrgLibraryPage({
 						lead="Variables every project in this organization can use: Universal and this organization's."
 					/>
 					<Suspense fallback={<LibraryLoading />}>
-						<LibraryCatalog place={{ scope: "organization", org }} scopeId={orgRef.id} query={query} />
+						<LibraryCatalog
+							place={{ scope: "organization", org }}
+							scopeId={orgRef.id}
+							query={query}
+							canAdd
+						/>
 					</Suspense>
 				</div>
 			)}

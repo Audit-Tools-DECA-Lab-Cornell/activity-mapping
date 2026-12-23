@@ -15,6 +15,8 @@ import { StateBadge } from "@/components/contour/StateBadge";
 import { useToast } from "@/components/contour/Toast";
 import { type Added, LibraryPanel, usePickerState } from "@/features/library/LibraryPanel";
 import { removalRefusal } from "@/features/library/pick";
+import { tagQuestions } from "@/features/library/save-to-library";
+import { SaveToLibraryEntry } from "@/features/library/SaveToLibraryEntry";
 import { hasSourceTags, sourceState } from "@/features/library/source";
 import { SourceDetails } from "@/features/library/SourceDetails";
 import { useEditorLibrary } from "@/features/library/useEditorLibrary";
@@ -89,6 +91,7 @@ export function DraftEditorScreen({
 	base,
 	baseProblem,
 	canManage,
+	orgManager = false,
 	collector
 }: {
 	org: string;
@@ -100,6 +103,8 @@ export function DraftEditorScreen({
 	/** Why the version before could not be read, when it could not. */
 	baseProblem: string | null;
 	canManage: boolean;
+	/** The organization's owners and admins may also save a question to the Organization library. */
+	orgManager?: boolean;
 	collector: CollectorContext;
 }) {
 	const router = useRouter();
@@ -133,6 +138,8 @@ export function DraftEditorScreen({
 	// "Add from library" and the source lines share one library read, asked when first needed.
 	const library = useEditorLibrary(org, project);
 	const picker = usePickerState();
+	// The question being saved to the library, while its dialog is open (LIBRARY-UI.md 5.3).
+	const [savingToLibrary, setSavingToLibrary] = useState<string | null>(null);
 	const [panelOpen, setPanelOpen] = useState(false);
 	// From 1024 px the panel replaces the settings and the collector view; below that it is a sheet.
 	const wide = useMediaQuery("(min-width: 64rem)");
@@ -590,6 +597,29 @@ export function DraftEditorScreen({
 										load={library.load}
 										timeZone={collector.timeZone ?? "UTC"}
 										onRetry={library.refresh}
+									/>
+								) : undefined
+							}
+							libraryAction={
+								editable ? (
+									<SaveToLibraryEntry
+										org={org}
+										project={project}
+										question={selected}
+										raw={raw}
+										load={library.load}
+										orgManager={orgManager}
+										open={savingToLibrary === selected.id}
+										onOpen={() => {
+											library.ensure();
+											setSavingToLibrary(selected.id);
+										}}
+										onClose={() => setSavingToLibrary(null)}
+										onRetry={library.refresh}
+										onTagged={tags => {
+											setRaw(current => tagQuestions(current, tags));
+											library.refresh();
+										}}
 									/>
 								) : undefined
 							}

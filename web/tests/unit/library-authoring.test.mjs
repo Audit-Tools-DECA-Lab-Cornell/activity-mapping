@@ -8,6 +8,7 @@ import {
 	byIdOf,
 	draft,
 	FOLLOWS,
+	NOW,
 	PLAY_TYPE,
 	PROJECT_AGE1,
 	question,
@@ -19,10 +20,9 @@ import {
 import { load } from "./support.mjs";
 
 /**
- * Preparing WEB-63's create and edit and WEB-66's "Save to library" while the library's create and replace are
- * not yet wired to the screens: the level rules (4.1, L10, C4), the exact request bodies of the wire contract, the
- * checks made before sending, the refusals in words, and which parent a saved question may bring. No request
- * is sent here; these are the rules the screens will use.
+ * The rules behind WEB-63's create and edit and WEB-66's "Save to library": the level rules (4.1, L10, C4), the
+ * exact request bodies of the wire contract, the checks made before sending, the refusals in words, and which
+ * parent a saved question may bring. No request is sent here.
  */
 
 const {
@@ -43,7 +43,7 @@ const {
 	settingsOf,
 	takenCodes
 } = await load("features/library/authoring.ts");
-const { adoptionCandidates, parentPlan, planSentence, saveItems, savedTag } = await load(
+const { adoptionCandidates, parentPlan, planSentence, saveItems, savedTag, tagQuestions } = await load(
 	"features/library/save-to-library.ts"
 );
 
@@ -492,4 +492,22 @@ test("a saved question's new tag names the new variable, unedited; a lost reply 
 		[created.id],
 		"same level and code only; Universal Age1 is another library"
 	);
+});
+
+test("tagging puts each new source tag on its question and leaves the rest of the draft as it was", () => {
+	const notes = question("notes", "Record", { label: "Notes" });
+	const kind = question("play_kind", "Play", { label: "Play kind", kind: "one" });
+	const raw = draft([kind, notes]);
+	const tag = {
+		variableId: uuid(470),
+		level: "project",
+		code: "PlayKind1",
+		copiedRevision: 1,
+		copiedAt: NOW,
+		edited: false
+	};
+	const tagged = tagQuestions(raw, new Map([["play_kind", tag]]));
+	assert.deepEqual(tagged.questions[0], { ...kind, librarySource: tag });
+	assert.equal(tagged.questions[1], notes);
+	assert.equal(raw.questions[0].librarySource, undefined, "the draft given is not changed");
 });

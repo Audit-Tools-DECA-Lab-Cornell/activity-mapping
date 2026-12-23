@@ -30,12 +30,15 @@ const MOCKS = {
 		export const resolveProject = async () => globalThis.__libraryDelete.project;
 		export const resolveOrg = async () => globalThis.__libraryDelete.org;`,
 	"features/library/write.ts": `
+		export const createVariables = async () => { throw new Error("not used here"); };
+		export const replaceVariable = async () => { throw new Error("not used here"); };
 		export const deleteVariable = (...args) => {
 			globalThis.__libraryDelete.deletes.push(args);
 			return globalThis.__libraryDelete.deleteVariable(...args);
 		};`,
 	"features/library/read.ts": `
 		export const readProjectLibrary = async () => { throw new Error("not used here"); };
+		export const readLibrary = async () => { throw new Error("not used here"); };
 		export const readVariable = (...args) => {
 			globalThis.__libraryDelete.reads.push(args);
 			return globalThis.__libraryDelete.readVariable(...args);

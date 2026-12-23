@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 
 import { OrgLibraryGate } from "@/features/library/gates";
-import { LibraryNotYet } from "@/features/library/LibraryNotYet";
-import { orgHref } from "@/features/shell/navigation";
+import { NewVariablePage } from "@/features/library/NewVariablePage";
 
 export const metadata: Metadata = { title: "New variable" };
 
@@ -11,12 +10,14 @@ export default async function OrgNewVariablePage({ params }: { params: Promise<{
 	const { org } = await params;
 	return (
 		<OrgLibraryGate address={org}>
-			<LibraryNotYet
-				title="New variable"
-				breadcrumbs={[{ label: "Library", href: orgHref(org, "library") }, { label: "New variable" }]}
-				place="organization"
-				feature="new-variable"
-			/>
+			{orgRef => (
+				<NewVariablePage
+					place={{ scope: "organization", org }}
+					scopeId={orgRef.id}
+					abilities={{ projectManager: false, orgManager: true }}
+					level="organization"
+				/>
+			)}
 		</OrgLibraryGate>
 	);
 }

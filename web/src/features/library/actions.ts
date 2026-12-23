@@ -10,11 +10,11 @@ import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
 import { toFailure } from "@/lib/workspace/result";
 import type { Failure } from "@/lib/workspace/types";
 
-import { readProjectLibrary, readVariable } from "./read";
-import { namedBlockers } from "./refusals";
-import { LEVELS, type Library } from "./schema";
+import { readLibrary, readProjectLibrary, readVariable } from "./read";
+import { type LibraryRefusal, libraryRefusalOf, namedBlockers } from "./refusals";
+import { LEVELS, type Library, SECTIONS, type VariableDetail } from "./schema";
 import { type DeleteBlock, isVariableEtag, STALE_COPY, UNIVERSAL_READ_ONLY } from "./variable";
-import { deleteVariable } from "./write";
+import { createVariables, deleteVariable, replaceVariable } from "./write";
 
 /**
  * The library as the form editor reads it: the project's own scoped read, the one its Library page makes.
@@ -105,6 +105,22 @@ async function changeScope(
 	if (level !== "organization" && !(projectAbilities(ref.role).manage || orgManager))
 		return "This project's variables are changed by its managers.";
 	return { scope: "project", scopeId: ref.id };
+}
+
+/**
+ * The scope's whole library, read again: after a create whose answer never came back, to show the manager what
+ * the library holds now before anything is adopted. It changes nothing, so nothing is refreshed.
+ */
+export async function readScopeLibraryAction(request: { org: string; project?: string }): Promise<EditorLibraryResult> {
+	const parsed = z.object({ org: place.org, project: place.project }).safeParse(request);
+	if (!parsed.success) return failed("bad_request", "The request was not understood. Reload the page and try again.");
+	try {
+		const scoped = await readScope(parsed.data.org, parsed.data.project);
+		if (typeof scoped === "string") return failed("role_required", scoped);
+		return { status: "done", library: await readLibrary(scoped.scope, scoped.scopeId) };
+	} catch (error) {
+		return { status: "failed", failure: toFailure(error) };
+	}
 }
 
 export type VariableCheckResult =
@@ -223,5 +239,176 @@ async function afterLostReply(scoped: Scoped, variable: string): Promise<DeleteV
 				message: `${PRODUCT_NAME} did not confirm the delete, and the variable is no longer in the library.`
 			};
 		return { status: "failed", message: UNCONFIRMED_CHANGE_COPY };
+	}
+}
+
+/* ── Create ───────────────────────────────────────────────────────────────── */
+
+const settings = z.record(z.string(), z.unknown());
+
+const createItem = z.object({
+	client_key: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/),
+	level: z.enum(["organization", "project", "site"]),
+	site_id: z.string().regex(UUID).optional(),
+	code: z.string().min(1).max(100),
+	group: z.string().min(1).max(100),
+	section: z.enum(SECTIONS),
+	settings
+});
+
+const createInput = z.object({
+	org: z.string().min(1).max(200),
+	project: z.string().min(1).max(200).optional(),
+	items: z.array(createItem).min(1).max(2)
+});
+
+export type CreateVariablesResult =
+	/** In the order sent, matched by client key. */
+	| { readonly status: "created"; readonly variables: readonly { clientKey: string; variable: VariableDetail }[] }
+	| { readonly status: "refused"; readonly refusal: LibraryRefusal }
+	/** No answer, or a failure on the library's side: the variables may exist. Read the library before saying more. */
+	| { readonly status: "unconfirmed" }
+	| { readonly status: "failed"; readonly message: string };
+
+const NOT_SAVED = "Nothing was saved.";
+
+/**
+ * Creates one variable, or a parent and its child in one all-or-nothing request (contract "Endpoints", WEB-63 and
+ * WEB-66). Both items go to one library, which the person must be allowed to change here; nothing is sent
+ * otherwise. A refusal is returned with the library's details. An unanswered create is never sent again: the
+ * caller reads the library and lets the manager inspect what is there before anything is adopted.
+ */
+export async function createVariablesAction(request: z.input<typeof createInput>): Promise<CreateVariablesResult> {
+	const parsed = createInput.safeParse(request);
+	if (!parsed.success)
+		return {
+			status: "failed",
+			message: `${NOT_SAVED} The request was not understood. Reload the page and try again.`
+		};
+	const { org, project, items } = parsed.data;
+	const [first] = items;
+	if (!first || items.some(item => item.level !== first.level || item.site_id !== first.site_id))
+		return { status: "failed", message: `${NOT_SAVED} A variable and its parent are saved to the same library.` };
+	if ((first.level === "site") !== (first.site_id !== undefined))
+		return { status: "failed", message: `${NOT_SAVED} Choose the site again.` };
+	let scoped: Scoped | string;
+	try {
+		scoped = await changeScope(org, project, first.level);
+	} catch (error) {
+		return { status: "failed", message: `${NOT_SAVED} ${toFailure(error).message}` };
+	}
+	if (typeof scoped === "string") return { status: "failed", message: `${NOT_SAVED} ${scoped}` };
+	try {
+		const created = await createVariables(scoped.scope, scoped.scopeId, items);
+		revalidatePath(`/o/${org}`, "layout");
+		return { status: "created", variables: created };
+	} catch (error) {
+		const failure = apiRequestError(error);
+		const refusal = libraryRefusalOf(failure);
+		if (refusal) return { status: "refused", refusal };
+		if (wasRefused(failure)) return { status: "failed", message: failedWrite(NOT_SAVED, failure) };
+		return { status: "unconfirmed" };
+	}
+}
+
+/* ── Replace ──────────────────────────────────────────────────────────────── */
+
+const replaceInput = z.object({
+	...place,
+	level: z.enum(LEVELS),
+	etag: z.string().min(1).max(200),
+	body: z.object({ group: z.string().min(1).max(100), section: z.enum(SECTIONS), settings })
+});
+
+export type ReplaceVariableResult =
+	| { readonly status: "saved"; readonly variable: VariableDetail }
+	| { readonly status: "refused"; readonly refusal: LibraryRefusal }
+	/** It changed since the page read it (412, 428), or another save landed while this one went unanswered. */
+	| { readonly status: "stale" }
+	| { readonly status: "gone"; readonly message: string }
+	| { readonly status: "failed"; readonly message: string };
+
+/** The revision an ETag names, or null when it names none. */
+function revisionOf(etag: string): number | null {
+	const match = /:(\d+)"$/.exec(etag);
+	return match ? Number(match[1]) : null;
+}
+
+/** Key-order-free comparison of two JSON values, absent and null alike. */
+function same(left: unknown, right: unknown): boolean {
+	if (left === right || (left == null && right == null)) return true;
+	if (typeof left !== "object" || typeof right !== "object" || left === null || right === null) return false;
+	if (Array.isArray(left) !== Array.isArray(right)) return false;
+	if (Array.isArray(left))
+		return (
+			left.length === (right as unknown[]).length &&
+			left.every((value, index) => same(value, (right as unknown[])[index]))
+		);
+	const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+	return [...keys].every(key =>
+		same((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key])
+	);
+}
+
+/**
+ * Replaces a variable's group, section and settings, if it is still as the page read it (`If-Match`). Nothing is
+ * merged. A refusal is returned with what it names. A save that went unanswered is checked by reading the variable:
+ * if it now holds exactly what was sent, the save landed; if someone else saved meanwhile, it is stale; if it is
+ * unchanged, nothing was saved. It is never sent again on its own.
+ */
+export async function replaceVariableAction(request: z.input<typeof replaceInput>): Promise<ReplaceVariableResult> {
+	const parsed = replaceInput.safeParse(request);
+	if (!parsed.success)
+		return {
+			status: "failed",
+			message: `${NOT_SAVED} The request was not understood. Reload the page and try again.`
+		};
+	const { org, project, variable, level, etag, body } = parsed.data;
+	if (!isVariableEtag(etag)) return { status: "stale" };
+	let scoped: Scoped | string;
+	try {
+		scoped = await changeScope(org, project, level);
+	} catch (error) {
+		return { status: "failed", message: `${NOT_SAVED} ${toFailure(error).message}` };
+	}
+	if (typeof scoped === "string") return { status: "failed", message: `${NOT_SAVED} ${scoped}` };
+	try {
+		const saved = await replaceVariable(scoped.scope, scoped.scopeId, variable, etag, body);
+		revalidatePath(`/o/${org}`, "layout");
+		return { status: "saved", variable: saved };
+	} catch (error) {
+		const failure = apiRequestError(error);
+		const refusal = libraryRefusalOf(failure);
+		if (refusal) return { status: "refused", refusal };
+		if (failure.status === 412 || failure.status === 428) return { status: "stale" };
+		if (failure.status === 404) return { status: "gone", message: `${NOT_SAVED} ${GONE_COPY}` };
+		if (wasRefused(failure)) return { status: "failed", message: failedWrite(NOT_SAVED, failure) };
+		return replaceAfterLostReply(scoped, variable, etag, body);
+	}
+}
+
+async function replaceAfterLostReply(
+	scoped: Scoped,
+	variable: string,
+	etag: string,
+	body: { group: string; section: string; settings: Record<string, unknown> }
+): Promise<ReplaceVariableResult> {
+	try {
+		const stored = await readVariable(scoped.scope, scoped.scopeId, variable);
+		if (stored.group === body.group && stored.section === body.section && same(stored.settings, body.settings))
+			return { status: "saved", variable: stored };
+		const sent = revisionOf(etag);
+		if (sent !== null && stored.revision > sent) return { status: "stale" };
+		return {
+			status: "failed",
+			message: `${PRODUCT_NAME} did not confirm the save. The variable is unchanged, so nothing was saved. Save again.`
+		};
+	} catch (error) {
+		const failure = apiRequestError(error);
+		if (failure.status === 404) return { status: "gone", message: `${NOT_SAVED} ${GONE_COPY}` };
+		return {
+			status: "failed",
+			message: `${PRODUCT_NAME} could not confirm the save. Your wording is still here. Reload the page to check before you save again.`
+		};
 	}
 }

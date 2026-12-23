@@ -288,19 +288,39 @@ export function levelLabel(
 	return site ? `Site · ${site.name}` : LEVEL_LABEL.site;
 }
 
-export const ADDING_NOT_YET = "Adding variables to the library is not available yet.";
+/**
+ * How an empty level says a variable can be added: `here` on the Library page for someone who may add one (its
+ * New variable button), `elsewhere` in the form editor's panel, which adds none itself, and `no` for someone
+ * who may not add one, naming who may.
+ */
+export type Adding = "here" | "elsewhere" | "no";
 
-/** What an empty level says (LIBRARY-UI.md 4.2). Writes come later, so none of them offers one. */
+function howToAdd(level: LevelFilter, scope: LibraryScope, adding: Adding): string {
+	const organization = level === "organization" || (level === "all" && scope === "organization");
+	if (adding === "no")
+		return organization ? "Organization owners and admins can add them." : "Project managers can add them.";
+	if (adding === "elsewhere")
+		return organization
+			? "Add one on the organization's Library page."
+			: "Add one on the Library page, or save a question from a form with Save to library.";
+	return organization
+		? "Add one with New variable."
+		: "Add one with New variable, or save a question from a form with Save to library.";
+}
+
+/** What an empty level says (LIBRARY-UI.md 4.2), and how a variable is added to it. */
 export function emptyLevelText(
 	level: LevelFilter,
-	scope: LibraryScope
+	scope: LibraryScope,
+	adding: Adding = "no"
 ): { readonly title: string; readonly body: string } {
-	if (level.startsWith("site-")) return { title: "No variables belong to this site", body: ADDING_NOT_YET };
+	if (level.startsWith("site-"))
+		return { title: "No variables belong to this site", body: howToAdd(level, scope, adding) };
 	switch (level) {
 		case "project":
-			return { title: "This project has no variables of its own", body: ADDING_NOT_YET };
+			return { title: "This project has no variables of its own", body: howToAdd(level, scope, adding) };
 		case "organization":
-			return { title: "This organization has no variables of its own", body: ADDING_NOT_YET };
+			return { title: "This organization has no variables of its own", body: howToAdd(level, scope, adding) };
 		case "universal":
 			return {
 				title: "No Universal variables yet",
@@ -309,10 +329,7 @@ export function emptyLevelText(
 		default:
 			return {
 				title: "No variables yet",
-				body:
-					scope === "project"
-						? `This project can use no variables yet. ${ADDING_NOT_YET}`
-						: `This organization can use no variables yet. ${ADDING_NOT_YET}`
+				body: `${scope === "project" ? "This project" : "This organization"} can use no variables yet. ${howToAdd(level, scope, adding)}`
 			};
 	}
 }

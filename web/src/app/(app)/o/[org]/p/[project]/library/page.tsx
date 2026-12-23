@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { ProjectLibraryGate } from "@/features/library/gates";
 import { LibraryCatalog, LibraryLoading } from "@/features/library/LibraryCatalog";
+import { resolveOrg } from "@/lib/api/workspace";
+import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
 
 export const metadata: Metadata = { title: "Library" };
 
@@ -21,17 +23,27 @@ export default async function ProjectLibraryPage({
 	const [{ org, project }, query] = await Promise.all([params, searchParams]);
 	return (
 		<ProjectLibraryGate org={org} project={project} title="Library">
-			{ref => (
-				<div className="flex flex-col gap-6">
-					<PageHeader
-						title="Library"
-						lead="Variables this project's forms can use: Universal, this organization's, this project's and its sites'."
-					/>
-					<Suspense fallback={<LibraryLoading />}>
-						<LibraryCatalog place={{ scope: "project", org, project }} scopeId={ref.id} query={query} />
-					</Suspense>
-				</div>
-			)}
+			{async ref => {
+				// Project managers add Project and Site variables; the organization's owners and admins, any of them.
+				const canAdd =
+					projectAbilities(ref.role).manage || orgAbilities((await resolveOrg(org))?.role ?? null).manage;
+				return (
+					<div className="flex flex-col gap-6">
+						<PageHeader
+							title="Library"
+							lead="Variables this project's forms can use: Universal, this organization's, this project's and its sites'."
+						/>
+						<Suspense fallback={<LibraryLoading />}>
+							<LibraryCatalog
+								place={{ scope: "project", org, project }}
+								scopeId={ref.id}
+								query={query}
+								canAdd={canAdd}
+							/>
+						</Suspense>
+					</div>
+				);
+			}}
 		</ProjectLibraryGate>
 	);
 }

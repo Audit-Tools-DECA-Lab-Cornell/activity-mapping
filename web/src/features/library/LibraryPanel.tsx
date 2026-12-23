@@ -507,7 +507,7 @@ function PanelPicker({
 
 	let list: ReactNode;
 	if (levelCount(entries, state.level) === 0) {
-		const empty = emptyLevelText(state.level, "project");
+		const empty = emptyLevelText(state.level, "project", "elsewhere");
 		list = (
 			<ScreenState
 				kind="empty"

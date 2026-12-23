@@ -32,7 +32,8 @@ const ORG_ONLY = "Only organization owners and admins can open the organization 
 const MANAGERS_ONLY = "Only project managers can add variables to the library.";
 const LATER = {
 	templates: "Starting forms from templates is not available yet.",
-	newVariable: "Adding a variable is not available yet.",
+	/** New variable asks for the level first. */
+	newVariable: "The level cannot change after the variable is saved.",
 	/** A variable page for an identity the library does not hold. */
 	variable: "This variable is not in the library"
 };
@@ -137,7 +138,10 @@ const chip = (page: Page, name: RegExp) => page.getByRole("group", { name: "Leve
 const entryOf = (page: Page, label: string): Locator =>
 	page.locator("tr:visible, li:visible").filter({ has: page.getByRole("link", { name: label, exact: true }) });
 /** The variables shown, by name, in order. */
-const shownLabels = (page: Page) => variables(page).locator('a[href*="/library/variables/"]:visible').allInnerTexts();
+const shownLabels = (page: Page) =>
+	variables(page)
+		.locator('a[href*="/library/variables/"]:not([href*="/library/variables/new"]):visible')
+		.allInnerTexts();
 /** The variable page's settings island. */
 const settingsOf = (page: Page) => page.getByRole("region", { name: "Settings" });
 
@@ -199,11 +203,11 @@ test.describe("the owner", () => {
 		// A row opens the variable's page in the organization library.
 		await row.getByRole("link", { name: ORG_TEMP.label }).click();
 		await expect(page).toHaveURL(orgPathUrl(`library/variables/${ORG_TEMP.id}`));
+		// The owner may change an Organization variable, so its page opens the editor with its settings.
 		const details = settingsOf(page);
-		await expect(details).toContainText("Synthetic_Air_Temp");
-		await expect(details).toContainText("Decimals allowed");
-		await expect(details).toContainText("-40 to 60");
-		await expect(details).toContainText(SOURCE);
+		await expect(details.getByLabel(/^Data column/)).toHaveValue("Synthetic_Air_Temp");
+		await expect(details.getByLabel("Number type")).toHaveValue("decimal");
+		await expect(details.getByRole("button", { name: "Save changes" })).toBeVisible();
 	});
 
 	test("the organization page passes the honesty scan and axe", async ({ page }, testInfo) => {
@@ -283,7 +287,9 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await chip(page, /Empty test site/).click();
 		await expect(page).toHaveURL(url => url.searchParams.get("level") === `site-${siteIdOf(SEED.sites.empty)}`);
 		await expect(variables(page)).toContainText("No variables belong to this site");
-		await expect(variables(page)).toContainText("Adding variables to the library is not available yet.");
+		await expect(variables(page)).toContainText(
+			"Add one with New variable, or save a question from a form with Save to library."
+		);
 		await expectAxeClean(page, "the empty site");
 
 		await chip(page, /Fall Creek test site/).click();
@@ -297,8 +303,8 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await chip(page, /^All/).click();
 		await entryOf(page, PROJECT_AGE.label).getByRole("link", { name: PROJECT_AGE.label }).click();
 		await expect(page).toHaveURL(projectPathUrl(`library/variables/${PROJECT_AGE.id}`));
-		await expect(settingsOf(page)).toContainText("Synthetic_Project_Age");
-		await expect(settingsOf(page)).toContainText("five_plus");
+		await expect(settingsOf(page).getByLabel(/^Data column/)).toHaveValue("Synthetic_Project_Age");
+		await expect(settingsOf(page).getByRole("textbox", { name: /option 2/ })).toHaveValue("5 or older");
 		await expectAxeClean(page, "a Project variable's page");
 	});
 
@@ -307,7 +313,7 @@ test.describe("a project manager who is not an owner or admin", () => {
 	}) => {
 		await page.goto(projectPath(`library?variable=${PROJECT_AGE.id}`));
 		await expect(page).toHaveURL(projectPathUrl(`library/variables/${PROJECT_AGE.id}`));
-		await expect(settingsOf(page)).toContainText("Synthetic_Project_Age");
+		await expect(settingsOf(page).getByLabel(/^Data column/)).toHaveValue("Synthetic_Project_Age");
 
 		// An identity this library does not list opens nothing, and the list is whole.
 		await page.goto(projectPath(`library?variable=${SOME_ID}`));

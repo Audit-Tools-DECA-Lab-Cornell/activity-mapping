@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Checkbox } from "@/components/contour/Checkbox";
@@ -11,6 +11,7 @@ import { Mono } from "@/components/contour/Mono";
 import { Note } from "@/components/contour/Note";
 import { Select } from "@/components/contour/Select";
 import { TextInput } from "@/components/contour/TextInput";
+import { TextLink } from "@/components/contour/TextLink";
 import { useToast } from "@/components/contour/Toast";
 import { rejectedWith } from "@/lib/action-rejection";
 
@@ -40,6 +41,8 @@ import { FORMS_KEEP_COPY, STALE_COPY } from "./variable";
 
 const KINDS: readonly QuestionKind[] = ["one", "many", "text", "number", "dateTime"];
 const NOTHING = "Nothing was saved.";
+/** A new variable saved while the person kept typing: what they typed since is still on screen, not yet saved. */
+const TYPED_SINCE = "What you changed while it saved is still here. Save changes to keep it.";
 
 /** How a variable's display rule names other variables: by code and wording, never by identity. */
 const LIBRARY_NAMING: RuleNaming = {
@@ -55,7 +58,8 @@ export type VariableSaveOutcome =
 	| { readonly status: "refused"; readonly refusal: SaveRefusal }
 	/** It changed since the page read it (412, 428): nothing is merged. */
 	| { readonly status: "stale" }
-	| { readonly status: "failed"; readonly message: string };
+	/** `inspect`: a variable the manager should open and check, after a save whose answer never came back. */
+	| { readonly status: "failed"; readonly message: string; readonly inspect?: { href: string; label: string } };
 
 export type VariableEditorProps = {
 	mode: "new" | "edit";
@@ -73,6 +77,11 @@ export type VariableEditorProps = {
 	/** Reads the page again, for a stale save. The edits on screen are given up only if the person chooses. */
 	onReload: () => void;
 	onSaved?: (variable: LibraryVariable) => void;
+	/**
+	 * Where to go once saved, if anywhere: New variable opens the saved variable's page. The leave guard is released
+	 * first, so the page it took over in history is not stepped back to.
+	 */
+	leaveTo?: (variable: LibraryVariable) => string | null;
 };
 
 /** Sets or clears question fields, as the form editor does: `undefined` removes an optional key. */
@@ -101,7 +110,8 @@ export function VariableEditor({
 	timeZone = "UTC",
 	save,
 	onReload,
-	onSaved
+	onSaved,
+	leaveTo
 }: VariableEditorProps) {
 	const id = useId();
 	const toast = useToast();
@@ -109,7 +119,10 @@ export function VariableEditor({
 	const [draft, setDraft] = useState(initial);
 	const [problems, setProblems] = useState<DraftProblems>({});
 	const [result, setResult] = useState<
-		{ kind: "refused"; refusal: SaveRefusal } | { kind: "stale" } | { kind: "failed"; message: string } | null
+		| { kind: "refused"; refusal: SaveRefusal }
+		| { kind: "stale" }
+		| { kind: "failed"; message: string; inspect?: { href: string; label: string } }
+		| null
 	>(null);
 	const [pending, start] = useTransition();
 	// A new variable, once saved, is edited as the saved variable it now is: its code is fixed.
@@ -118,6 +131,11 @@ export function VariableEditor({
 	const firstProblem = useRef<HTMLDivElement>(null);
 	const dirty = hasChanges(baseline, draft);
 	const guard = useLeaveGuard(dirty);
+	// The draft as it stands now, for a save that answers after the person typed more.
+	const latest = useRef(draft);
+	useEffect(() => {
+		latest.current = draft;
+	}, [draft]);
 
 	const byId = useMemo(() => new Map(variables.map(variable => [variable.id, variable])), [variables]);
 	const candidates = useMemo(
@@ -162,11 +180,19 @@ export function VariableEditor({
 					// What was sent is what the library holds; anything typed since stays, and shows as unsaved.
 					// The code is fixed once saved, so it is the library's, whatever was typed into it meanwhile.
 					const { id, code } = outcome.variable;
+					const typedSince = hasChanges(draft, latest.current);
 					setBaseline({ ...draft, code, question: { ...draft.question, id } });
 					setDraft(current => ({ ...current, code, question: { ...current.question, id } }));
 					setCreated(true);
-					toast({ title: `${outcome.variable.code} is saved`, description: FORMS_KEEP_COPY, tone: "saved" });
 					onSaved?.(outcome.variable);
+					// Leaving would lose what was typed while the save ran: stay, with those changes still unsaved.
+					const href = typedSince ? null : leaveTo?.(outcome.variable);
+					toast({
+						title: `${outcome.variable.code} is saved`,
+						description: leaveTo && typedSince ? TYPED_SINCE : FORMS_KEEP_COPY,
+						tone: "saved"
+					});
+					if (href) guard.go(href);
 					return;
 				}
 				case "refused":
@@ -175,7 +201,7 @@ export function VariableEditor({
 				case "stale":
 					return setResult({ kind: "stale" });
 				case "failed":
-					return setResult({ kind: "failed", message: outcome.message });
+					return setResult({ kind: "failed", message: outcome.message, inspect: outcome.inspect });
 			}
 		});
 	}
@@ -402,7 +428,11 @@ function SaveResult({
 	result,
 	onReload
 }: {
-	result: { kind: "refused"; refusal: SaveRefusal } | { kind: "stale" } | { kind: "failed"; message: string } | null;
+	result:
+		| { kind: "refused"; refusal: SaveRefusal }
+		| { kind: "stale" }
+		| { kind: "failed"; message: string; inspect?: { href: string; label: string } }
+		| null;
 	onReload: () => void;
 }) {
 	if (!result) return null;
@@ -422,7 +452,14 @@ function SaveResult({
 	if (result.kind === "failed")
 		return (
 			<Note tone="attention" live="assertive">
-				{result.message}
+				<p>{result.message}</p>
+				{result.inspect && (
+					<p className="mt-2">
+						<TextLink href={result.inspect.href} arrow="right">
+							{result.inspect.label}
+						</TextLink>
+					</p>
+				)}
 			</Note>
 		);
 	const { refusal } = result;
