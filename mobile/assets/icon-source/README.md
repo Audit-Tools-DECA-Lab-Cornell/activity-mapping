@@ -28,11 +28,11 @@ tokens changes, until the icon files are rebuilt.
 | `web/public/icons/icon.svg` | `icon-192.png`, `icon-512.png`, `web/src/app/icon.svg`, `web/src/app/favicon.ico` | The web mark, favicon and install icons, clipped to a rounded square |
 | | `preview.png` | iOS, Android circle, Android squircle and themed; then 48, 29 and 16 px, enlarged |
 
-`generate.py` writes all of them. To change the design, edit it and rebuild from `mobile/` (needs
-Python 3, Inkscape and ImageMagick; without `--png` it writes only the SVGs and needs only Python):
+`generate.py` always writes all of them together. To change the design, edit it and rebuild from
+`mobile/` (needs Python 3, Inkscape and ImageMagick):
 
 ```bash
-python3 assets/icon-source/generate.py --png
+python3 assets/icon-source/generate.py
 ```
 
 A new icon reaches a device only after `EXPO_NO_DOTENV=1 pnpm exec expo prebuild` and a rebuild.

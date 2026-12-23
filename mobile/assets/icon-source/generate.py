@@ -1,10 +1,12 @@
 """Draws the Activity Mapper app icon and writes every file made from it, for the phone and the web.
 
-    python3 assets/icon-source/generate.py         the SVGs (Python only)
-    python3 assets/icon-source/generate.py --png   the SVGs, then every PNG and favicon.ico
-                                                   (needs Inkscape and ImageMagick)
+    python3 assets/icon-source/generate.py
 
-Colours are Contour's Day tokens, read from contracts/contour.json. README.md lists the files.
+Needs Inkscape and ImageMagick. Colours are Contour's Day tokens, read from contracts/contour.json.
+README.md lists the files.
+
+The SVGs, the PNGs and favicon.ico are always built together. The drift test reads only the SVGs, so
+they are written last: when it passes, the PNGs were rebuilt from the same artwork.
 """
 
 import json
@@ -98,7 +100,7 @@ SVGS = {
 def export_pngs():
     magick = shutil.which("magick") or shutil.which("convert")
     if not shutil.which("inkscape") or not magick:
-        sys.exit("--png needs Inkscape and ImageMagick on the PATH.")
+        sys.exit("Building the icons needs Inkscape and ImageMagick on the PATH. Nothing was written.")
 
     with tempfile.TemporaryDirectory() as folder:
         tmp = Path(folder)
@@ -168,7 +170,6 @@ def export_pngs():
         save(*args, *clean, f"PNG24:{SOURCE / 'preview.png'}")
 
 
+export_pngs()
 for path, svg in SVGS.items():
     path.write_text(svg)
-if "--png" in sys.argv[1:]:
-    export_pngs()
