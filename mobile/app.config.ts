@@ -34,7 +34,8 @@ const base = {
 		adaptiveIcon: {
 			foregroundImage: "./assets/adaptive-icon.png",
 			monochromeImage: "./assets/adaptive-icon-monochrome.png",
-			backgroundColor: "#161826",
+			// The icon's ground: Contour's Day ink. The foreground layer's path and halo are drawn in it.
+			backgroundColor: "#132019",
 		},
 		// Location is foreground-only, for "Show my location" on the field map; never in the background.
 		blockedPermissions: [
