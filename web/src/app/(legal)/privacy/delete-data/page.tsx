@@ -6,7 +6,7 @@ import { policy } from "@/app/(legal)/policy";
 import { Contact, DraftNotice, Missing } from "@/app/(legal)/policy-parts";
 
 export const metadata: Metadata = {
-	title: `Delete your ${policy.appName} account and data`,
+	title: { absolute: `Delete your ${policy.appName} account and data` },
 	description: `How to delete your ${policy.appName} account and the observations linked to it.`
 };
 

@@ -6,7 +6,7 @@ import { policy } from "@/app/(legal)/policy";
 import { Contact, DraftNotice, Missing } from "@/app/(legal)/policy-parts";
 
 export const metadata: Metadata = {
-	title: `${policy.appName} privacy policy`,
+	title: { absolute: `${policy.appName} privacy policy` },
 	description: `What the ${policy.appName} field collector app collects, why, who can see it, and how to delete it.`
 };
 
@@ -45,7 +45,8 @@ export default function PrivacyPage() {
 					</li>
 					<li>
 						The app does not read your contacts, photos, camera or microphone. It reads your device’s
-						location only if you turn on “Show my location”, and only to draw where you are on the map.
+						location only if you turn on “Show my location”, to show you on the map and move the map to you.
+						It is saved only if you place a point there.
 					</li>
 					<li>There are no ads, analytics or tracking, and we never sell data.</li>
 					<li>
@@ -153,16 +154,21 @@ export default function PrivacyPage() {
 				searches are kept in your browser.
 			</p>
 
-			<h3>The map point is not your GPS location</h3>
+			<h3>The map point and your location</h3>
 			<p>
-				You place each point yourself on the site map. A point still shows where on the study site something was
+				You place each point yourself on the site map. A point shows where on the study site something was
 				observed. Because you record it while you are on site, it also shows roughly where you were at the time.
 			</p>
 			<p>
 				The app asks for location permission only if you turn on “Show my location”. It then reads your device’s
-				location while the map is open, only to draw your position on it. Your location is never saved with an
-				observation, uploaded, or kept after the map closes, and the app never reads it in the background. You
+				location while the map is open, to draw your position on it and to move the map to you when you tap the
+				location button. The app never reads it in the background and does not keep it after the map closes. You
 				can turn it off on the map or in your device’s settings at any time.
+			</p>
+			<p>
+				If you move the map to your location and place a point there, that point is saved and uploaded with the
+				observation like any other, so it can be the same as your device’s location at that moment. The app does
+				not save or upload your location in any other way.
 			</p>
 
 			<h3>Observations about other people, including children</h3>
