@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SiteVersions } from "../../packages/zone-read-models";
+import type { SiteVersions } from "@/packages/zone-read-models";
 import {
 	briefVersionNote,
 	checkedLine,

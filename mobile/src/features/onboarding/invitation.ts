@@ -1,5 +1,5 @@
-import type { ApiError } from "../../data/api/errors";
-import type { InvitationPreview } from "../../data/api/identity";
+import type { ApiError } from "@/data/api/errors";
+import type { InvitationPreview } from "@/data/api/identity";
 import { PREVIEW_INVITATION } from "../preview/fixtures";
 import type { ScopeItem } from "./components";
 

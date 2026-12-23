@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TabDock } from "../../ui";
+import { TabDock } from "@/ui";
 import { useQueue } from "../preview/data-source";
 
 /** The three tabs, by the route names the dock knows them by. */

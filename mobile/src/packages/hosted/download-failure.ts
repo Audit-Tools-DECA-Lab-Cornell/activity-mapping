@@ -1,5 +1,5 @@
-import { ApiError } from "../../data/api/errors";
-import { isUnknownSchemaVersion } from "../../forms/definition";
+import { ApiError } from "@/data/api/errors";
+import { isUnknownSchemaVersion } from "@/forms/definition";
 import { InstallationError } from "./installation";
 import { PrepareError } from "./prepare";
 import { BoundPackageError } from "./verify-bound";

@@ -1,21 +1,21 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import { type AssetState, useDataSource, useProject, useSite } from "../../../../../src/features/preview";
-import { HostedPackageIsland } from "../../../../../src/features/projects/HostedPackageIsland";
-import { PageIntro, PreviewData } from "../../../../../src/features/projects/parts";
+import { type AssetState, useDataSource, useProject, useSite } from "@/features/preview";
+import { HostedPackageIsland } from "@/features/projects/HostedPackageIsland";
+import { PageIntro, PreviewData } from "@/features/projects/parts";
 import {
 	type AssetCheck,
 	allVerified,
 	deviceAssetChecks,
 	type SiteWithDownload,
 	zonesSentence,
-} from "../../../../../src/features/projects/readiness";
-import { SitePlanFrame } from "../../../../../src/features/projects/SitePlan";
-import { UnreadableDraftCard } from "../../../../../src/features/projects/UnfinishedCard";
-import { packageFacts } from "../../../../../src/packages/open";
-import { useSiteVersions } from "../../../../../src/packages/zone-read-models";
-import { useFieldSession } from "../../../../../src/session/provider";
+} from "@/features/projects/readiness";
+import { SitePlanFrame } from "@/features/projects/SitePlan";
+import { UnreadableDraftCard } from "@/features/projects/UnfinishedCard";
+import { packageFacts } from "@/packages/open";
+import { useSiteVersions } from "@/packages/zone-read-models";
+import { useFieldSession } from "@/session/provider";
 import {
 	announce,
 	Button,
@@ -34,7 +34,7 @@ import {
 	useHaptics,
 	useStyles,
 	useTheme,
-} from "../../../../../src/ui";
+} from "@/ui";
 
 /** The sites drawn from the shared Riverside plan. */
 const PLANNED_SITES = new Set(["riverside", "practice-garden"]);

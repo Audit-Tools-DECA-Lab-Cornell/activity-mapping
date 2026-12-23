@@ -1,17 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { useDataSource, useProject, useSites } from "../../../../src/features/preview";
-import { AccountMark, PageIntro, PreviewData } from "../../../../src/features/projects/parts";
-import {
-	downloadsSummary,
-	type SiteWithDownload,
-	siteReadiness,
-	siteSubtitle,
-} from "../../../../src/features/projects/readiness";
-import { SiteGlyphThumb, SitePlanThumb } from "../../../../src/features/projects/SitePlan";
-import { hostedReadiness, siteVersionLine } from "../../../../src/features/projects/versions";
-import { useHostedSites } from "../../../../src/packages/hosted/context";
-import { siteVersionSnapshot } from "../../../../src/packages/zone-read-models";
+import { useDataSource, useProject, useSites } from "@/features/preview";
+import { AccountMark, PageIntro, PreviewData } from "@/features/projects/parts";
+import { downloadsSummary, type SiteWithDownload, siteReadiness, siteSubtitle } from "@/features/projects/readiness";
+import { SiteGlyphThumb, SitePlanThumb } from "@/features/projects/SitePlan";
+import { hostedReadiness, siteVersionLine } from "@/features/projects/versions";
+import { useHostedSites } from "@/packages/hosted/context";
+import { siteVersionSnapshot } from "@/packages/zone-read-models";
 import {
 	Button,
 	Island,
@@ -24,7 +19,7 @@ import {
 	Text,
 	type Theme,
 	useStyles,
-} from "../../../../src/ui";
+} from "@/ui";
 
 function projectStyles(t: Theme) {
 	return StyleSheet.create({

@@ -1,7 +1,8 @@
 import { expect, type Locator, type Page, type Request, test } from "@playwright/test";
 
-import { blankDefinition } from "../src/features/forms/starter";
-import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
+import { blankDefinition } from "@/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "@/lib/forms/definition";
+
 import { api, getProject } from "./support/api";
 import { accessToken, authFile } from "./support/auth";
 import { loopbackOrigin, manifest, projectPath } from "./support/manifest";
@@ -74,8 +75,8 @@ const FAILURES: Failure[] = [
 			page.route("**/*", route =>
 				isAction(route.request())
 					? route.continue({
-							headers: { ...route.request().headers(), "next-action": `40${"ab".repeat(20)}` }
-						})
+						headers: { ...route.request().headers(), "next-action": `40${"ab".repeat(20)}` }
+					})
 					: route.continue()
 			),
 		disarm: page => page.unroute("**/*")

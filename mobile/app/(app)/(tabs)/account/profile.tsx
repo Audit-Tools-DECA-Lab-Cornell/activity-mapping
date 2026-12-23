@@ -1,11 +1,11 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { type TextInput as NativeTextInput, StyleSheet, View } from "react-native";
-import { useAccount } from "../../../../src/auth/provider";
-import { useMe } from "../../../../src/data/api/me-provider";
-import { useProfile } from "../../../../src/features/auth/profile-store";
-import { type SendOutcome, useProfileSync } from "../../../../src/features/auth/profile-sync";
-import { ProfileQueuedLine, RecordedAs } from "../../../../src/features/onboarding/components";
+import { useAccount } from "@/auth/provider";
+import { useMe } from "@/data/api/me-provider";
+import { useProfile } from "@/features/auth/profile-store";
+import { type SendOutcome, useProfileSync } from "@/features/auth/profile-sync";
+import { ProfileQueuedLine, RecordedAs } from "@/features/onboarding/components";
 import {
 	INITIALS_MAX,
 	initialsProblem,
@@ -13,19 +13,9 @@ import {
 	nameProblem,
 	profileDefaults,
 	typedInitials,
-} from "../../../../src/features/onboarding/identity";
-import { PageIntro } from "../../../../src/features/projects/parts";
-import {
-	announce,
-	Button,
-	Field,
-	Screen,
-	ScreenHeader,
-	TextInput,
-	type Theme,
-	useHaptics,
-	useStyles,
-} from "../../../../src/ui";
+} from "@/features/onboarding/identity";
+import { PageIntro } from "@/features/projects/parts";
+import { announce, Button, Field, Screen, ScreenHeader, TextInput, type Theme, useHaptics, useStyles } from "@/ui";
 
 function profileStyles(t: Theme) {
 	return StyleSheet.create({

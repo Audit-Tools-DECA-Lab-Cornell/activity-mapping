@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { useTheme } from "../../ui";
+import { useTheme } from "@/ui";
 import type { MeasuredLine } from "./caret-line";
 
 /**

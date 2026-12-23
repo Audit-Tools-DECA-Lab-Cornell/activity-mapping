@@ -1,21 +1,21 @@
+import DeleteAccountScreen from "@app/(app)/(tabs)/account/delete-account";
+import AccountScreen from "@app/(app)/(tabs)/account/index";
+import SignOutScreen from "@app/(app)/(tabs)/account/sign-out";
 import { act } from "react-test-renderer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import DeleteAccountScreen from "../../../app/(app)/(tabs)/account/delete-account";
-import AccountScreen from "../../../app/(app)/(tabs)/account/index";
-import SignOutScreen from "../../../app/(app)/(tabs)/account/sign-out";
-import { takeAlerts, takeAnnouncements, takeNavigation } from "../../ui/native.fixture";
-import { isDisabled, render } from "../../ui/screen.fixture";
+import { takeAlerts, takeAnnouncements, takeNavigation } from "@/ui/native.fixture";
+import { isDisabled, render } from "@/ui/screen.fixture";
 
-vi.mock("react-native", async () => (await import("../../ui/native.fixture")).reactNative);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
-vi.mock("expo-router", async () => (await import("../../ui/native.fixture")).router);
+vi.mock("react-native", async () => (await import("@/ui/native.fixture")).reactNative);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
+vi.mock("expo-router", async () => (await import("@/ui/native.fixture")).router);
 
 const A = "50000000-0000-4000-8000-00000000000a";
 const B = "50000000-0000-4000-8000-00000000000b";
@@ -43,7 +43,7 @@ const state = vi.hoisted(() => ({
 	},
 	summaries: [] as unknown[],
 }));
-vi.mock("../../auth/provider", () => ({
+vi.mock("@/auth/provider", () => ({
 	useAccount: () => ({
 		account: { id: A, email: "observer@fieldmaps.test" },
 		session: state.sessionUser ? { user: { id: state.sessionUser } } : null,
@@ -58,7 +58,7 @@ vi.mock("../../auth/provider", () => ({
 		},
 	}),
 }));
-vi.mock("../../data/api/client", () => ({
+vi.mock("@/data/api/client", () => ({
 	createApiClient: () => ({
 		deleteMe: async () => {
 			state.calls.push("DELETE /v1/me");
@@ -66,10 +66,10 @@ vi.mock("../../data/api/client", () => ({
 		},
 	}),
 }));
-vi.mock("../../platform/config", () => ({
+vi.mock("@/platform/config", () => ({
 	connection: { apiUrl: "http://127.0.0.1:8001", supabaseUrl: "http://127.0.0.1:54321" },
 }));
-vi.mock("../../sync/provider", () => ({
+vi.mock("@/sync/provider", () => ({
 	useSync: () => ({
 		error: state.syncError,
 		wake: () => {
@@ -81,14 +81,14 @@ vi.mock("../../sync/provider", () => ({
 		},
 	}),
 }));
-vi.mock("../../ui/OnlineIndicator", async (importOriginal) => ({
-	...(await importOriginal<typeof import("../../ui/OnlineIndicator")>()),
+vi.mock("@/ui/OnlineIndicator", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/ui/OnlineIndicator")>()),
 	useOnline: () => state.online,
 }));
-vi.mock("../../sync/config", () => ({
+vi.mock("@/sync/config", () => ({
 	connection: { apiUrl: "http://127.0.0.1:8001", supabaseUrl: "http://127.0.0.1:54321" },
 }));
-vi.mock("../../auth/account-summaries", () => ({
+vi.mock("@/auth/account-summaries", () => ({
 	writeAccountSummary: (summary: unknown) => {
 		state.summaries.push(summary);
 		return true;
@@ -97,7 +97,7 @@ vi.mock("../../auth/account-summaries", () => ({
 		state.summaries.pop();
 	},
 }));
-vi.mock("../../data/api/me-provider", () => ({
+vi.mock("@/data/api/me-provider", () => ({
 	useMe: () => ({
 		projects: [{ project_id: "p1" }, { project_id: "p2" }],
 		profile: { display_name: "Mobile Observer", observer_initials: "MO" },
@@ -109,11 +109,11 @@ vi.mock("../auth/profile-store", () => ({
 vi.mock("./use-local-work", () => ({ useLocalWork: () => state.work }));
 vi.mock("../auth/ResumeUploadsNote", () => ({ ResumeUploadsNote: () => null }));
 vi.mock("../onboarding/components", () => ({ ProfileQueuedLine: () => null }));
-vi.mock("../../layout/orientation", () => ({ useOrientationChoice: () => ["device", () => null] }));
+vi.mock("@/layout/orientation", () => ({ useOrientationChoice: () => ["device", () => null] }));
 // The heading block only; the real module reads the preview data source.
 vi.mock("../projects/parts", async () => {
 	const { createElement, Fragment } = await import("react");
-	const { Text } = await import("../../ui/Text");
+	const { Text } = await import("@/ui/Text");
 	return {
 		AccountMark: () => null,
 		PageIntro: ({ title, lead }: { title: string; lead?: unknown }) =>

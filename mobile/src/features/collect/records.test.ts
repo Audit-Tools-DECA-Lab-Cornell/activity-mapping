@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Observation } from "../../domain/observation";
-import { siteZones } from "../../maps/sample-site";
-import type { SessionSave } from "../../session/provider";
+import type { Observation } from "@/domain/observation";
+import { siteZones } from "@/maps/sample-site";
+import type { SessionSave } from "@/session/provider";
 import { inventoriedZones, lastSavedLine, mapRecords, nextZoneToInventory } from "./records";
 
 const context = {

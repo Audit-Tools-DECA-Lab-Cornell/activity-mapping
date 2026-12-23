@@ -1,10 +1,10 @@
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vitest";
-import { questionSchema } from "../../forms/definition";
+import { questionSchema } from "@/forms/definition";
 import { QuestionValueInput } from "./QuestionValueInput";
 
 vi.mock("react-native", () => ({ View: "Field" }));
-vi.mock("../../ui", () => ({ TextInput: "Input", Textarea: "Area", Text: "Text", Note: "Note" }));
+vi.mock("@/ui", () => ({ TextInput: "Input", Textarea: "Area", Text: "Text", Note: "Note" }));
 vi.mock("./TemporalInput", () => ({ TemporalInput: "Temporal" }));
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { value: true, configurable: true });
 

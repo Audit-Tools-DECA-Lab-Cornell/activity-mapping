@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import type { Setup } from "../src/features/map-setup/schema";
+import type { Setup } from "@/features/map-setup/schema";
+
 import { REVIEW_SITE, signInToZones, ZONE_MANIFEST, zoneApi, zoneFixture } from "./support/zones";
 
 test.skip(!ZONE_MANIFEST, "Needs local synthetic zone project");

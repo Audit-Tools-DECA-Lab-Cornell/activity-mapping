@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SiteVersions } from "../../packages/zone-read-models";
-import { takeAlerts, takeAnnouncements } from "../../ui/native.fixture";
-import { isDisabled, render } from "../../ui/screen.fixture";
+import type { SiteVersions } from "@/packages/zone-read-models";
+import { takeAlerts, takeAnnouncements } from "@/ui/native.fixture";
+import { isDisabled, render } from "@/ui/screen.fixture";
 import { HostedPackageIsland } from "./HostedPackageIsland";
 
-vi.mock("react-native", async () => (await import("../../ui/native.fixture")).reactNative);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
-vi.mock("expo-router", async () => (await import("../../ui/native.fixture")).router);
+vi.mock("react-native", async () => (await import("@/ui/native.fixture")).reactNative);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
+vi.mock("expo-router", async () => (await import("@/ui/native.fixture")).router);
 
 // MOB-33's useSiteVersions, as the island reads it: the test sets the versions and records each call.
 const data = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ const data = vi.hoisted(() => ({
 	removed: true,
 	calls: [] as string[],
 }));
-vi.mock("../../packages/zone-read-models", () => ({
+vi.mock("@/packages/zone-read-models", () => ({
 	useSiteVersions: () => ({
 		...(data.versions as object),
 		referencesProblem: null,

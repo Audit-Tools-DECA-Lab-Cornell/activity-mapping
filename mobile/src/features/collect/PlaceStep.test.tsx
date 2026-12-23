@@ -1,22 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Coordinate } from "../../domain/observation";
-import type { SiteZone } from "../../maps/sample-site";
-import { RadioRows, Segmented } from "../../ui";
-import { isDisabled, render } from "../../ui/screen.fixture";
+import type { Coordinate } from "@/domain/observation";
+import type { SiteZone } from "@/maps/sample-site";
+import { RadioRows, Segmented } from "@/ui";
+import { isDisabled, render } from "@/ui/screen.fixture";
 import type { AimStore } from "./aim-store";
 import { PlaceStep } from "./PlaceStep";
 import { placementState } from "./placement";
 
-vi.mock("react-native", async () => (await import("../../ui/native.fixture")).reactNative);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
-vi.mock("expo-router", async () => (await import("../../ui/native.fixture")).router);
+vi.mock("react-native", async () => (await import("@/ui/native.fixture")).reactNative);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
+vi.mock("expo-router", async () => (await import("@/ui/native.fixture")).router);
 
 // The map is not drawn here: the cross's position comes from the test, and the placement state from
 // the real geometry (`placementState` over `zoneCovers`), as CollectMap's useAimZone computes it.

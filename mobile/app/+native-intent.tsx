@@ -1,5 +1,5 @@
-import { joinCodeFromLink } from "../src/features/onboarding/pending-invitation";
-import { rememberInvitation } from "../src/features/onboarding/pending-invitation-store";
+import { joinCodeFromLink } from "@/features/onboarding/pending-invitation";
+import { rememberInvitation } from "@/features/onboarding/pending-invitation-store";
 
 /**
  * Every link the system opens the collector with passes through here before a route is chosen. An

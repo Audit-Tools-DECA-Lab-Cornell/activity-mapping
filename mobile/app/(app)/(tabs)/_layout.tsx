@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
-import { useQueue } from "../../../src/features/preview/data-source";
-import { TabDock, useTheme } from "../../../src/ui";
+import { useQueue } from "@/features/preview/data-source";
+import { TabDock, useTheme } from "@/ui";
 
 /**
  * Projects, Observations and Account, each with its own stack, behind the floating ink dock (System 11):

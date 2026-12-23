@@ -1,7 +1,7 @@
 import Storage from "expo-sqlite/kv-store";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
-import { useMe } from "../../data/api/me-provider";
-import { isStored, useHostedSites } from "../../packages/hosted/provider";
+import { useMe } from "@/data/api/me-provider";
+import { isStored, useHostedSites } from "@/packages/hosted/provider";
 import { type DataMode, MODE_KEY, readDataMode } from "./data-mode";
 import { deviceProjects } from "./device-projects";
 import { notDownloaded, type SiteDownload } from "./download-state";

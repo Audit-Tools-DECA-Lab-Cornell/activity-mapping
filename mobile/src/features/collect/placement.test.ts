@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Coordinate } from "../../domain/observation";
-import { metresPerPixel } from "../../maps/clustering";
-import type { SiteZone } from "../../maps/sample-site";
+import type { Coordinate } from "@/domain/observation";
+import { metresPerPixel } from "@/maps/clustering";
+import type { SiteZone } from "@/maps/sample-site";
 import {
 	mapVersionLabel,
 	nearEdgeHint,

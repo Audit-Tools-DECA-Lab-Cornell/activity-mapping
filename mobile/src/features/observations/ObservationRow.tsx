@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import { ListRow, Mono, StateBadge, Text, type Theme, useStyles } from "../../ui";
+import { ListRow, Mono, StateBadge, Text, type Theme, useStyles } from "@/ui";
 import type { QueueRecord } from "../preview/fixtures";
 import { placeLine, reasonOf, rowLabel } from "./rows";
 

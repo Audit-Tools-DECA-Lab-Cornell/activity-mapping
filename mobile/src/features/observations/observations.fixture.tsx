@@ -1,6 +1,6 @@
 import { type ComponentType, createElement, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
 import type { ReactTestInstance } from "react-test-renderer";
-import { reactNative, router } from "../../ui/native.fixture";
+import { reactNative, router } from "@/ui/native.fixture";
 import type { QueueRecord, QueueState } from "../preview/fixtures";
 import type { Queue, QueueCounts } from "../preview/queue";
 
@@ -12,7 +12,7 @@ import type { Queue, QueueCounts } from "../preview/queue";
  *   vi.mock("react-native", async () => (await import("./observations.fixture")).nativeWithList);
  *   vi.mock("expo-router", async () => (await import("./observations.fixture")).routerWithRedirect);
  *   vi.mock("../preview/data-source", async () => (await import("./observations.fixture")).dataSource);
- *   vi.mock("../../sync/provider", async () => (await import("./observations.fixture")).sync);
+ *   vi.mock("@/sync/provider", async () => (await import("./observations.fixture")).sync);
  *   ...and the others listed in `observations-screen.test.tsx`.
  */
 

@@ -1,7 +1,7 @@
-import type { Clock } from "../../lib/time";
-import { type DraftZone, partsOf } from "../../lib/zones/geometry";
-import type { ZoneDraftSummary } from "../../lib/zones/schemas";
-import type { HistoryRow } from "../packages/history";
+import type { HistoryRow } from "@/features/packages/history";
+import type { Clock } from "@/lib/time";
+import { type DraftZone, partsOf } from "@/lib/zones/geometry";
+import type { ZoneDraftSummary } from "@/lib/zones/schemas";
 
 /**
  * What the Zones page and the site page say about a site's zones (UI plan section 4 and 5.1): which entry a

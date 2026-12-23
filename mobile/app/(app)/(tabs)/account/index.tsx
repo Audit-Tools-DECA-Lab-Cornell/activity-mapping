@@ -1,15 +1,15 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useAccount } from "../../../../src/auth/provider";
-import { useMe } from "../../../../src/data/api/me-provider";
-import { useLocalWork } from "../../../../src/features/account/use-local-work";
-import { useProfile } from "../../../../src/features/auth/profile-store";
-import { ResumeUploadsNote } from "../../../../src/features/auth/ResumeUploadsNote";
-import { ProfileQueuedLine } from "../../../../src/features/onboarding/components";
-import { AccountMark, PageIntro } from "../../../../src/features/projects/parts";
-import { useOrientationChoice } from "../../../../src/layout/orientation";
-import { ORIENTATION_CHOICES, orientationLabels } from "../../../../src/layout/orientation-policy";
+import { useAccount } from "@/auth/provider";
+import { useMe } from "@/data/api/me-provider";
+import { useLocalWork } from "@/features/account/use-local-work";
+import { useProfile } from "@/features/auth/profile-store";
+import { ResumeUploadsNote } from "@/features/auth/ResumeUploadsNote";
+import { ProfileQueuedLine } from "@/features/onboarding/components";
+import { AccountMark, PageIntro } from "@/features/projects/parts";
+import { useOrientationChoice } from "@/layout/orientation";
+import { ORIENTATION_CHOICES, orientationLabels } from "@/layout/orientation-policy";
 import {
 	Button,
 	FactsList,
@@ -23,7 +23,7 @@ import {
 	Text,
 	type Theme,
 	useStyles,
-} from "../../../../src/ui";
+} from "@/ui";
 
 function accountStyles(t: Theme) {
 	return StyleSheet.create({

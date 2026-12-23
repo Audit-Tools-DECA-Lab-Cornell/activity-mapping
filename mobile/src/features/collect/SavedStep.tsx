@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
-import { shortLabel } from "../../domain/labels";
-import { roundLabel } from "../../domain/rounds";
-import type { SiteZone } from "../../maps/sample-site";
-import type { SessionSave } from "../../session/provider";
-import { Button, FactsList, Icon, Island, Mono, Text, TextLink, type Theme, useStyles, useTheme } from "../../ui";
+import { shortLabel } from "@/domain/labels";
+import { roundLabel } from "@/domain/rounds";
+import type { SiteZone } from "@/maps/sample-site";
+import type { SessionSave } from "@/session/provider";
+import { Button, FactsList, Icon, Island, Mono, Text, TextLink, type Theme, useStyles, useTheme } from "@/ui";
 
 type Props = {
 	readonly save: SessionSave;

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import type { FormDefinition } from "../../forms/definition";
-import { answerSummary, exportAnswers, isAnswered, type ReviewProblem, visibleQuestions } from "../../forms/engine";
-import type { SessionState } from "../../forms/session";
-import { Button, Icon, Mono, Note, Text, TextLink, type Theme, useStyles, useTheme } from "../../ui";
+import type { FormDefinition } from "@/forms/definition";
+import { answerSummary, exportAnswers, isAnswered, type ReviewProblem, visibleQuestions } from "@/forms/engine";
+import type { SessionState } from "@/forms/session";
+import { Button, Icon, Mono, Note, Text, TextLink, type Theme, useStyles, useTheme } from "@/ui";
 
 type Props = {
 	readonly form: FormDefinition;

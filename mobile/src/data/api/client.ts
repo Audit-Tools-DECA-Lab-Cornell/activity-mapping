@@ -9,7 +9,7 @@ import {
 	type PackageDetail,
 	packageDetailSchema,
 	sitesSchema,
-} from "../../packages/hosted/schemas";
+} from "@/packages/hosted/schemas";
 import { ApiError, readApiError } from "./errors";
 import {
 	type Identity,

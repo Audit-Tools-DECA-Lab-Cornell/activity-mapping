@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { coordinateSchema } from "../../domain/observation";
-import { mapColorSchema } from "../../maps/map-colors";
+import { coordinateSchema } from "@/domain/observation";
+import { mapColorSchema } from "@/maps/map-colors";
 import { boundFormsSchema, boundManifestSchema, boundZoneSchema, sha256Schema } from "./bound-manifest";
 
 export const manifestSchema = boundManifestSchema;

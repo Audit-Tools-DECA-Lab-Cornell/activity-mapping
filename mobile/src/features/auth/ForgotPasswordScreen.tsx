@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, type TextInput as NativeTextInput, StyleSheet } from "react-native";
-import { useAccount } from "../../auth/provider";
-import { announce, Button, Field, Note, TextInput, TextLink, type Theme, useHaptics, useStyles } from "../../ui";
+import { useAccount } from "@/auth/provider";
+import { announce, Button, Field, Note, TextInput, TextLink, type Theme, useHaptics, useStyles } from "@/ui";
 import { sendRecoveryCode } from "./auth-calls";
 import { AuthScreen, EMAIL_INPUT, firstParam } from "./parts";
 import { AUTH_MESSAGES, type AuthFailure, isEmail, stayingTitle } from "./rules";

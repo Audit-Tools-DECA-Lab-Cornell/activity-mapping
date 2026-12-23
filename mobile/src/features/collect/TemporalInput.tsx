@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { type DateTimeConfig, formatTemporalValue } from "../../forms/temporal";
-import { Button, Text, TextInput } from "../../ui";
+import { type DateTimeConfig, formatTemporalValue } from "@/forms/temporal";
+import { Button, Text, TextInput } from "@/ui";
 import { temporalDraftText, temporalDraftValue } from "./temporal-draft";
 import { parseTemporalInput } from "./temporal-input";
 

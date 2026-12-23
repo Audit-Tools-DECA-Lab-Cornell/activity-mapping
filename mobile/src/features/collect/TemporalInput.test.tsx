@@ -1,12 +1,12 @@
 import { act, create } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
-import { parseFormDefinition } from "../../forms/definition";
-import { reviewProblems } from "../../forms/engine";
-import { reduceSession, startSession } from "../../forms/session";
-import type { DateTimeConfig } from "../../forms/temporal";
+import { parseFormDefinition } from "@/forms/definition";
+import { reviewProblems } from "@/forms/engine";
+import { reduceSession, startSession } from "@/forms/session";
+import type { DateTimeConfig } from "@/forms/temporal";
 import { TemporalInput } from "./TemporalInput";
 
-vi.mock("../../ui", () => ({ TextInput: "Input", Text: "Text", Button: "Button" }));
+vi.mock("@/ui", () => ({ TextInput: "Input", Text: "Text", Button: "Button" }));
 for (const [mode, raw] of [
 	["time", "13:00:00"],
 	["date", "2026-10-24"],

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { coordinateSchema } from "../../domain/observation";
+import { coordinateSchema } from "@/domain/observation";
 
 export const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/);
 export const boundFormSchema = z.strictObject({

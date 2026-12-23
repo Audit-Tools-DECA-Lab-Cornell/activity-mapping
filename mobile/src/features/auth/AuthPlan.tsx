@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
-import { mapPalettes } from "../../maps/palette";
-import { type Theme, useStyles } from "../../ui";
+import { mapPalettes } from "@/maps/palette";
+import { type Theme, useStyles } from "@/ui";
 import { type PlanPoint, RIVERSIDE_PLAN, WELCOME_MARKERS, WELCOME_VIEW } from "./plan";
 
 /** Hairlines, zone dashes and markers, in points on screen: they keep their size whatever the width. */

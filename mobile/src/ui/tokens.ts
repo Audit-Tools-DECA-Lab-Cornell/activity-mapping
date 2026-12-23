@@ -1,5 +1,5 @@
+import contour from "@contracts/contour.json";
 import { Easing } from "react-native-reanimated";
-import contour from "../../../contracts/contour.json";
 
 /**
  * Contour, the Activity Maps design system, read from `contracts/contour.json` — the same contract the web

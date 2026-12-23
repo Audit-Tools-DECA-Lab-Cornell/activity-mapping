@@ -1,4 +1,4 @@
-import { useFieldSession } from "../../session/provider";
+import { useFieldSession } from "@/session/provider";
 import { useQueue } from "../preview/data-source";
 import type { LocalWork } from "./leaving";
 

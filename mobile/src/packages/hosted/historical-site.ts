@@ -1,4 +1,4 @@
-import type { ApiClient } from "../../data/api/client";
+import type { ApiClient } from "@/data/api/client";
 import type { HostedSite } from "./schemas";
 
 /** Read the exact package metadata; the site's current pointer remains discovery metadata. */

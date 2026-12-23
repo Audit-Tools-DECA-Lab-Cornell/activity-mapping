@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { answerColumns, codebookFor, RECORD_COLUMNS } from "../src/lib/export/columns.ts";
+import { answerColumns, codebookFor, RECORD_COLUMNS } from "@/lib/export/columns.ts";
 
 const answers = [
 	{ questionId: "observer_initials", label: "Observer initials", value: "JL", exportColumn: "observer" },

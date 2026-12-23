@@ -12,9 +12,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { createApiClient } from "../../data/api/client";
-import { initializeDatabase } from "../../storage/observation-store";
-import { adapter } from "../../storage/package-store.fixture";
+import { createApiClient } from "@/data/api/client";
+import { initializeDatabase } from "@/storage/observation-store";
+import { adapter } from "@/storage/package-store.fixture";
 import { boundFixture, boundManifest, ids } from "./bound-fixture.test-helper";
 import type { ImmutablePackageFiles } from "./installation";
 import { PackageOperations, type PackageRuntime } from "./operations";

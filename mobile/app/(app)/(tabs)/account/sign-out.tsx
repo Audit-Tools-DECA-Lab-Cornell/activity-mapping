@@ -1,11 +1,11 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useAccount } from "../../../../src/auth/provider";
-import { signOutWarning } from "../../../../src/features/account/leaving";
-import { useLocalWork } from "../../../../src/features/account/use-local-work";
-import { useSignOutHere } from "../../../../src/features/account/use-sign-out";
-import { PageIntro } from "../../../../src/features/projects/parts";
+import { useAccount } from "@/auth/provider";
+import { signOutWarning } from "@/features/account/leaving";
+import { useLocalWork } from "@/features/account/use-local-work";
+import { useSignOutHere } from "@/features/account/use-sign-out";
+import { PageIntro } from "@/features/projects/parts";
 import {
 	announce,
 	Button,
@@ -18,7 +18,7 @@ import {
 	type Theme,
 	useHaptics,
 	useStyles,
-} from "../../../../src/ui";
+} from "@/ui";
 
 function signOutStyles(t: Theme) {
 	return StyleSheet.create({

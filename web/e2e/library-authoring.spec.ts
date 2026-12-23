@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { RawDefinition, RawQuestion } from "../src/features/forms/raw";
-import { blankDefinition } from "../src/features/forms/starter";
-import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
+import type { RawDefinition, RawQuestion } from "@/features/forms/raw";
+import { blankDefinition } from "@/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "@/lib/forms/definition";
+
 import { api } from "./support/api";
 import { authFile } from "./support/auth";
 import {
@@ -319,9 +320,9 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await page.goto(projectPath("library/variables/new?level=project"));
 		await main(page).getByRole("button", { name: "Continue" }).click();
 		await fillNew(page, code, "Synthetic held create");
-		let arrive = () => {};
+		let arrive = () => { };
 		const arrived = new Promise<void>(resolve => (arrive = resolve));
-		let release = () => {};
+		let release = () => { };
 		const released = new Promise<void>(resolve => (release = resolve));
 		await page.route(
 			url => url.pathname === projectPath("library/variables/new"),

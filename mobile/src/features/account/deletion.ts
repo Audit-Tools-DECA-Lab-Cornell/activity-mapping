@@ -1,5 +1,5 @@
-import type { AccountDeletion } from "../../data/api/client";
-import { ApiError } from "../../data/api/errors";
+import type { AccountDeletion } from "@/data/api/client";
+import { ApiError } from "@/data/api/errors";
 
 /**
  * Delete account (MOB-07), as the web does it (`web/src/features/account/deletion.ts`, BE-08):

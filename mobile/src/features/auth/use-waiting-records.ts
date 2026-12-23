@@ -1,8 +1,8 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { type AccountSummary, readAccountSummaries } from "../../auth/account-summaries";
-import { useAccount } from "../../auth/provider";
-import { connection } from "../../sync/config";
+import { type AccountSummary, readAccountSummaries } from "@/auth/account-summaries";
+import { useAccount } from "@/auth/provider";
+import { connection } from "@/sync/config";
 import { PREVIEW_ACCOUNT, useDataSource, useQueue } from "../preview";
 import { useGate } from "./gate";
 

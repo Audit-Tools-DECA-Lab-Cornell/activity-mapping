@@ -1,8 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion } from "react-native-reanimated";
 import Svg, { Ellipse, Line, Path } from "react-native-svg";
-import type { MapBase } from "../../maps/palette";
-import { mapPalettes } from "../../maps/palette";
+import type { MapBase } from "@/maps/palette";
+import { mapPalettes } from "@/maps/palette";
 
 /**
  * The placement marks, after the iPhone Maps "choose a point" pattern Janet asked for: an × sits

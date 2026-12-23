@@ -1,5 +1,5 @@
-import type { HostedDownload } from "../../packages/hosted/provider";
-import type { HostedSite } from "../../packages/hosted/schemas";
+import type { HostedDownload } from "@/packages/hosted/provider";
+import type { HostedSite } from "@/packages/hosted/schemas";
 import { PACKAGE_ASSETS, type PreviewSite } from "./fixtures";
 
 /**

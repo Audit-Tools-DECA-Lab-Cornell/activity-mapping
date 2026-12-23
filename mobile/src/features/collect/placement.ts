@@ -1,7 +1,7 @@
-import type { Coordinate } from "../../domain/observation";
-import { coveringZones, nearEdge } from "../../maps/geometry";
-import type { SiteZone } from "../../maps/sample-site";
-import type { IconName, StateTone } from "../../ui";
+import type { Coordinate } from "@/domain/observation";
+import { coveringZones, nearEdge } from "@/maps/geometry";
+import type { SiteZone } from "@/maps/sample-site";
+import type { IconName, StateTone } from "@/ui";
 
 /**
  * Where the cross is against the session's zone S and the zones that cover it, C (UI plan MUI-3):

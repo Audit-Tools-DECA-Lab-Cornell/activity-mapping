@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { SessionAction, SessionDestination, SessionStep } from "../../forms/session";
+import type { SessionAction, SessionDestination, SessionStep } from "@/forms/session";
 
 /** How long a chosen single answer shows before the next question (Contour `base`). */
 export const AUTO_ADVANCE_MS = 160;

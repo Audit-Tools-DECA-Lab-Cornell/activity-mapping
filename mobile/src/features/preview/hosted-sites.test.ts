@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { boundFixture } from "../../packages/hosted/bound-fixture.test-helper";
-import { siteSchema } from "../../packages/hosted/schemas";
+import { boundFixture } from "@/packages/hosted/bound-fixture.test-helper";
+import { siteSchema } from "@/packages/hosted/schemas";
 import { downloadsSummary, siteSubtitle } from "../projects/readiness";
 import { hostedDownload, hostedPreviewSite } from "./hosted-sites";
 

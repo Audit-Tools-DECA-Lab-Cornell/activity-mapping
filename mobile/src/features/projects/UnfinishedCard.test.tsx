@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Recovered } from "../../packages/zone-read-models";
-import { takeAlerts, takeAnnouncements, takeNavigation } from "../../ui/native.fixture";
-import { isDisabled, render } from "../../ui/screen.fixture";
+import type { Recovered } from "@/packages/zone-read-models";
+import { takeAlerts, takeAnnouncements, takeNavigation } from "@/ui/native.fixture";
+import { isDisabled, render } from "@/ui/screen.fixture";
 import { ParkedDrafts, UnfinishedCard, UnreadableDraftCard, useUnfinished } from "./UnfinishedCard";
 
-vi.mock("react-native", async () => (await import("../../ui/native.fixture")).reactNative);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
-vi.mock("expo-router", async () => (await import("../../ui/native.fixture")).router);
+vi.mock("react-native", async () => (await import("@/ui/native.fixture")).reactNative);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
+vi.mock("expo-router", async () => (await import("@/ui/native.fixture")).router);
 
 // The data layer's MOB-33 hooks, as the cards read them: the test sets the drafts and records each call.
 const data = vi.hoisted(() => ({
@@ -33,7 +33,7 @@ const data = vi.hoisted(() => ({
 	downloads: {} as Record<string, unknown>,
 	calls: [] as string[],
 }));
-vi.mock("../../packages/hosted/context", () => ({
+vi.mock("@/packages/hosted/context", () => ({
 	useHostedSites: () => ({
 		sites: {},
 		installed: [],
@@ -42,11 +42,11 @@ vi.mock("../../packages/hosted/context", () => ({
 		downloads: data.downloads,
 	}),
 }));
-vi.mock("../../ui/OnlineIndicator", () => ({
+vi.mock("@/ui/OnlineIndicator", () => ({
 	OnlineIndicator: () => null,
 	useOnline: () => data.online,
 }));
-vi.mock("../../packages/zone-read-models", () => ({
+vi.mock("@/packages/zone-read-models", () => ({
 	useRecoveredDraft: () => ({
 		active: data.active,
 		parked: data.parked,
@@ -75,7 +75,7 @@ vi.mock("../../packages/zone-read-models", () => ({
 		},
 	}),
 }));
-vi.mock("../../session/provider", () => ({
+vi.mock("@/session/provider", () => ({
 	useFieldSession: () => ({
 		recovered: data.occupied ? { id: "draft-1", binding: {} } : null,
 		inProgress: data.inProgress,

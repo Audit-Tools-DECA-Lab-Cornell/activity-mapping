@@ -1,5 +1,5 @@
-import { type RoundType, roundLabel } from "../../domain/rounds";
-import type { PackageFacts } from "../../packages/open";
+import { type RoundType, roundLabel } from "@/domain/rounds";
+import type { PackageFacts } from "@/packages/open";
 import type { AssetState, SiteDownload } from "../preview/data-source";
 import { PACKAGE_ASSETS, type PreviewSite } from "../preview/fixtures";
 import { sizeLabel } from "./package-size";

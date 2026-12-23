@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { type TextInput as NativeTextInput, StyleSheet, View } from "react-native";
-import { useAccount } from "../../src/auth/provider";
-import { useMe } from "../../src/data/api/me-provider";
-import { useProfile } from "../../src/features/auth/profile-store";
-import { type SendOutcome, useProfileSync } from "../../src/features/auth/profile-sync";
-import { ProfileQueuedLine, RecordedAs, StepIntro } from "../../src/features/onboarding/components";
+import { useAccount } from "@/auth/provider";
+import { useMe } from "@/data/api/me-provider";
+import { useProfile } from "@/features/auth/profile-store";
+import { type SendOutcome, useProfileSync } from "@/features/auth/profile-sync";
+import { ProfileQueuedLine, RecordedAs, StepIntro } from "@/features/onboarding/components";
 import {
 	INITIALS_MAX,
 	initialsProblem,
@@ -14,11 +14,11 @@ import {
 	profileDefaults,
 	suggestInitials,
 	typedInitials,
-} from "../../src/features/onboarding/identity";
-import { joinCodeOf } from "../../src/features/onboarding/invitation";
-import { afterProfileStep } from "../../src/features/onboarding/pending-invitation";
-import { usePendingInvitation } from "../../src/features/onboarding/pending-invitation-store";
-import { Button, Field, Screen, ScreenHeader, StepBars, TextInput, type Theme, useStyles } from "../../src/ui";
+} from "@/features/onboarding/identity";
+import { joinCodeOf } from "@/features/onboarding/invitation";
+import { afterProfileStep } from "@/features/onboarding/pending-invitation";
+import { usePendingInvitation } from "@/features/onboarding/pending-invitation-store";
+import { Button, Field, Screen, ScreenHeader, StepBars, TextInput, type Theme, useStyles } from "@/ui";
 
 /** A name the account already carries, from sign-up metadata, to save typing it twice. */
 function accountName(metadata: Record<string, unknown> | undefined): string {

@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from "react-native";
-import type { SiteZone } from "../../maps/sample-site";
-import type { SessionSave } from "../../session/provider";
-import { Button, Mono, Note, type RadioOption, RadioRows, Text, TextLink, type Theme, useStyles } from "../../ui";
+import type { SiteZone } from "@/maps/sample-site";
+import type { SessionSave } from "@/session/provider";
+import { Button, Mono, Note, type RadioOption, RadioRows, Text, TextLink, type Theme, useStyles } from "@/ui";
 
 type Props = {
 	readonly zones: readonly SiteZone[];

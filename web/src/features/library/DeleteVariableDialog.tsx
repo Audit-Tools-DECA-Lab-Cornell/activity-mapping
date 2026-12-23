@@ -8,13 +8,13 @@ import { Dialog, DialogClose } from "@/components/contour/Dialog";
 import { Mono } from "@/components/contour/Mono";
 import { TextLink } from "@/components/contour/TextLink";
 import { useToast } from "@/components/contour/Toast";
+import { ActionNote } from "@/features/forms/ActionNote";
+import type { FormActionFailure } from "@/features/forms/result";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import { UNCONFIRMED_CHANGE_COPY } from "@/lib/api/errors";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { useHere } from "@/lib/useHere";
 
-import { ActionNote } from "../forms/ActionNote";
-import type { FormActionFailure } from "../forms/result";
 import { checkVariableAction, deleteVariableAction, type DeleteVariableResult } from "./actions";
 import type { Level, LibrarySite } from "./schema";
 import {

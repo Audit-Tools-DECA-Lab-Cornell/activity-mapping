@@ -1,28 +1,28 @@
+import ObservationsScreen from "@app/(app)/(tabs)/observations/index";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ObservationsScreen from "../../../app/(app)/(tabs)/observations/index";
-import { saveObservation } from "../../storage/observation-store";
-import { installPackage } from "../../storage/package-catalog";
-import { boundRecord, entry, memoryDatabase, otherOwner, owner } from "../../storage/package-store.fixture";
-import { PreferencesProvider } from "../../ui/preferences";
-import { ThemeProvider } from "../../ui/theme";
+import { saveObservation } from "@/storage/observation-store";
+import { installPackage } from "@/storage/package-catalog";
+import { boundRecord, entry, memoryDatabase, otherOwner, owner } from "@/storage/package-store.fixture";
+import { PreferencesProvider } from "@/ui/preferences";
+import { ThemeProvider } from "@/ui/theme";
 import { isHost, propsOf, stopsIn } from "./observations.fixture";
 
 vi.mock("react-native", async () => (await import("./observations.fixture")).nativeWithList);
 vi.mock("expo-router", async () => (await import("./observations.fixture")).routerWithRedirect);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
-vi.mock("../../ui/OnlineIndicator", async (importOriginal) => ({
-	...(await importOriginal<typeof import("../../ui/OnlineIndicator")>()),
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
+vi.mock("@/ui/OnlineIndicator", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/ui/OnlineIndicator")>()),
 	useOnline: () => true,
 }));
-vi.mock("../../data/api/me-provider", () => ({
+vi.mock("@/data/api/me-provider", () => ({
 	useMe: () => ({ profile: { display_name: "Mobile Observer", observer_initials: "MO" } }),
 }));
 vi.mock("../auth/profile-store", () => ({
@@ -40,10 +40,10 @@ const world = vi.hoisted(() => ({
 	calls: [] as string[],
 }));
 vi.mock("expo-sqlite", () => ({ useSQLiteContext: () => world.database }));
-vi.mock("../../auth/provider", () => ({
+vi.mock("@/auth/provider", () => ({
 	useAccount: () => ({ key: world.owner, ready: true }),
 }));
-vi.mock("../../sync/provider", () => ({
+vi.mock("@/sync/provider", () => ({
 	useSync: () => ({
 		revision: 0,
 		error: "",
@@ -55,8 +55,8 @@ vi.mock("../../sync/provider", () => ({
 		},
 	}),
 }));
-vi.mock("../../session/provider", async () => ({
-	shortLabel: (await import("../../domain/labels")).shortLabel,
+vi.mock("@/session/provider", async () => ({
+	shortLabel: (await import("@/domain/labels")).shortLabel,
 }));
 vi.mock("../preview/data-source", async () => {
 	const { useQueueForMode } = await import("../preview/queue");

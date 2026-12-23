@@ -1,12 +1,12 @@
 import { randomUUID } from "expo-crypto";
 import { useSQLiteContext } from "expo-sqlite";
 import { type PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAccount } from "../../auth/provider";
-import { type ApiClient, createApiClient } from "../../data/api/client";
-import { ApiError } from "../../data/api/errors";
-import { useMe } from "../../data/api/me-provider";
-import type { PackageIdentity } from "../../domain/package-binding";
-import { connection } from "../../platform/config";
+import { useAccount } from "@/auth/provider";
+import { type ApiClient, createApiClient } from "@/data/api/client";
+import { ApiError } from "@/data/api/errors";
+import { useMe } from "@/data/api/me-provider";
+import type { PackageIdentity } from "@/domain/package-binding";
+import { connection } from "@/platform/config";
 import { setPackageAccessOwner } from "./access";
 import { HostedContext, type HostedDownload } from "./context";
 import { apiPackageSource, devicePackageFiles, deviceSha256 } from "./device";

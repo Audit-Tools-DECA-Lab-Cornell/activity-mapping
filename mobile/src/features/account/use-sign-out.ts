@@ -1,7 +1,7 @@
 import { useCallback } from "react";
-import { removeAccountSummary, writeAccountSummary } from "../../auth/account-summaries";
-import { useAccount } from "../../auth/provider";
-import { connection } from "../../sync/config";
+import { removeAccountSummary, writeAccountSummary } from "@/auth/account-summaries";
+import { useAccount } from "@/auth/provider";
+import { connection } from "@/sync/config";
 import { type LocalWork, nothingWaits } from "./leaving";
 
 /**

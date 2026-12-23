@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { pointInZone, zoneBounds, zoneFeature } from "../../maps/geometry";
+import { pointInZone, zoneBounds, zoneFeature } from "@/maps/geometry";
 import { readArchive } from "./archive";
 import { boundFixture, boundLayers, boundManifest, ids } from "./bound-fixture.test-helper";
 import { hostedSitePackage } from "./build";

@@ -1,8 +1,8 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createApiClient } from "../../data/api/client";
-import type { LocalDatabase } from "../../storage/observation-store";
-import { listCatalog } from "../../storage/package-catalog";
+import { createApiClient } from "@/data/api/client";
+import type { LocalDatabase } from "@/storage/observation-store";
+import { listCatalog } from "@/storage/package-catalog";
 import { boundFixture, ids } from "./bound-fixture.test-helper";
 import type { HostedValue } from "./context";
 import type { ImmutablePackageFiles } from "./installation";
@@ -32,7 +32,7 @@ vi.mock("expo-sqlite", () => ({ useSQLiteContext: () => mocks.database }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => crypto.randomUUID() }));
 vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove: () => {} }) } }));
 // One object for each, so the provider's effects do not run again on every render.
-vi.mock("../../auth/provider", () => {
+vi.mock("@/auth/provider", () => {
 	const account = {
 		key: owner,
 		scope: { issuer },
@@ -48,10 +48,10 @@ vi.mock("../../auth/provider", () => {
 	};
 	return { useAccount: () => account };
 });
-vi.mock("../../data/api/me-provider", () => ({
+vi.mock("@/data/api/me-provider", () => ({
 	useMe: () => ({ projects: mocks.projects, profile: { user_id: ids.form } }),
 }));
-vi.mock("../../platform/config", () => ({ connection: { apiUrl: "https://api.example.test" } }));
+vi.mock("@/platform/config", () => ({ connection: { apiUrl: "https://api.example.test" } }));
 vi.mock("./device", () => ({
 	get devicePackageFiles() {
 		return mocks.files;

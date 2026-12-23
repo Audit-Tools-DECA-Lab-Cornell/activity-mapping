@@ -1,33 +1,33 @@
 import { readFileSync } from "node:fs";
+import TabsLayout from "@app/(app)/(tabs)/_layout";
+import ObservationsTab from "@app/(app)/(tabs)/observations/index";
 import { createElement } from "react";
 import { act, create } from "react-test-renderer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import TabsLayout from "../../../app/(app)/(tabs)/_layout";
-import ObservationsTab from "../../../app/(app)/(tabs)/observations/index";
-import { takeNavigation } from "../../ui/native.fixture";
-import { PreferencesProvider } from "../../ui/preferences";
-import { TabDock } from "../../ui/TabDock";
-import { ThemeProvider } from "../../ui/theme";
+import { takeNavigation } from "@/ui/native.fixture";
+import { PreferencesProvider } from "@/ui/preferences";
+import { TabDock } from "@/ui/TabDock";
+import { ThemeProvider } from "@/ui/theme";
 import { record, resetWorld, tabScreens, tabsBar, world } from "./observations.fixture";
 import { insideTabs, realRouteTree } from "./route-tree.fixture";
 
 vi.mock("react-native", async () => (await import("./observations.fixture")).nativeWithList);
 vi.mock("expo-router", async () => (await import("./observations.fixture")).routerWithRedirect);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
 vi.mock("../preview/data-source", async () => (await import("./observations.fixture")).dataSource);
-vi.mock("../../sync/provider", async () => (await import("./observations.fixture")).sync);
-vi.mock("../../ui/OnlineIndicator", async (importOriginal) => ({
-	...(await importOriginal<typeof import("../../ui/OnlineIndicator")>()),
+vi.mock("@/sync/provider", async () => (await import("./observations.fixture")).sync);
+vi.mock("@/ui/OnlineIndicator", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/ui/OnlineIndicator")>()),
 	useOnline: () => world.online,
 }));
-vi.mock("../../data/api/me-provider", () => ({
+vi.mock("@/data/api/me-provider", () => ({
 	useMe: () => ({ profile: { display_name: "Mobile Observer", observer_initials: "MO" } }),
 }));
 vi.mock("../auth/profile-store", () => ({

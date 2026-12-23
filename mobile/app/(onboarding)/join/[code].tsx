@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { useProfile } from "../../../src/features/auth/profile-store";
-import { JOIN_CODE_LENGTH, joinCodeOf } from "../../../src/features/onboarding/invitation";
+import { useProfile } from "@/features/auth/profile-store";
+import { JOIN_CODE_LENGTH, joinCodeOf } from "@/features/onboarding/invitation";
 
 /**
  * The invitation link, `decamark://join/DECA2026` (expo-router maps the app scheme onto routes). It

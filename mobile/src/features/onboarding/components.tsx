@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { Avatar, Icon, InnerPanel, StatusLine, Text, type Theme, useStyles, useTheme } from "../../ui";
+import { Avatar, Icon, InnerPanel, StatusLine, Text, type Theme, useStyles, useTheme } from "@/ui";
 import { useProfile } from "../auth/profile-store";
 import { PROFILE_QUEUED } from "../auth/profile-sync";
 import { useDataSource } from "../preview/data-source";

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Coordinate } from "../../domain/observation";
+import type { Coordinate } from "@/domain/observation";
 
 /**
  * Where the cross is, kept outside React state. The map reports its centre many times a second while

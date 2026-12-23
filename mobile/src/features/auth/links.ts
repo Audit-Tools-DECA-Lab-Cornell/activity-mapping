@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { announce } from "../../ui";
+import { announce } from "@/ui";
 
 /** The privacy information, on the deployed web workspace (Org 16). One page for both apps. */
 export const PRIVACY_URL = "https://decamark.vercel.app/privacy";

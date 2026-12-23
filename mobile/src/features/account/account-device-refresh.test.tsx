@@ -1,22 +1,22 @@
+import AccountScreen from "@app/(app)/(tabs)/account/index";
 import { act } from "react-test-renderer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import AccountScreen from "../../../app/(app)/(tabs)/account/index";
-import { saveObservation } from "../../storage/observation-store";
-import { installPackage } from "../../storage/package-catalog";
-import { boundRecord, entry, memoryDatabase, owner } from "../../storage/package-store.fixture";
-import { takeAlerts, takeAnnouncements, takeNavigation } from "../../ui/native.fixture";
-import { render } from "../../ui/screen.fixture";
+import { saveObservation } from "@/storage/observation-store";
+import { installPackage } from "@/storage/package-catalog";
+import { boundRecord, entry, memoryDatabase, owner } from "@/storage/package-store.fixture";
+import { takeAlerts, takeAnnouncements, takeNavigation } from "@/ui/native.fixture";
+import { render } from "@/ui/screen.fixture";
 
-vi.mock("react-native", async () => (await import("../../ui/native.fixture")).reactNative);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
-vi.mock("expo-router", async () => (await import("../../ui/native.fixture")).router);
+vi.mock("react-native", async () => (await import("@/ui/native.fixture")).reactNative);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
+vi.mock("expo-router", async () => (await import("@/ui/native.fixture")).router);
 
 /** What the Account screen reads: the real queue over a real table, a sync revision the test bumps. */
 const world = vi.hoisted(() => ({
@@ -29,7 +29,7 @@ const world = vi.hoisted(() => ({
 	reads: 0,
 }));
 vi.mock("expo-sqlite", () => ({ useSQLiteContext: () => world.database }));
-vi.mock("../../auth/provider", () => ({
+vi.mock("@/auth/provider", () => ({
 	useAccount: () => ({
 		key: world.owner,
 		ready: true,
@@ -37,7 +37,7 @@ vi.mock("../../auth/provider", () => ({
 		session: { user: { id: "50000000-0000-4000-8000-00000000000a" } },
 	}),
 }));
-vi.mock("../../sync/provider", async () => {
+vi.mock("@/sync/provider", async () => {
 	const { useSyncExternalStore } = await import("react");
 	return {
 		useSync: () => ({
@@ -52,7 +52,7 @@ vi.mock("../../sync/provider", async () => {
 		}),
 	};
 });
-vi.mock("../../session/provider", () => ({
+vi.mock("@/session/provider", () => ({
 	shortLabel: (id: string) => id.slice(-4),
 	useFieldSession: () => ({ recovered: null, inProgress: null, parked: [] }),
 }));
@@ -60,7 +60,7 @@ vi.mock("../preview/data-source", async () => {
 	const { useQueueForMode } = await import("../preview/queue");
 	return { useQueue: () => useQueueForMode("device") };
 });
-vi.mock("../../data/api/me-provider", () => ({
+vi.mock("@/data/api/me-provider", () => ({
 	useMe: () => ({ profile: { display_name: "Mobile Observer", observer_initials: "MO" } }),
 }));
 vi.mock("../auth/profile-store", () => ({
@@ -68,10 +68,10 @@ vi.mock("../auth/profile-store", () => ({
 }));
 vi.mock("../auth/ResumeUploadsNote", () => ({ ResumeUploadsNote: () => null }));
 vi.mock("../onboarding/components", () => ({ ProfileQueuedLine: () => null }));
-vi.mock("../../layout/orientation", () => ({ useOrientationChoice: () => ["device", () => null] }));
+vi.mock("@/layout/orientation", () => ({ useOrientationChoice: () => ["device", () => null] }));
 vi.mock("../projects/parts", async () => {
 	const { createElement } = await import("react");
-	const { Text } = await import("../../ui/Text");
+	const { Text } = await import("@/ui/Text");
 	return {
 		AccountMark: () => null,
 		PageIntro: ({ title }: { title: string }) => createElement(Text, null, title),

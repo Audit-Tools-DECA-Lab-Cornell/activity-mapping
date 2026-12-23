@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import type { Answers } from "../../forms/definition";
-import { isAnswered, visibleQuestions } from "../../forms/engine";
-import { useHostedSites } from "../../packages/hosted/context";
-import { type Recovered, useRecoveredDraft } from "../../packages/zone-read-models";
-import { useFieldSession } from "../../session/provider";
-import { announce, Button, Island, Text, TextLink, type Theme, useHaptics, useOnline, useStyles } from "../../ui";
+import type { Answers } from "@/forms/definition";
+import { isAnswered, visibleQuestions } from "@/forms/engine";
+import { useHostedSites } from "@/packages/hosted/context";
+import { type Recovered, useRecoveredDraft } from "@/packages/zone-read-models";
+import { useFieldSession } from "@/session/provider";
+import { announce, Button, Island, Text, TextLink, type Theme, useHaptics, useOnline, useStyles } from "@/ui";
 import { useDataSource } from "../preview/data-source";
 import { unfinishedSentence, unfinishedTitle } from "./readiness";
 import { type RecoveryAction, recoveryCard, redownloadProblem } from "./recovery";

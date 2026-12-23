@@ -1,4 +1,4 @@
-import type { ProjectedSite } from "../../lib/plan";
+import type { ProjectedSite } from "@/lib/plan";
 
 /**
  * Plans of map packages the browser has already drawn, so switching back to a map version does not read its

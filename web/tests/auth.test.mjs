@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
-import { safeNext } from "../src/lib/auth/navigation.ts";
-import { identitySchema } from "../src/lib/api/identity.ts";
+import { safeNext } from "@/lib/auth/navigation.ts";
+import { identitySchema } from "@/lib/api/identity.ts";
 
 for (const destination of [
 	"https://evil.example",
@@ -38,7 +38,7 @@ function worker(fetchResponse = async () => new Response("fresh", { headers: { "
 		put: async (request, response) => stored.set(typeof request === "string" ? request : request.url, response),
 		match: async request => stored.get(typeof request === "string" ? request : request.url)
 	};
-	const source = readFileSync(new URL("../src/lib/pwa/service-worker.js", import.meta.url), "utf8").replace(
+	const source = readFileSync(new URL("@/lib/pwa/service-worker.js", import.meta.url), "utf8").replace(
 		"__DECAMARK_BUILD_ID__",
 		"test-build"
 	);
@@ -196,7 +196,7 @@ for (const response of [
 }
 
 test("the proxy refreshes the sign-in on invitation pages without protecting them", () => {
-	const source = readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8");
+	const source = readFileSync(new URL("@/proxy.ts", import.meta.url), "utf8");
 	const matcher = source.slice(source.indexOf("matcher:"));
 	assert.match(matcher, /"\/invite"/);
 	assert.match(matcher, /"\/join"/);

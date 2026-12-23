@@ -12,7 +12,7 @@ import {
 	zonesOf,
 } from "./rows";
 
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
 
 const base: QueueRecord = {
 	id: "a1",

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAccount } from "../../auth/provider";
-import { createApiClient } from "../../data/api/client";
-import { ApiError } from "../../data/api/errors";
-import { connection } from "../../platform/config";
+import { useAccount } from "@/auth/provider";
+import { createApiClient } from "@/data/api/client";
+import { ApiError } from "@/data/api/errors";
+import { connection } from "@/platform/config";
 import { useDataSource } from "../preview/data-source";
 import {
 	type Invitation,

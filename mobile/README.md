@@ -322,6 +322,8 @@ was removed afterward; this does not establish the rest of the product acceptanc
 
 The collector uses local schema version 7, the pilot schema, including exact package references and parked drafts. Ordinary same-schema restarts preserve current work. See [the package lifecycle](PACKAGE-LIFECYCLE.md) for retention and recovery boundaries, and the next section for how the schema may change.
 
+**Scoped import aliases:** `tsconfig.json` provides `@/*` (maps to `./src/*` for `mobile/app` imports into `mobile/src` and deep internal `src/` paths with two or more parent levels), `@app/*` (maps to `./app/*` for route tests and test fixtures), and `@contracts/*` (maps to `../contracts/*` for shared contracts JSON modules). Local imports (`./` and `../` neighbors), filesystem/Node configs (`app.config.ts`, `scripts/contracts-forms.mts`), `new URL(..., import.meta.url)` references, test-only public configuration JSON imports (`config-schema.test.ts`), and code shared with web (`src/forms/{definition,engine,temporal}.ts`) remain relative. Vitest resolves aliases via `mobile/vitest.config.mts`, while Expo SDK 57 / Metro resolves them natively and watches `../contracts/`.
+
 ### Collector database versions (D31, MOB-44)
 
 Version 7 is the last schema ever created by a reset. From the first pilot build the rule is:

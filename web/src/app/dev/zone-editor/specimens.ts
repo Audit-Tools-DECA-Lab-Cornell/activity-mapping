@@ -1,3 +1,5 @@
+import cases from "@contracts/zones/geometry.cases.json";
+
 import { parseSite, type ProjectedSite, projectSite, type SiteFeature } from "@/lib/plan";
 import {
 	type DraftZone,
@@ -7,8 +9,6 @@ import {
 	rectangleRing,
 	type ZoneGeometry
 } from "@/lib/zones/geometry";
-
-import cases from "../../../../../contracts/zones/geometry.cases.json";
 
 /**
  * Shapes for the zone editor specimen (`/dev/zone-editor`, UI plan 6.6): the contract's authored geometry
@@ -194,12 +194,12 @@ export function specimenSets(fallCreek: SpecimenLayers | null): SpecimenSet[] {
 			const trees: SiteFeature[] = (fallCreek.trees?.features ?? []).flatMap((feature, index) =>
 				(feature.geometry as { type?: string } | null)?.type === "Point"
 					? [
-							{
-								type: "Feature",
-								properties: { kind: "tree", id: `tree-${index + 1}` },
-								geometry: feature.geometry
-							} as SiteFeature
-						]
+						{
+							type: "Feature",
+							properties: { kind: "tree", id: `tree-${index + 1}` },
+							geometry: feature.geometry
+						} as SiteFeature
+					]
 					: []
 			);
 			sets.push({

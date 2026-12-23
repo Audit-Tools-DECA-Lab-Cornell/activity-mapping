@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { placesPoints, ROUND_TYPES, ROUNDS, type RoundType } from "../../../../../../src/domain/rounds";
-import { useSite } from "../../../../../../src/features/preview";
-import { PageIntro, useAccountInitials } from "../../../../../../src/features/projects/parts";
-import { startBlock } from "../../../../../../src/features/projects/recovery";
-import { UnfinishedCard, useUnfinished } from "../../../../../../src/features/projects/UnfinishedCard";
-import { briefVersionNote } from "../../../../../../src/features/projects/versions";
-import { useHostedSites } from "../../../../../../src/packages/hosted/context";
-import { useRecoveredDraft, useSiteVersions } from "../../../../../../src/packages/zone-read-models";
-import { useFieldSession } from "../../../../../../src/session/provider";
-import { offersRound } from "../../../../../../src/session/round-forms";
+import { placesPoints, ROUND_TYPES, ROUNDS, type RoundType } from "@/domain/rounds";
+import { useSite } from "@/features/preview";
+import { PageIntro, useAccountInitials } from "@/features/projects/parts";
+import { startBlock } from "@/features/projects/recovery";
+import { UnfinishedCard, useUnfinished } from "@/features/projects/UnfinishedCard";
+import { briefVersionNote } from "@/features/projects/versions";
+import { useHostedSites } from "@/packages/hosted/context";
+import { useRecoveredDraft, useSiteVersions } from "@/packages/zone-read-models";
+import { useFieldSession } from "@/session/provider";
+import { offersRound } from "@/session/round-forms";
 import {
 	Button,
 	Field,
@@ -32,7 +32,7 @@ import {
 	useHaptics,
 	useStyles,
 	useTheme,
-} from "../../../../../../src/ui";
+} from "@/ui";
 
 /** The answer every form stamps the observer code into (`observer` in its export). */
 const OBSERVER_COLUMN = "observer";

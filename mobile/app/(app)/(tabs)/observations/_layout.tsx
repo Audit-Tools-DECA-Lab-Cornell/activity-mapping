@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useTheme } from "../../../../src/ui";
+import { useTheme } from "@/ui";
 
 /** The Observations tab's stack: the list of every record on this device. The dock stays. */
 export default function ObservationsLayout() {

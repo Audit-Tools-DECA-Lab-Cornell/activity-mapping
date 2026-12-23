@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, type LayoutChangeEvent, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
-import { type Act, type FormDefinition, isObserverQuestion } from "../../forms/definition";
-import type { ResolvedQuestion } from "../../forms/engine";
-import type { SessionState } from "../../forms/session";
+import { type Act, type FormDefinition, isObserverQuestion } from "@/forms/definition";
+import type { ResolvedQuestion } from "@/forms/engine";
+import type { SessionState } from "@/forms/session";
 import {
 	AnswerGrid,
 	AnswerTile,
@@ -16,7 +16,7 @@ import {
 	useHaptics,
 	useStyles,
 	useTheme,
-} from "../../ui";
+} from "@/ui";
 import { caretRow, type MeasuredLine } from "./caret-line";
 import { QuestionValueInput } from "./QuestionValueInput";
 

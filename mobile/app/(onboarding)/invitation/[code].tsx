@@ -1,10 +1,10 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useMe } from "../../../src/data/api/me-provider";
-import { useProfile } from "../../../src/features/auth/profile-store";
-import { ScopeList, StepIntro } from "../../../src/features/onboarding/components";
-import { useFinishOnboarding } from "../../../src/features/onboarding/finish";
+import { useMe } from "@/data/api/me-provider";
+import { useProfile } from "@/features/auth/profile-store";
+import { ScopeList, StepIntro } from "@/features/onboarding/components";
+import { useFinishOnboarding } from "@/features/onboarding/finish";
 import {
 	formatExpiry,
 	type InvitationLookup,
@@ -18,9 +18,9 @@ import {
 	SHORT_CODE,
 	scopeTitle,
 	splitMessage,
-} from "../../../src/features/onboarding/invitation";
-import { useForgetInvitationOnLeave } from "../../../src/features/onboarding/pending-invitation-store";
-import { useInvitationLookup, useInvitations } from "../../../src/features/onboarding/use-invitations";
+} from "@/features/onboarding/invitation";
+import { useForgetInvitationOnLeave } from "@/features/onboarding/pending-invitation-store";
+import { useInvitationLookup, useInvitations } from "@/features/onboarding/use-invitations";
 import {
 	announce,
 	Button,
@@ -38,7 +38,7 @@ import {
 	useHaptics,
 	useStyles,
 	useTheme,
-} from "../../../src/ui";
+} from "@/ui";
 
 /** Back to the code, kept in the field: the join step already in the stack, or a fresh one after a link. */
 function toDifferentCode(code: string) {

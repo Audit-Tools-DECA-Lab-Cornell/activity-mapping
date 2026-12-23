@@ -1,7 +1,7 @@
+import cases from "@contracts/forms/definition.cases.json";
+import playDefinition from "@contracts/forms/janet-test-v1.json";
 import { describe, expect, it } from "vitest";
-import cases from "../../../../contracts/forms/definition.cases.json";
-import playDefinition from "../../../../contracts/forms/janet-test-v1.json";
-import { formForRound } from "../../session/round-forms";
+import { formForRound } from "@/session/round-forms";
 import { boundFixture, ids } from "./bound-fixture.test-helper";
 import { cachedForm } from "./form-upgrade";
 import { installVerifiedPackage, packageIdentity, readInstalledPackage } from "./installation";

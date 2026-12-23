@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { type TextInput as NativeTextInput, StyleSheet, View } from "react-native";
-import { useMe } from "../../../../src/data/api/me-provider";
-import { ScopeList } from "../../../../src/features/onboarding/components";
+import { useMe } from "@/data/api/me-provider";
+import { ScopeList } from "@/features/onboarding/components";
 import {
 	formatExpiry,
 	type Invitation,
@@ -14,14 +14,11 @@ import {
 	roleLabel,
 	roleScope,
 	scopeTitle,
-} from "../../../../src/features/onboarding/invitation";
-import {
-	forgetInvitation,
-	useForgetInvitationOnLeave,
-} from "../../../../src/features/onboarding/pending-invitation-store";
-import { useInvitations } from "../../../../src/features/onboarding/use-invitations";
-import { useDataSource } from "../../../../src/features/preview";
-import { PageIntro, PreviewData } from "../../../../src/features/projects/parts";
+} from "@/features/onboarding/invitation";
+import { forgetInvitation, useForgetInvitationOnLeave } from "@/features/onboarding/pending-invitation-store";
+import { useInvitations } from "@/features/onboarding/use-invitations";
+import { useDataSource } from "@/features/preview";
+import { PageIntro, PreviewData } from "@/features/projects/parts";
 import {
 	announce,
 	Button,
@@ -36,7 +33,7 @@ import {
 	type Theme,
 	useHaptics,
 	useStyles,
-} from "../../../../src/ui";
+} from "@/ui";
 
 function joinStyles(t: Theme) {
 	return StyleSheet.create({

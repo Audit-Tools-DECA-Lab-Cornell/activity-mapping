@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Icon, PRESSED_OPACITY, Text, type Theme, useStyles, useTheme } from "../../ui";
+import { Icon, PRESSED_OPACITY, Text, type Theme, useStyles, useTheme } from "@/ui";
 import { ALL_ZONES } from "./rows";
 
 export type ZoneChipsProps = {

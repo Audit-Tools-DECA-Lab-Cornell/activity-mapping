@@ -1,4 +1,4 @@
-import { type FormDefinition, UnknownSchemaVersionError } from "../../forms/definition";
+import { type FormDefinition, UnknownSchemaVersionError } from "@/forms/definition";
 import { PackageArchiveError, readArchive } from "./archive";
 import { cachedForm } from "./form-upgrade";
 import { packageCamera } from "./package-camera";

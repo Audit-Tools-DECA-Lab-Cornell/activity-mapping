@@ -1,10 +1,10 @@
 import type { StyleSpecification } from "@maplibre/maplibre-react-native";
 import type { FeatureCollection } from "geojson";
-import type { PackageIdentity } from "../../domain/package-binding";
-import type { FormDefinition } from "../../forms/definition";
-import { colorProperties, mapColorPaint, mapColorSchema } from "../../maps/map-colors";
-import { hexWithAlpha, type MapPalette, type MapPaletteKey, mapPalettes } from "../../maps/palette";
-import type { SiteZone } from "../../maps/sample-site";
+import type { PackageIdentity } from "@/domain/package-binding";
+import type { FormDefinition } from "@/forms/definition";
+import { colorProperties, mapColorPaint, mapColorSchema } from "@/maps/map-colors";
+import { hexWithAlpha, type MapPalette, type MapPaletteKey, mapPalettes } from "@/maps/palette";
+import type { SiteZone } from "@/maps/sample-site";
 import type { LayerPaint, PackageLayer, SitePackage } from "../site-package";
 import { boundFeatureSchema } from "./bound-manifest";
 import { packageCamera } from "./package-camera";

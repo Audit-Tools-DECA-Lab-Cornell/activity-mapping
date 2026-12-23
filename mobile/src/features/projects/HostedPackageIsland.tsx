@@ -1,18 +1,7 @@
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import { useSiteVersions } from "../../packages/zone-read-models";
-import {
-	announce,
-	Button,
-	Island,
-	Note,
-	ProgressBar,
-	StateBadge,
-	Text,
-	TextLink,
-	type Theme,
-	useStyles,
-} from "../../ui";
+import { useSiteVersions } from "@/packages/zone-read-models";
+import { announce, Button, Island, Note, ProgressBar, StateBadge, Text, TextLink, type Theme, useStyles } from "@/ui";
 import { sizeLabel } from "./recovery";
 import { checkedLine, referencesSentence, versionView } from "./versions";
 

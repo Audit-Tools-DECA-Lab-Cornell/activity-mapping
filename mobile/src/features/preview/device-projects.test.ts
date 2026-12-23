@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { identitySchema } from "../../data/api/identity";
+import { identitySchema } from "@/data/api/identity";
 import { deviceProjects, FALLBACK_ORG } from "./device-projects";
 import { PREVIEW_PROJECTS } from "./fixtures";
 

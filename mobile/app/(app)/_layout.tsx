@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useTheme } from "../../src/ui";
+import { useTheme } from "@/ui";
 
 /** The tabs sit under collect and the Explain sheet, so back and a closed sheet return to them. */
 export const unstable_settings = { initialRouteName: "(tabs)" };

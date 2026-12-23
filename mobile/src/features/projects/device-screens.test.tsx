@@ -1,25 +1,25 @@
+import ProjectScreen from "@app/(app)/(tabs)/(projects)/[project]";
+import SiteScreen from "@app/(app)/(tabs)/(projects)/[project]/[site]";
+import BriefScreen from "@app/(app)/(tabs)/(projects)/[project]/[site]/brief";
+import ProjectsHome from "@app/(app)/(tabs)/(projects)/index";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ProjectScreen from "../../../app/(app)/(tabs)/(projects)/[project]";
-import SiteScreen from "../../../app/(app)/(tabs)/(projects)/[project]/[site]";
-import BriefScreen from "../../../app/(app)/(tabs)/(projects)/[project]/[site]/brief";
-import ProjectsHome from "../../../app/(app)/(tabs)/(projects)/index";
-import { janetInventoryV1 } from "../../forms/janet-inventory-v1.test-helper";
-import { janetTestV1 } from "../../forms/janet-test-v1.test-helper";
-import { startSession } from "../../forms/session";
-import type { SitePackage } from "../../packages/site-package";
-import type { Recovered, SiteVersions } from "../../packages/zone-read-models";
-import { identity } from "../../storage/package-store.fixture";
-import { isDisabled, render } from "../../ui/screen.fixture";
+import { janetInventoryV1 } from "@/forms/janet-inventory-v1.test-helper";
+import { janetTestV1 } from "@/forms/janet-test-v1.test-helper";
+import { startSession } from "@/forms/session";
+import type { SitePackage } from "@/packages/site-package";
+import type { Recovered, SiteVersions } from "@/packages/zone-read-models";
+import { identity } from "@/storage/package-store.fixture";
+import { isDisabled, render } from "@/ui/screen.fixture";
 
-vi.mock("react-native", async () => (await import("../../ui/native.fixture")).reactNative);
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
-vi.mock("react-native-safe-area-context", async () => (await import("../../ui/native.fixture")).safeArea);
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
+vi.mock("react-native", async () => (await import("@/ui/native.fixture")).reactNative);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
+vi.mock("react-native-safe-area-context", async () => (await import("@/ui/native.fixture")).safeArea);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
 
 // Device data, as the screens read it: one project with one hosted site (Fall Creek, three zones),
 // map v1 verified on this device and map v2 published. The data layer's hooks are stood in for;
@@ -33,7 +33,7 @@ const data = vi.hoisted(() => ({
 	opened: [] as string[],
 }));
 vi.mock("expo-router", async () => ({
-	...(await import("../../ui/native.fixture")).router,
+	...(await import("@/ui/native.fixture")).router,
 	useLocalSearchParams: () => data.params,
 }));
 
@@ -66,7 +66,7 @@ vi.mock("../preview", () => ({
 	useSite: (id: string) => (id === site.id ? site : undefined),
 }));
 vi.mock("../preview/data-source", () => ({ useDataSource: () => ({ mode: data.mode }) }));
-vi.mock("../../data/api/me-provider", () => ({
+vi.mock("@/data/api/me-provider", () => ({
 	useMe: () => ({ ready: true, error: null, profile: null }),
 }));
 vi.mock("../auth/profile-store", () => ({ useProfile: () => ({ initials: "QA", name: "Quinn" }) }));
@@ -79,14 +79,14 @@ vi.mock("../auth/ResumeUploadsNote", () => ({ ResumeUploadsNote: () => null }));
 vi.mock("../onboarding/pending-invitation-note", () => ({
 	PendingInvitationProjectsNote: () => null,
 }));
-vi.mock("../../packages/hosted/context", () => ({
+vi.mock("@/packages/hosted/context", () => ({
 	useHostedSites: () => ({
 		sites: { "proj-1": [{ site_id: "site-1", name: "Fall Creek" }] },
 		installed: [],
 		downloads: {},
 	}),
 }));
-vi.mock("../../packages/zone-read-models", () => ({
+vi.mock("@/packages/zone-read-models", () => ({
 	siteVersionSnapshot: () => data.versions,
 	useSiteVersions: () => data.versions,
 	useRecoveredDraft: () => ({
@@ -102,8 +102,8 @@ vi.mock("../../packages/zone-read-models", () => ({
 		redownload: async () => {},
 	}),
 }));
-vi.mock("../../session/provider", () => ({ useFieldSession: () => data.session }));
-vi.mock("../../packages/open", () => ({ packageFacts: () => null }));
+vi.mock("@/session/provider", () => ({ useFieldSession: () => data.session }));
+vi.mock("@/packages/open", () => ({ packageFacts: () => null }));
 
 const MB = 1024 * 1024;
 const none = { unfinished: 0, unsent: 0, attention: 0, retained: 0, openSession: false };

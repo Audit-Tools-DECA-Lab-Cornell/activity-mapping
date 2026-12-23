@@ -2,14 +2,14 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, BackHandler, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { shortLabel } from "../../domain/labels";
-import { placesPoints, roundLabel } from "../../domain/rounds";
-import { visibleQuestions } from "../../forms/engine";
-import { useLayout } from "../../layout/use-layout";
-import { useMapBase } from "../../maps/palette";
-import type { SiteZone } from "../../maps/sample-site";
-import { useFieldSession } from "../../session/provider";
-import { useObservations } from "../../storage/use-observations";
+import { shortLabel } from "@/domain/labels";
+import { placesPoints, roundLabel } from "@/domain/rounds";
+import { visibleQuestions } from "@/forms/engine";
+import { useLayout } from "@/layout/use-layout";
+import { useMapBase } from "@/maps/palette";
+import type { SiteZone } from "@/maps/sample-site";
+import { useFieldSession } from "@/session/provider";
+import { useObservations } from "@/storage/use-observations";
 import {
 	announce,
 	Button,
@@ -24,8 +24,8 @@ import {
 	useHaptics,
 	usePreferences,
 	useStyles,
-} from "../../ui";
-import { keyboardLift, useKeyboardHeight } from "../../ui/use-keyboard-visible";
+} from "@/ui";
+import { keyboardLift, useKeyboardHeight } from "@/ui/use-keyboard-visible";
 import { createAimStore } from "./aim-store";
 import { CollectMap, type CollectMapHandle, type CollectMapMode } from "./CollectMap";
 import { NUDGE_METRES, PlaceStep } from "./PlaceStep";

@@ -6,7 +6,7 @@ import {
 	questionSchema,
 	UnknownSchemaVersionError,
 	validateFormDefinition,
-} from "../../forms/definition";
+} from "@/forms/definition";
 
 /** Only known, installed layouts may move forward. Check the raw definition before parsing
  * so an extension key ignored by the old reader never acquires meaning.

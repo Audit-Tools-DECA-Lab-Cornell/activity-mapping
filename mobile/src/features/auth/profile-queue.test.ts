@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../data/api/errors";
-import type { ProfilePatch } from "../../data/api/identity";
-import type { ApiResult } from "../../data/api/me-provider";
+import { ApiError } from "@/data/api/errors";
+import type { ProfilePatch } from "@/data/api/identity";
+import type { ApiResult } from "@/data/api/me-provider";
 import type { ProfileEdit, SavedProfiles } from "./profile-store";
 
 // The store and sender also hold their hooks; keep the native modules they reach out of a Node run.
 vi.mock("expo-sqlite/kv-store", () => ({
 	default: { getItemSync: () => null, setItemSync: () => undefined },
 }));
-vi.mock("../../auth/provider", () => ({ useAccount: () => ({}) }));
-vi.mock("../../data/api/me-provider", () => ({ useMe: () => ({}) }));
+vi.mock("@/auth/provider", () => ({ useAccount: () => ({}) }));
+vi.mock("@/data/api/me-provider", () => ({ useMe: () => ({}) }));
 vi.mock("../preview/data-source", () => ({ useDataSource: () => ({ mode: "device" }) }));
 
 const { LOCAL_OWNER, pendingEditOf, withEdit, withFinished, withSent } = await import("./profile-store");

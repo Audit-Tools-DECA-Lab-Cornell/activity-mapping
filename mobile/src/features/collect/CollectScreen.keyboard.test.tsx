@@ -2,17 +2,17 @@ import { readFileSync } from "node:fs";
 import type { ReactElement } from "react";
 import { act, type ReactTestInstance } from "react-test-renderer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { visibleQuestions } from "../../forms/engine";
-import { janetTestV1 } from "../../forms/janet-test-v1.test-helper";
-import { startSession } from "../../forms/session";
-import { siteZones } from "../../maps/sample-site";
-import type { SitePackage } from "../../packages/site-package";
-import { FieldSessionContext, type FieldSessionValue } from "../../session/context";
-import { binding as boundBinding } from "../../storage/package-store.fixture";
-import { takeAlerts } from "../../ui/native.fixture";
-import { PreferencesProvider } from "../../ui/preferences";
-import { render, type Screen } from "../../ui/screen.fixture";
-import { ThemeProvider } from "../../ui/theme";
+import { visibleQuestions } from "@/forms/engine";
+import { janetTestV1 } from "@/forms/janet-test-v1.test-helper";
+import { startSession } from "@/forms/session";
+import { siteZones } from "@/maps/sample-site";
+import type { SitePackage } from "@/packages/site-package";
+import { FieldSessionContext, type FieldSessionValue } from "@/session/context";
+import { binding as boundBinding } from "@/storage/package-store.fixture";
+import { takeAlerts } from "@/ui/native.fixture";
+import { PreferencesProvider } from "@/ui/preferences";
+import { render, type Screen } from "@/ui/screen.fixture";
+import { ThemeProvider } from "@/ui/theme";
 import { CollectScreen } from "./CollectScreen";
 
 /**
@@ -41,7 +41,7 @@ const device = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", async () => {
-	const { reactNative } = await import("../../ui/native.fixture");
+	const { reactNative } = await import("@/ui/native.fixture");
 	return {
 		...reactNative,
 		Platform: {
@@ -70,28 +70,28 @@ vi.mock("react-native", async () => {
 		},
 	};
 });
-vi.mock("react-native-reanimated", async () => (await import("../../ui/native.fixture")).reanimated);
-vi.mock("expo-sqlite/kv-store", async () => (await import("../../ui/native.fixture")).kvStore);
-vi.mock("expo-haptics", async () => (await import("../../ui/native.fixture")).haptics);
-vi.mock("../../ui/Icon", async () => (await import("../../ui/native.fixture")).icon);
-vi.mock("../../ui/fonts", async () => (await import("../../ui/native.fixture")).fonts);
-vi.mock("react-native-svg", async () => (await import("../../ui/native.fixture")).svg);
+vi.mock("react-native-reanimated", async () => (await import("@/ui/native.fixture")).reanimated);
+vi.mock("expo-sqlite/kv-store", async () => (await import("@/ui/native.fixture")).kvStore);
+vi.mock("expo-haptics", async () => (await import("@/ui/native.fixture")).haptics);
+vi.mock("@/ui/Icon", async () => (await import("@/ui/native.fixture")).icon);
+vi.mock("@/ui/fonts", async () => (await import("@/ui/native.fixture")).fonts);
+vi.mock("react-native-svg", async () => (await import("@/ui/native.fixture")).svg);
 vi.mock("react-native-safe-area-context", async () => {
-	const { safeArea } = await import("../../ui/native.fixture");
+	const { safeArea } = await import("@/ui/native.fixture");
 	return {
 		...safeArea,
 		useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: device.bottomInset, left: 0 }),
 	};
 });
-vi.mock("expo-status-bar", async () => (await import("../../ui/native.fixture")).statusBar);
-vi.mock("expo-router", async () => (await import("../../ui/native.fixture")).router);
+vi.mock("expo-status-bar", async () => (await import("@/ui/native.fixture")).statusBar);
+vi.mock("expo-router", async () => (await import("@/ui/native.fixture")).router);
 
 // The session is a context value the test supplies; the real provider reaches into SQLite.
-vi.mock("../../session/provider", async () => ({
-	useFieldSession: (await import("../../session/context")).useFieldSession,
-	shortLabel: (await import("../../domain/labels")).shortLabel,
+vi.mock("@/session/provider", async () => ({
+	useFieldSession: (await import("@/session/context")).useFieldSession,
+	shortLabel: (await import("@/domain/labels")).shortLabel,
 }));
-vi.mock("../../storage/use-observations", () => ({
+vi.mock("@/storage/use-observations", () => ({
 	useObservations: () => ({ records: [], loading: false, error: null, retry: () => {} }),
 }));
 

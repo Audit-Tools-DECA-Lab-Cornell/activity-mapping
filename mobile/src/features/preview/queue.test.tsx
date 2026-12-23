@@ -1,19 +1,19 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { saveObservation } from "../../storage/observation-store";
-import { installPackage } from "../../storage/package-catalog";
-import { boundRecord, entry, memoryDatabase, owner } from "../../storage/package-store.fixture";
+import { saveObservation } from "@/storage/observation-store";
+import { installPackage } from "@/storage/package-catalog";
+import { boundRecord, entry, memoryDatabase, owner } from "@/storage/package-store.fixture";
 import { capturedLabel, type Queue, useQueueForMode } from "./queue";
 
-vi.mock("expo-router", async () => (await import("../../ui/native.fixture")).router);
-vi.mock("react-native", async () => (await import("../../ui/native.fixture")).reactNative);
+vi.mock("expo-router", async () => (await import("@/ui/native.fixture")).router);
+vi.mock("react-native", async () => (await import("@/ui/native.fixture")).reactNative);
 
 const world = vi.hoisted(() => ({ database: null as unknown, owner: "", wakes: 0, retries: 0 }));
 vi.mock("expo-sqlite", () => ({ useSQLiteContext: () => world.database }));
-vi.mock("../../auth/provider", () => ({
+vi.mock("@/auth/provider", () => ({
 	useAccount: () => ({ key: world.owner, ready: true }),
 }));
-vi.mock("../../sync/provider", () => ({
+vi.mock("@/sync/provider", () => ({
 	useSync: () => ({
 		revision: 0,
 		wake: () => {
@@ -24,7 +24,7 @@ vi.mock("../../sync/provider", () => ({
 		},
 	}),
 }));
-vi.mock("../../session/provider", () => ({ shortLabel: (id: string) => id.slice(-4) }));
+vi.mock("@/session/provider", () => ({ shortLabel: (id: string) => id.slice(-4) }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

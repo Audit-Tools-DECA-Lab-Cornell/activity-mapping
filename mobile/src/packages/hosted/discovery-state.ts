@@ -1,4 +1,4 @@
-import { ApiError } from "../../data/api/errors";
+import { ApiError } from "@/data/api/errors";
 import type { SiteVersions } from "../zone-model-types";
 
 export function discoveryProblem(error: unknown): NonNullable<SiteVersions["refreshProblem"]> {

@@ -1,20 +1,17 @@
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import { useMe } from "../../../../src/data/api/me-provider";
-import { ResumeUploadsNote } from "../../../../src/features/auth/ResumeUploadsNote";
-import { PendingInvitationProjectsNote } from "../../../../src/features/onboarding/pending-invitation-note";
-import {
-	takeFreshInvitation,
-	usePendingInvitation,
-} from "../../../../src/features/onboarding/pending-invitation-store";
-import { type PreviewProject, useDataSource, useProjects, useSites } from "../../../../src/features/preview";
-import { AccountMark, PageIntro, PreviewData } from "../../../../src/features/projects/parts";
-import { projectReadiness } from "../../../../src/features/projects/readiness";
-import { ParkedDrafts, UnfinishedCard, useUnfinished } from "../../../../src/features/projects/UnfinishedCard";
-import { hasUpdate, updatesPhrase } from "../../../../src/features/projects/versions";
-import { useHostedSites } from "../../../../src/packages/hosted/context";
-import { siteVersionSnapshot } from "../../../../src/packages/zone-read-models";
+import { useMe } from "@/data/api/me-provider";
+import { ResumeUploadsNote } from "@/features/auth/ResumeUploadsNote";
+import { PendingInvitationProjectsNote } from "@/features/onboarding/pending-invitation-note";
+import { takeFreshInvitation, usePendingInvitation } from "@/features/onboarding/pending-invitation-store";
+import { type PreviewProject, useDataSource, useProjects, useSites } from "@/features/preview";
+import { AccountMark, PageIntro, PreviewData } from "@/features/projects/parts";
+import { projectReadiness } from "@/features/projects/readiness";
+import { ParkedDrafts, UnfinishedCard, useUnfinished } from "@/features/projects/UnfinishedCard";
+import { hasUpdate, updatesPhrase } from "@/features/projects/versions";
+import { useHostedSites } from "@/packages/hosted/context";
+import { siteVersionSnapshot } from "@/packages/zone-read-models";
 import {
 	Button,
 	Island,
@@ -26,7 +23,7 @@ import {
 	Text,
 	type Theme,
 	useStyles,
-} from "../../../../src/ui";
+} from "@/ui";
 
 function homeStyles(t: Theme) {
 	return StyleSheet.create({

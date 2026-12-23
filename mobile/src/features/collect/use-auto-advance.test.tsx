@@ -1,7 +1,7 @@
 import { act, create } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type ResolvedQuestion, visibleQuestions } from "../../forms/engine";
-import { janetTestV1 as form } from "../../forms/janet-test-v1.test-helper";
+import { type ResolvedQuestion, visibleQuestions } from "@/forms/engine";
+import { janetTestV1 as form } from "@/forms/janet-test-v1.test-helper";
 import {
 	reduceSession,
 	type SessionAction,
@@ -9,7 +9,7 @@ import {
 	type SessionState,
 	type SessionStep,
 	startSession,
-} from "../../forms/session";
+} from "@/forms/session";
 import { useAutoAdvance } from "./use-auto-advance";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

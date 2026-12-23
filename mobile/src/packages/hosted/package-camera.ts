@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Coordinate } from "../../domain/observation";
+import type { Coordinate } from "@/domain/observation";
 import { bboxSchema, boundGeometrySchema, ringSchema } from "./bound-manifest";
 import type { PackageLayers } from "./schemas";
 

@@ -1,5 +1,5 @@
+import inventoryDefinition from "@contracts/forms/janet-inventory-v1.json";
 import { describe, expect, it, vi } from "vitest";
-import inventoryDefinition from "../../../../contracts/forms/janet-inventory-v1.json";
 import { boundFixture, boundLayers, boundManifest, ids } from "./bound-fixture.test-helper";
 import { preparePackage } from "./prepare";
 

@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { useMe } from "../../data/api/me-provider";
-import { Avatar, Text, type Theme, useStyles } from "../../ui";
+import { useMe } from "@/data/api/me-provider";
+import { Avatar, Text, type Theme, useStyles } from "@/ui";
 import { PreviewLine } from "../auth/parts";
 import { useProfile } from "../auth/profile-store";
 import { PREVIEW_ACCOUNT, useDataSource } from "../preview";

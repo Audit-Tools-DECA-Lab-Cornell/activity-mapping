@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { announce, Button, type IconName, Mono, Note, Text, TextLink, type Theme, useStyles } from "../../ui";
+import { announce, Button, type IconName, Mono, Note, Text, TextLink, type Theme, useStyles } from "@/ui";
 import { pendingInvitationMessage } from "./pending-invitation";
 import { usePendingInvitation } from "./pending-invitation-store";
 

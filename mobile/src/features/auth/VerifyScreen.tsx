@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { type TextInput as NativeTextInput, StyleSheet, View } from "react-native";
-import { useAccount } from "../../auth/provider";
+import { useAccount } from "@/auth/provider";
 import {
 	announce,
 	Button,
@@ -14,7 +14,7 @@ import {
 	type Theme,
 	useHaptics,
 	useStyles,
-} from "../../ui";
+} from "@/ui";
 import { resendSignUpCode, verifyEmail } from "./auth-calls";
 import { AuthScreen, Footnote, firstParam } from "./parts";
 import { AUTH_MESSAGES, type AuthFailure, CODE_LENGTH, CODE_REFUSED, formatCountdown, RESEND_SECONDS } from "./rules";

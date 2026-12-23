@@ -1,8 +1,8 @@
-import type { Observation, ObservationFilters } from "../../lib/api/observations";
-import { formatCount, isRoundType, roundLabel, roundName, shortLabel } from "../../lib/labels";
-import { answerRows, playTypeQuestion } from "../../lib/observations/answers";
-import { addDays, type Clock } from "../../lib/time";
-import type { RoundType } from "../../lib/workspace/types";
+import type { Observation, ObservationFilters } from "@/lib/api/observations";
+import { formatCount, isRoundType, roundLabel, roundName, shortLabel } from "@/lib/labels";
+import { answerRows, playTypeQuestion } from "@/lib/observations/answers";
+import { addDays, type Clock } from "@/lib/time";
+import type { RoundType } from "@/lib/workspace/types";
 
 /**
  * Data's one view: the filters in the address, the query they make, and how a row reads. Pure, with relative

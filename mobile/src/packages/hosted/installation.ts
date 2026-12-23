@@ -1,9 +1,9 @@
 import { strToU8 } from "fflate";
 import { z } from "zod";
-import { identityKey, type PackageIdentity } from "../../domain/package-binding";
-import { isUnknownSchemaVersion, UnknownSchemaVersionError } from "../../forms/definition";
-import type { LocalDatabase } from "../../storage/observation-store";
-import { installPackage, readCatalog } from "../../storage/package-catalog";
+import { identityKey, type PackageIdentity } from "@/domain/package-binding";
+import { isUnknownSchemaVersion, UnknownSchemaVersionError } from "@/forms/definition";
+import type { LocalDatabase } from "@/storage/observation-store";
+import { installPackage, readCatalog } from "@/storage/package-catalog";
 import { packageCamera } from "./package-camera";
 import { storedForms } from "./prepare";
 import { type StoredPackage, storedPackageSchema } from "./schemas";

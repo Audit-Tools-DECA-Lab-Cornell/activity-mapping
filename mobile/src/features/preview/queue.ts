@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import type { Observation } from "../../domain/observation";
-import { shortLabel } from "../../session/provider";
-import { useObservations } from "../../storage/use-observations";
-import { useSync } from "../../sync/provider";
+import type { Observation } from "@/domain/observation";
+import { shortLabel } from "@/session/provider";
+import { useObservations } from "@/storage/use-observations";
+import { useSync } from "@/sync/provider";
 import type { DataMode } from "./data-mode";
 import { PREVIEW_QUEUE, type QueueRecord, type QueueState } from "./fixtures";
 

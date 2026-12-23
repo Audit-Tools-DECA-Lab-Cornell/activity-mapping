@@ -1,4 +1,4 @@
-import { type DateTimeConfig, isCanonicalTemporalValue, resolveLocalDateTime } from "../../forms/temporal";
+import { type DateTimeConfig, isCanonicalTemporalValue, resolveLocalDateTime } from "@/forms/temporal";
 
 export function parseTemporalInput(config: DateTimeConfig, text: string, occurrence?: "earlier" | "later") {
 	const pieces = text.trim().split(/\s+/);

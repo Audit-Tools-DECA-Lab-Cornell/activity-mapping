@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import styles from "../../legal.module.css";
-import { policy } from "../../policy";
-import { Contact, DraftNotice, Missing } from "../../policy-parts";
+import styles from "@/app/(legal)/legal.module.css";
+import { policy } from "@/app/(legal)/policy";
+import { Contact, DraftNotice, Missing } from "@/app/(legal)/policy-parts";
 
 export const metadata: Metadata = {
 	title: `Delete your ${policy.appName} account and data`,

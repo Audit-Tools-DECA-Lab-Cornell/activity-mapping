@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DateTimeConfig } from "../../forms/temporal";
+import type { DateTimeConfig } from "@/forms/temporal";
 import { parseTemporalInput } from "./temporal-input";
 
 const config: DateTimeConfig = {

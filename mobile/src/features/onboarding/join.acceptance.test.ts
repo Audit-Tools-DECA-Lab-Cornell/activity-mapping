@@ -1,8 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, it, vi } from "vitest";
-import { createApiClient } from "../../data/api/client";
-import { ApiError } from "../../data/api/errors";
-import { refreshMeCache, selectProject } from "../../data/api/me-cache";
+import { createApiClient } from "@/data/api/client";
+import { ApiError } from "@/data/api/errors";
+import { refreshMeCache, selectProject } from "@/data/api/me-cache";
 import { createAccount, verifyEmail } from "../auth/auth-calls";
 import { deviceProjects } from "../preview/device-projects";
 import { isValidInitials } from "./identity";
@@ -12,8 +12,8 @@ import { ALREADY_MEMBER, invitationFromPreview, joinCodeOf, joinFailure } from "
 vi.mock("expo-sqlite/kv-store", () => ({
 	default: { getItemSync: () => null, setItemSync: () => undefined },
 }));
-vi.mock("../../auth/provider", () => ({ useAccount: () => ({}) }));
-vi.mock("../../data/api/me-provider", () => ({ useMe: () => ({}) }));
+vi.mock("@/auth/provider", () => ({ useAccount: () => ({}) }));
+vi.mock("@/data/api/me-provider", () => ({ useMe: () => ({}) }));
 vi.mock("../preview/data-source", () => ({ PREVIEW_ALLOWED: false }));
 const { decideGate } = await import("../auth/gate");
 

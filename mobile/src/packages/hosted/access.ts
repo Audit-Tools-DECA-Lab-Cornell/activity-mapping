@@ -1,4 +1,4 @@
-import { identityKey, type PackageIdentity } from "../../domain/package-binding";
+import { identityKey, type PackageIdentity } from "@/domain/package-binding";
 import type { StoredPackage } from "./schemas";
 
 // Only catalog-authorized, fully verified objects enter this account's synchronous UI cache.

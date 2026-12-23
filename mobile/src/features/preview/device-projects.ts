@@ -1,4 +1,4 @@
-import type { Identity } from "../../data/api/identity";
+import type { Identity } from "@/data/api/identity";
 import type { PreviewProject } from "./fixtures";
 
 /**

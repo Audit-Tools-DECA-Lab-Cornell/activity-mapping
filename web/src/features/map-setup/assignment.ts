@@ -1,4 +1,5 @@
-import type { ZoneGeometry } from "../../lib/zones/geometry";
+import type { ZoneGeometry } from "@/lib/zones/geometry";
+
 import { nextZoneCode } from "./model";
 import type { Content, Role } from "./schema";
 
@@ -60,14 +61,14 @@ export function assignFeature(
 		zones:
 			assignment.role === "zones" && geometry
 				? [
-						...zones,
-						{
-							zone_id: zoneId,
-							zone_code: existing?.zone_code ?? nextZoneCode(zones),
-							zone_label: existing?.zone_label ?? label,
-							geometry
-						}
-					]
+					...zones,
+					{
+						zone_id: zoneId,
+						zone_code: existing?.zone_code ?? nextZoneCode(zones),
+						zone_label: existing?.zone_label ?? label,
+						geometry
+					}
+				]
 				: zones
 	};
 }

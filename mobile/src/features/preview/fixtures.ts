@@ -1,4 +1,4 @@
-import type { RoundType } from "../../domain/rounds";
+import type { RoundType } from "@/domain/rounds";
 
 /**
  * The collector's preview world: what an observer sees before the server is wired (MOB-04, MOB-14). It

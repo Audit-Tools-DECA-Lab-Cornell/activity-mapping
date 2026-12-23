@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { PackageIdentity } from "../../domain/package-binding";
+import type { PackageIdentity } from "@/domain/package-binding";
 import type { SiteVersions } from "../zone-model-types";
 import { hasStoredSitePackage } from "./access";
 import type { InstalledVersion, PackageOperations } from "./operations";

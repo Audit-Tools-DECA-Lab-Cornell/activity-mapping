@@ -17,7 +17,7 @@ import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { MIN_PASSWORD_LENGTH } from "../../src/features/auth/rules";
+import { MIN_PASSWORD_LENGTH } from "@/features/auth/rules";
 import {
 	AnswerGrid,
 	AnswerTile,
@@ -76,7 +76,7 @@ import {
 	usePreferences,
 	useStyles,
 	useTheme,
-} from "../../src/ui";
+} from "@/ui";
 
 const SCREEN_OPTIONS: readonly SegmentedOption<Scheme>[] = [
 	{ value: "day", label: "Day" },

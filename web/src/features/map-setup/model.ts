@@ -1,4 +1,5 @@
-import type { Position, ZoneGeometry } from "../../lib/zones/geometry";
+import type { Position, ZoneGeometry } from "@/lib/zones/geometry";
+
 import type { Content, Role, SourceLayer } from "./schema";
 
 export type SetupLoadDisposition = "capability-unavailable" | "setup-missing" | "failed";

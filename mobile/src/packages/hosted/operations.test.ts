@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { readAvailableCurrent } from "../../storage/available-current";
-import { readCatalog } from "../../storage/package-catalog";
-import { installedFor } from "../../storage/package-store.fixture";
+import { readAvailableCurrent } from "@/storage/available-current";
+import { readCatalog } from "@/storage/package-catalog";
+import { installedFor } from "@/storage/package-store.fixture";
 import { hasStoredPackage, setActivePackage, setPackageAccessOwner } from "./access";
 import { boundFixture, ids } from "./bound-fixture.test-helper";
 import { packageIdentity, readInstalledPackage } from "./installation";

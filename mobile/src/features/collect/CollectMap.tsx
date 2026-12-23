@@ -20,15 +20,15 @@ import {
 } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
-import type { Coordinate } from "../../domain/observation";
-import { clusterPoints, type MapPoint, metresPerPixel, nudge } from "../../maps/clustering";
-import { coveringZones, scaleBar, zoneBounds, zoneFeature, zoneSpotlight } from "../../maps/geometry";
-import { mapColorPaint, resolveMapColor, zoneColorProperties } from "../../maps/map-colors";
-import { accuracyCircle, accuracyLabel, distanceLabel, distanceMetres, type Fix } from "../../maps/my-location";
-import { hexWithAlpha, type MapBase, mapPalettes, setMapBase, useMapBase } from "../../maps/palette";
-import type { SiteZone } from "../../maps/sample-site";
-import { openLocationSettings, turnLocationOff, turnLocationOn, useMyLocation } from "../../maps/use-my-location";
-import type { LayerPaint, PackageLayer, SitePackage } from "../../packages/site-package";
+import type { Coordinate } from "@/domain/observation";
+import { clusterPoints, type MapPoint, metresPerPixel, nudge } from "@/maps/clustering";
+import { coveringZones, scaleBar, zoneBounds, zoneFeature, zoneSpotlight } from "@/maps/geometry";
+import { mapColorPaint, resolveMapColor, zoneColorProperties } from "@/maps/map-colors";
+import { accuracyCircle, accuracyLabel, distanceLabel, distanceMetres, type Fix } from "@/maps/my-location";
+import { hexWithAlpha, type MapBase, mapPalettes, setMapBase, useMapBase } from "@/maps/palette";
+import type { SiteZone } from "@/maps/sample-site";
+import { openLocationSettings, turnLocationOff, turnLocationOn, useMyLocation } from "@/maps/use-my-location";
+import type { LayerPaint, PackageLayer, SitePackage } from "@/packages/site-package";
 import {
 	announce,
 	Icon,
@@ -41,7 +41,7 @@ import {
 	useHaptics,
 	useStyles,
 	useTheme,
-} from "../../ui";
+} from "@/ui";
 import { type AimStore, useAim } from "./aim-store";
 import { controlColumns, LAYERS_MENU_WIDTH, layersMenuBox, MAP_CONTROL } from "./map-controls";
 import { AimReticle, markColours, PLACED_BOX, PlacedMark } from "./pin";

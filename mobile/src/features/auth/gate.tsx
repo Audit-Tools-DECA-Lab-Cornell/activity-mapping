@@ -1,7 +1,7 @@
 import Storage from "expo-sqlite/kv-store";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { useAccount } from "../../auth/provider";
-import { useMe } from "../../data/api/me-provider";
+import { useAccount } from "@/auth/provider";
+import { useMe } from "@/data/api/me-provider";
 import { isValidInitials } from "../onboarding/identity";
 import { PREVIEW_ALLOWED } from "../preview/data-source";
 import { useProfile } from "./profile-store";

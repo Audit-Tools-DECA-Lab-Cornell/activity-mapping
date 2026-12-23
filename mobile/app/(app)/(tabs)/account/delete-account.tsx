@@ -1,16 +1,16 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, StyleSheet, View } from "react-native";
-import { useAccount } from "../../../../src/auth/provider";
-import { createApiClient } from "../../../../src/data/api/client";
-import { useMe } from "../../../../src/data/api/me-provider";
-import { type DeletionOutcome, finishingLine, runAccountDeletion } from "../../../../src/features/account/deletion";
-import { deleteAnywayAlert, deletionConsequences, uploadFirstLabel } from "../../../../src/features/account/leaving";
-import { useLocalWork } from "../../../../src/features/account/use-local-work";
-import { useProfile } from "../../../../src/features/auth/profile-store";
-import { PageIntro } from "../../../../src/features/projects/parts";
-import { connection } from "../../../../src/platform/config";
-import { useSync } from "../../../../src/sync/provider";
+import { useAccount } from "@/auth/provider";
+import { createApiClient } from "@/data/api/client";
+import { useMe } from "@/data/api/me-provider";
+import { type DeletionOutcome, finishingLine, runAccountDeletion } from "@/features/account/deletion";
+import { deleteAnywayAlert, deletionConsequences, uploadFirstLabel } from "@/features/account/leaving";
+import { useLocalWork } from "@/features/account/use-local-work";
+import { useProfile } from "@/features/auth/profile-store";
+import { PageIntro } from "@/features/projects/parts";
+import { connection } from "@/platform/config";
+import { useSync } from "@/sync/provider";
 import {
 	announce,
 	Button,
@@ -26,7 +26,7 @@ import {
 	useHaptics,
 	useOnline,
 	useStyles,
-} from "../../../../src/ui";
+} from "@/ui";
 
 const CONFIRM_WORD = "DELETE";
 

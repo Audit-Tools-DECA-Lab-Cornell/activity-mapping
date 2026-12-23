@@ -30,7 +30,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("react-native", () => ({
 	AppState: { addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
 }));
-vi.mock("../../auth/provider", () => ({
+vi.mock("@/auth/provider", () => ({
 	useAccount: () => ({
 		account: mocks.auth.account,
 		client: mocks.client,
@@ -39,7 +39,7 @@ vi.mock("../../auth/provider", () => ({
 		markAccountDeleted: mocks.auth.markAccountDeleted,
 	}),
 }));
-vi.mock("../../platform/config", () => ({
+vi.mock("@/platform/config", () => ({
 	connection: { apiUrl: "https://api.example.test", supabaseUrl: "https://auth.example.test" },
 }));
 vi.mock("./me-file", () => ({

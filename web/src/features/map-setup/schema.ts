@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { hexColorSchema } from "../../lib/map-colors";
-import { readZoneGeometry, type ZoneGeometry } from "../../lib/zones/geometry";
+import { hexColorSchema } from "@/lib/map-colors";
+import { readZoneGeometry, type ZoneGeometry } from "@/lib/zones/geometry";
 
 export const geometry = z.unknown().transform((value, context): ZoneGeometry => {
 	const read = readZoneGeometry(value);

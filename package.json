@@ -52,5 +52,8 @@
     "emails:check": "make -C backend email-templates-check",
     "screenshots:web": "sh scripts/screenshots-web.sh",
     "screenshots:mobile": "node scripts/screenshots-mobile.mjs"
+  },
+  "devDependencies": {
+    "eslint-plugin-simple-import-sort": "^14.0.0"
   }
 }

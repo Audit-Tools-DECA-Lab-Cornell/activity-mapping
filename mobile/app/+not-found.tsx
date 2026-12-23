@@ -1,11 +1,11 @@
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { useGate } from "../src/features/auth/gate";
-import { useQueue } from "../src/features/preview/data-source";
-import { nothingLostNote } from "../src/features/projects/readiness";
-import { StaticDock } from "../src/features/projects/StaticDock";
-import { useUnfinished } from "../src/features/projects/UnfinishedCard";
-import { Button, Icon, Note, Screen, ScreenHeader, Text, type Theme, useStyles, useTheme } from "../src/ui";
+import { useGate } from "@/features/auth/gate";
+import { useQueue } from "@/features/preview/data-source";
+import { nothingLostNote } from "@/features/projects/readiness";
+import { StaticDock } from "@/features/projects/StaticDock";
+import { useUnfinished } from "@/features/projects/UnfinishedCard";
+import { Button, Icon, Note, Screen, ScreenHeader, Text, type Theme, useStyles, useTheme } from "@/ui";
 
 function notFoundStyles(t: Theme) {
 	return StyleSheet.create({

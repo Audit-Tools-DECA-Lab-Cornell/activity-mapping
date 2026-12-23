@@ -1,6 +1,6 @@
+import contractData from "@contracts/map-palettes.json";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import contractData from "../../../contracts/map-palettes.json";
 
 /**
  * The map canvas's own palette, separate from the Nocturne chrome. Both the collector

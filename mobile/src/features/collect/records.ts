@@ -1,9 +1,9 @@
-import { observationSummary } from "../../domain/build-observation";
-import { shortLabel } from "../../domain/labels";
-import type { Observation } from "../../domain/observation";
-import { roundLabel } from "../../domain/rounds";
-import type { SiteZone } from "../../maps/sample-site";
-import type { SessionSave } from "../../session/provider";
+import { observationSummary } from "@/domain/build-observation";
+import { shortLabel } from "@/domain/labels";
+import type { Observation } from "@/domain/observation";
+import { roundLabel } from "@/domain/rounds";
+import type { SiteZone } from "@/maps/sample-site";
+import type { SessionSave } from "@/session/provider";
 import type { MapRecord } from "./CollectMap";
 
 function clock(iso: string): string {

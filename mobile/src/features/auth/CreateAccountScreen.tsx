@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { Keyboard, type TextInput as NativeTextInput, StyleSheet, View } from "react-native";
-import { useAccount } from "../../auth/provider";
+import { useAccount } from "@/auth/provider";
 import {
 	announce,
 	Button,
@@ -15,7 +15,7 @@ import {
 	type Theme,
 	useHaptics,
 	useStyles,
-} from "../../ui";
+} from "@/ui";
 import { PendingInvitationNote } from "../onboarding/pending-invitation-note";
 import { createAccount } from "./auth-calls";
 import { openPrivacy } from "./links";

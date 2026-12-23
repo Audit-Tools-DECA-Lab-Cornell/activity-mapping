@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Recovered } from "../../packages/zone-read-models";
+import type { Recovered } from "@/packages/zone-read-models";
 import { recoveryCard, redownloadProblem, sizeLabel, startBlock } from "./recovery";
 
 function draft(status: Recovered["status"], overrides: Partial<Recovered> = {}): Recovered {

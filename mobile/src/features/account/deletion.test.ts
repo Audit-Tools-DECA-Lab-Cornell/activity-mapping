@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AccountDeletion } from "../../data/api/client";
-import { ApiError } from "../../data/api/errors";
+import type { AccountDeletion } from "@/data/api/client";
+import { ApiError } from "@/data/api/errors";
 import { DELETION_RETRY_DELAYS_MS, finishingLine, runAccountDeletion } from "./deletion";
 
 const A = "50000000-0000-4000-8000-00000000000a";

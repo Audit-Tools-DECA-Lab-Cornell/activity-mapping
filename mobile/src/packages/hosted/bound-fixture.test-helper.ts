@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
+import playDefinition from "@contracts/forms/janet-test-v1.json";
 import { strToU8, zipSync } from "fflate";
-import playDefinition from "../../../../contracts/forms/janet-test-v1.json";
 import type { BoundManifest } from "./bound-manifest";
 import type { PackageSource } from "./prepare";
 import type { HostedSite } from "./schemas";

@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useTheme } from "../../../../src/ui";
+import { useTheme } from "@/ui";
 
 export const unstable_settings = { initialRouteName: "index" };
 

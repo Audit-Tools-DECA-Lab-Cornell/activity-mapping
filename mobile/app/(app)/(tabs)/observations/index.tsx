@@ -2,19 +2,13 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ResumeUploadsNote } from "../../../../src/features/auth/ResumeUploadsNote";
-import { ObservationRow } from "../../../../src/features/observations/ObservationRow";
-import {
-	attentionNote,
-	filterAnnouncement,
-	inZone,
-	summaryLine,
-	zonesOf,
-} from "../../../../src/features/observations/rows";
-import { ZoneChips } from "../../../../src/features/observations/ZoneChips";
-import { useDataSource, useQueue } from "../../../../src/features/preview/data-source";
-import { AccountMark, PageIntro, PreviewData } from "../../../../src/features/projects/parts";
-import { useSync } from "../../../../src/sync/provider";
+import { ResumeUploadsNote } from "@/features/auth/ResumeUploadsNote";
+import { ObservationRow } from "@/features/observations/ObservationRow";
+import { attentionNote, filterAnnouncement, inZone, summaryLine, zonesOf } from "@/features/observations/rows";
+import { ZoneChips } from "@/features/observations/ZoneChips";
+import { useDataSource, useQueue } from "@/features/preview/data-source";
+import { AccountMark, PageIntro, PreviewData } from "@/features/projects/parts";
+import { useSync } from "@/sync/provider";
 import {
 	announce,
 	Button,
@@ -28,7 +22,7 @@ import {
 	useOnline,
 	useStyles,
 	useTheme,
-} from "../../../../src/ui";
+} from "@/ui";
 
 function observationsStyles(t: Theme) {
 	return StyleSheet.create({

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { Button, Logo, Note, Screen, Text, TextLink, type Theme, useStyles } from "../../ui";
+import { Button, Logo, Note, Screen, Text, TextLink, type Theme, useStyles } from "@/ui";
 import { PendingInvitationNote } from "../onboarding/pending-invitation-note";
 import { AuthPlan } from "./AuthPlan";
 import { openPrivacy } from "./links";

@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useTheme } from "../../src/ui";
+import { useTheme } from "@/ui";
 
 /** Welcome sits under any auth screen opened by a link, so back always has somewhere to go. */
 export const unstable_settings = { initialRouteName: "welcome" };

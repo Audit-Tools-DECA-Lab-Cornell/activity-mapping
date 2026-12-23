@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useTheme } from "../../src/ui";
+import { useTheme } from "@/ui";
 
 /**
  * Onboarding (mobile-29 to 31): the observer identity, then joining a project. The root layout opens

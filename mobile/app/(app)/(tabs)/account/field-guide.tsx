@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
-import { GUIDE, searchGuide } from "../../../../src/features/guide/content";
-import { PageIntro } from "../../../../src/features/projects/parts";
+import { GUIDE, searchGuide } from "@/features/guide/content";
+import { PageIntro } from "@/features/projects/parts";
 import {
 	Icon,
 	Island,
@@ -14,7 +14,7 @@ import {
 	type Theme,
 	useStyles,
 	useTheme,
-} from "../../../../src/ui";
+} from "@/ui";
 
 function guideStyles(t: Theme) {
 	return StyleSheet.create({

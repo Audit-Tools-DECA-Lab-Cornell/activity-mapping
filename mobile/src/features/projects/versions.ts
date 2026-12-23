@@ -1,4 +1,4 @@
-import type { SiteVersions, VersionReferences } from "../../packages/zone-read-models";
+import type { SiteVersions, VersionReferences } from "@/packages/zone-read-models";
 import { PACKAGE_ASSETS } from "../preview/fixtures";
 import type { ReadinessLine } from "./readiness";
 import { sizeLabel } from "./recovery";

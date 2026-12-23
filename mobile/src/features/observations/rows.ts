@@ -1,5 +1,5 @@
-import { roundLabel } from "../../domain/rounds";
-import { stateOf } from "../../ui/tokens";
+import { roundLabel } from "@/domain/rounds";
+import { stateOf } from "@/ui/tokens";
 import type { QueueRecord } from "../preview/fixtures";
 import type { Queue } from "../preview/queue";
 

@@ -1,8 +1,8 @@
+import { ADDED_SOURCE, type RawQuestion, STARTER_OPTIONS } from "@/features/forms/raw";
 import type { LibraryIssue } from "@/lib/api/errors";
 import { PRODUCT_NAME } from "@/lib/brand";
 import type { Condition } from "@/lib/forms";
 
-import { ADDED_SOURCE, type RawQuestion, STARTER_OPTIONS } from "../forms/raw";
 import { LEVEL_LABEL, type LibraryScope } from "./model";
 import { conditionParents, libraryCopy, parentsOf } from "./pick";
 import type { LibraryRefusal } from "./refusals";
@@ -383,11 +383,11 @@ function renamed(question: RawQuestion, renames: ReadonlyMap<string, string>): R
 		...(question.dependsOn ? { dependsOn: renamedCondition(question.dependsOn, renames) } : {}),
 		...(question.dynamicFrom
 			? {
-					dynamicFrom: {
-						...question.dynamicFrom,
-						question: renames.get(question.dynamicFrom.question) ?? question.dynamicFrom.question
-					}
+				dynamicFrom: {
+					...question.dynamicFrom,
+					question: renames.get(question.dynamicFrom.question) ?? question.dynamicFrom.question
 				}
+			}
 			: {})
 	};
 }

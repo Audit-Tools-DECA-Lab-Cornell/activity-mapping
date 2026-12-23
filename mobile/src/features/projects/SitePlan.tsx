@@ -1,9 +1,9 @@
+import riverside from "@contracts/fixtures/sites/riverside.json";
 import { useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
-import riverside from "../../../../contracts/fixtures/sites/riverside.json";
-import { mapPalettes } from "../../maps/palette";
-import { Icon, Mono, type Theme, usePreferences, useStyles, useTheme } from "../../ui";
+import { mapPalettes } from "@/maps/palette";
+import { Icon, Mono, type Theme, usePreferences, useStyles, useTheme } from "@/ui";
 import { type PlanPoint, RIVERSIDE_PLAN } from "../auth/plan";
 
 /**

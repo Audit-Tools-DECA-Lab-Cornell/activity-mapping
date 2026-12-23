@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("expo-sqlite/kv-store", () => ({
 	default: { getItemSync: () => null, setItemSync: () => undefined },
 }));
-vi.mock("../../auth/provider", () => ({ useAccount: () => ({}) }));
-vi.mock("../../data/api/me-provider", () => ({ useMe: () => ({}) }));
+vi.mock("@/auth/provider", () => ({ useAccount: () => ({}) }));
+vi.mock("@/data/api/me-provider", () => ({ useMe: () => ({}) }));
 vi.mock("../preview/data-source", () => ({ PREVIEW_ALLOWED: true }));
 
 const { decideGate } = await import("./gate");

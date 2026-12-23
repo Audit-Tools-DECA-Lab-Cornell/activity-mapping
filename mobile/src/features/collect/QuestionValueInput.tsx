@@ -1,8 +1,8 @@
 import { type LayoutChangeEvent, View } from "react-native";
-import type { AnswerValue } from "../../forms/definition";
-import type { ResolvedQuestion } from "../../forms/engine";
-import { formatTemporalValue } from "../../forms/temporal";
-import { Note, Text, Textarea, TextInput } from "../../ui";
+import type { AnswerValue } from "@/forms/definition";
+import type { ResolvedQuestion } from "@/forms/engine";
+import { formatTemporalValue } from "@/forms/temporal";
+import { Note, Text, Textarea, TextInput } from "@/ui";
 import { CaretMirror } from "./CaretMirror";
 import type { MeasuredLine } from "./caret-line";
 import { TemporalInput } from "./TemporalInput";

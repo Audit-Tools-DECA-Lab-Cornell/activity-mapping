@@ -1,1 +1,1 @@
-export { VerifyScreen as default } from "../../src/features/auth/VerifyScreen";
+export { VerifyScreen as default } from "@/features/auth/VerifyScreen";

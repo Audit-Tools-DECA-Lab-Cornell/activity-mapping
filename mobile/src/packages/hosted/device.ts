@@ -1,7 +1,7 @@
 import { CryptoDigestAlgorithm, digest, randomUUID } from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { z } from "zod";
-import type { ApiClient } from "../../data/api/client";
+import type { ApiClient } from "@/data/api/client";
 import { hex } from "./archive";
 import type { ImmutablePackageFiles } from "./installation";
 import type { PackageSource } from "./prepare";

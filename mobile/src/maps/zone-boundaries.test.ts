@@ -1,6 +1,6 @@
+import authored from "@contracts/zones/geometry.cases.json";
 import { expect, it } from "vitest";
 import { z } from "zod";
-import authored from "../../../contracts/zones/geometry.cases.json";
 import { type Coordinate, coordinateSchema } from "../domain/observation";
 import type { SiteZone } from "./sample-site";
 import { type PolygonRings, zoneCovers, zoneRings } from "./zone-boundaries";

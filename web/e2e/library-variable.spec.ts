@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { RawQuestion } from "../src/features/forms/raw";
-import { blankDefinition } from "../src/features/forms/starter";
-import { FORM_SCHEMA_VERSION } from "../src/lib/forms/definition";
+import type { RawQuestion } from "@/features/forms/raw";
+import { blankDefinition } from "@/features/forms/starter";
+import { FORM_SCHEMA_VERSION } from "@/lib/forms/definition";
+
 import { api } from "./support/api";
 import { authFile } from "./support/auth";
 import {

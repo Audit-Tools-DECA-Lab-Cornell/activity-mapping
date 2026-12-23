@@ -1,8 +1,8 @@
 import { ScrollView, StyleSheet, View } from "react-native";
-import { type RoundType, roundLabel } from "../../domain/rounds";
-import { metresPerPixel } from "../../maps/clustering";
-import { formatCoordinate, PRECISE_METRES_PER_PIXEL, placementPrecision } from "../../maps/geometry";
-import type { SiteZone } from "../../maps/sample-site";
+import { type RoundType, roundLabel } from "@/domain/rounds";
+import { metresPerPixel } from "@/maps/clustering";
+import { formatCoordinate, PRECISE_METRES_PER_PIXEL, placementPrecision } from "@/maps/geometry";
+import type { SiteZone } from "@/maps/sample-site";
 import {
 	Button,
 	IconButton,
@@ -15,7 +15,7 @@ import {
 	TextLink,
 	type Theme,
 	useStyles,
-} from "../../ui";
+} from "@/ui";
 import type { AimStore } from "./aim-store";
 import { useAimZone } from "./CollectMap";
 import type { PlacementState } from "./placement";

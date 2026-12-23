@@ -1,6 +1,6 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { LocalDatabase } from "../../storage/observation-store";
+import type { LocalDatabase } from "@/storage/observation-store";
 import { boundFixture, boundManifest, ids } from "./bound-fixture.test-helper";
 import type { HostedValue } from "./context";
 import type { ImmutablePackageFiles } from "./installation";
@@ -42,7 +42,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("expo-sqlite", () => ({ useSQLiteContext: () => mocks.database }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => crypto.randomUUID() }));
 vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove: () => {} }) } }));
-vi.mock("../../auth/provider", () => ({
+vi.mock("@/auth/provider", () => ({
 	useAccount: () => {
 		const { userId, session } = mocks.auth;
 		return {
@@ -54,10 +54,10 @@ vi.mock("../../auth/provider", () => ({
 		};
 	},
 }));
-vi.mock("../../data/api/me-provider", () => ({
+vi.mock("@/data/api/me-provider", () => ({
 	useMe: () => ({ projects: mocks.projects, profile: { user_id: ids.form } }),
 }));
-vi.mock("../../platform/config", () => ({ connection: { apiUrl: "https://api.example.test" } }));
+vi.mock("@/platform/config", () => ({ connection: { apiUrl: "https://api.example.test" } }));
 vi.mock("./device", () => ({
 	get devicePackageFiles() {
 		return mocks.files;

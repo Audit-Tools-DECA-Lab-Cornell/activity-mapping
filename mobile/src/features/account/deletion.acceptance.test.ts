@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, it } from "vitest";
-import { createApiClient } from "../../data/api/client";
+import { createApiClient } from "@/data/api/client";
 import { createAccount, verifyEmail } from "../auth/auth-calls";
 import { runAccountDeletion } from "./deletion";
 

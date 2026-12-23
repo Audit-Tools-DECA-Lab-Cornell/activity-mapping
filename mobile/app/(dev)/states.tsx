@@ -8,11 +8,11 @@
 import { router, useNavigation } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useAccount } from "../../src/auth/provider";
-import { useMe } from "../../src/data/api/me-provider";
-import { type GateOverride, type GateRoute, useGate } from "../../src/features/auth/gate";
-import { useProfile } from "../../src/features/auth/profile-store";
-import { type DataMode, useDataSource } from "../../src/features/preview/data-source";
+import { useAccount } from "@/auth/provider";
+import { useMe } from "@/data/api/me-provider";
+import { type GateOverride, type GateRoute, useGate } from "@/features/auth/gate";
+import { useProfile } from "@/features/auth/profile-store";
+import { type DataMode, useDataSource } from "@/features/preview/data-source";
 import {
 	announce,
 	Button,
@@ -31,7 +31,7 @@ import {
 	type Theme,
 	usePreferences,
 	useStyles,
-} from "../../src/ui";
+} from "@/ui";
 
 const GATE_OPTIONS: readonly RadioOption<GateOverride>[] = [
 	{

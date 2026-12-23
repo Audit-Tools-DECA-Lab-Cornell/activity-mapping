@@ -1,7 +1,7 @@
 /**
  * Contour on the collector: every primitive, hook and type in one import.
  *
- *   import { Button, Island, Screen, useTheme } from "../src/ui";
+ *   import { Button, Island, Screen, useTheme } from "@/ui";
  *
  * Screens compose these and never restyle them. Colours, sizes and words come from
  * `contracts/contour.json` through `tokens.ts`; nothing here holds a hex value.

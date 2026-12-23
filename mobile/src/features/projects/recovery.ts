@@ -1,5 +1,5 @@
-import type { HostedDownload } from "../../packages/hosted/context";
-import type { Recovered } from "../../packages/zone-read-models";
+import type { HostedDownload } from "@/packages/hosted/context";
+import type { Recovered } from "@/packages/zone-read-models";
 import { sizeLabel } from "./package-size";
 import { unfinishedSentence } from "./readiness";
 

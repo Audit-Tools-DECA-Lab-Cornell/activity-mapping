@@ -1,7 +1,7 @@
 import { createContext, type PropsWithChildren, useContext, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { useAccount } from "../../auth/provider";
-import { connection } from "../../platform/config";
+import { useAccount } from "@/auth/provider";
+import { connection } from "@/platform/config";
 import { createApiClient } from "./client";
 import { ApiError } from "./errors";
 import type { Identity, ProfilePatch } from "./identity";

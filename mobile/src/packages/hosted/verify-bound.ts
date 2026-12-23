@@ -1,6 +1,6 @@
 import { strToU8 } from "fflate";
-import type { FormDefinition } from "../../forms/definition";
-import { isUnknownSchemaVersion, parseServedDefinition } from "../../forms/definition";
+import type { FormDefinition } from "@/forms/definition";
+import { isUnknownSchemaVersion, parseServedDefinition } from "@/forms/definition";
 import { type BoundManifest, boundFeatureSchema } from "./bound-manifest";
 import type { FormVersion, HostedSite, PackageLayers } from "./schemas";
 

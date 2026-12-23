@@ -9,7 +9,11 @@
 		"noPropertyAccessFromIndexSignature": true,
 		"verbatimModuleSyntax": true,
 		"types": ["node", "react"],
-		"paths": { "@/*": ["./src/*"] }
+		"paths": {
+			"@/*": ["./src/*"],
+			"@app/*": ["./app/*"],
+			"@contracts/*": ["../contracts/*"]
+		}
 	},
 	"include": ["**/*.ts", "**/*.tsx", "**/*.mts", ".expo/types/**/*.ts", "expo-env.d.ts"],
 	"exclude": ["node_modules", "ios", "android"]

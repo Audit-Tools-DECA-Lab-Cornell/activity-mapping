@@ -1,16 +1,11 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { type TextInput as NativeTextInput, StyleSheet, View } from "react-native";
-import { useProfile } from "../../../src/features/auth/profile-store";
-import { ProfileQueuedLine, StepFoot, StepIntro } from "../../../src/features/onboarding/components";
-import { useFinishOnboarding } from "../../../src/features/onboarding/finish";
-import {
-	isCodeProblem,
-	JOIN_CODE_LENGTH,
-	type JoinFailure,
-	joinCodeOf,
-} from "../../../src/features/onboarding/invitation";
-import { useInvitations } from "../../../src/features/onboarding/use-invitations";
+import { useProfile } from "@/features/auth/profile-store";
+import { ProfileQueuedLine, StepFoot, StepIntro } from "@/features/onboarding/components";
+import { useFinishOnboarding } from "@/features/onboarding/finish";
+import { isCodeProblem, JOIN_CODE_LENGTH, type JoinFailure, joinCodeOf } from "@/features/onboarding/invitation";
+import { useInvitations } from "@/features/onboarding/use-invitations";
 import {
 	announce,
 	Button,
@@ -25,8 +20,8 @@ import {
 	type Theme,
 	useHaptics,
 	useStyles,
-} from "../../../src/ui";
-import { useKeyboardVisible } from "../../../src/ui/use-keyboard-visible";
+} from "@/ui";
+import { useKeyboardVisible } from "@/ui/use-keyboard-visible";
 
 /**
  * Onboarding step 2 of 2 (mobile-30): enter the eight-character join code, see the project before

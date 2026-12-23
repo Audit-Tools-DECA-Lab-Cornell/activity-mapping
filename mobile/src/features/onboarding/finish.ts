@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { announce, useHaptics } from "../../ui";
+import { announce, useHaptics } from "@/ui";
 import { useGate } from "../auth/gate";
 import { useProfile } from "../auth/profile-store";
 

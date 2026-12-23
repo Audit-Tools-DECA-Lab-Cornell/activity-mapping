@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { useAccount } from "../../auth/provider";
-import { Button, Note } from "../../ui";
+import { useAccount } from "@/auth/provider";
+import { Button, Note } from "@/ui";
 
 /** The sign-in a lost session needs, with the cached account's email filled in (MOB-08, MOB-03). */
 export function openResumeSignIn(email: string): void {

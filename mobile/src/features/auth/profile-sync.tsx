@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useAccount } from "../../auth/provider";
-import type { ProfilePatch } from "../../data/api/identity";
-import { type ApiResult, useMe } from "../../data/api/me-provider";
+import { useAccount } from "@/auth/provider";
+import type { ProfilePatch } from "@/data/api/identity";
+import { type ApiResult, useMe } from "@/data/api/me-provider";
 import { useDataSource } from "../preview/data-source";
 import { markProfileSent, type ProfileEdit, pendingEdit, profileOwner, useProfile } from "./profile-store";
 

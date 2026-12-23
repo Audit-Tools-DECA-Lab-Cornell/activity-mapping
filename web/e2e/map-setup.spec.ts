@@ -4,8 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 
-import type { Setup as MapSetupRead } from "../src/features/map-setup/schema";
-import type { PackageHistory } from "../src/lib/api/sites";
+import type { Setup as MapSetupRead } from "@/features/map-setup/schema";
+import type { PackageHistory } from "@/lib/api/sites";
+
 import { EMPTY_SITE, FRESH, signInToZones, ZONE_MANIFEST, zoneApi, type ZoneCall, zoneFixture } from "./support/zones";
 
 test.skip(!ZONE_MANIFEST, "Needs local synthetic zone project");
@@ -310,7 +311,7 @@ test("first map keeps an incomplete draft and draws its missing boundaries", asy
 	await page.getByRole("option").filter({ hasText: "Z1" }).click();
 	await expect(page.getByLabel("Code", { exact: true })).toBeEditable();
 	await expectNoViolations(page);
-	let releaseSave: () => void = () => {};
+	let releaseSave: () => void = () => { };
 	const heldSave = new Promise<void>(resolve => {
 		releaseSave = resolve;
 	});

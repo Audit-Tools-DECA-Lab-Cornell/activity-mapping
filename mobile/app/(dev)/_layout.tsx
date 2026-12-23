@@ -1,6 +1,6 @@
 import { Redirect, Stack } from "expo-router";
-import { PREVIEW_ALLOWED } from "../../src/features/preview/data-source";
-import { useTheme } from "../../src/ui/theme";
+import { PREVIEW_ALLOWED } from "@/features/preview/data-source";
+import { useTheme } from "@/ui/theme";
 
 /**
  * Review-only routes, such as the Contour gallery (decamark://gallery). They open in development builds

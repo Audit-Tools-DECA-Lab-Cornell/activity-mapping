@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError } from "../../data/api/errors";
+import { ApiError } from "@/data/api/errors";
 import {
 	formatExpiry,
 	invitationFromPreview,

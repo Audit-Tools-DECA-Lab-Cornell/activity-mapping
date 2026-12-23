@@ -1,10 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { MeSnapshot } from "../../data/api/me-cache";
-import { MeProvider, useMe } from "../../data/api/me-provider";
-import { initializeDatabase, type LocalDatabase } from "../../storage/observation-store";
-import { adapter } from "../../storage/package-store.fixture";
+import type { MeSnapshot } from "@/data/api/me-cache";
+import { MeProvider, useMe } from "@/data/api/me-provider";
+import { initializeDatabase, type LocalDatabase } from "@/storage/observation-store";
+import { adapter } from "@/storage/package-store.fixture";
 import { boundFixture, ids } from "./bound-fixture.test-helper";
 import { HostedSitesProvider, useHostedSites } from "./provider";
 import type { HostedSite } from "./schemas";
@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("react-native", () => ({
 	AppState: { addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
 }));
-vi.mock("../../auth/provider", () => ({
+vi.mock("@/auth/provider", () => ({
 	useAccount: () => ({
 		account: mocks.account,
 		client: null,
@@ -41,10 +41,10 @@ vi.mock("../../auth/provider", () => ({
 		scope: { issuer: "https://auth.example.test" },
 	}),
 }));
-vi.mock("../../platform/config", () => ({
+vi.mock("@/platform/config", () => ({
 	connection: { apiUrl: "https://api.example.test", supabaseUrl: "https://auth.example.test" },
 }));
-vi.mock("../../data/api/me-file", () => ({
+vi.mock("@/data/api/me-file", () => ({
 	meFileStore: (_issuer: string, user: string) => ({
 		read: () => mocks.readMe(user),
 		write: vi.fn(),

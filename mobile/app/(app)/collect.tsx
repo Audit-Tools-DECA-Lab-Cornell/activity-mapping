@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { CollectScreen } from "../../src/features/collect/CollectScreen";
-import { useFieldSession } from "../../src/session/provider";
+import { CollectScreen } from "@/features/collect/CollectScreen";
+import { useFieldSession } from "@/session/provider";
 
 /** Collecting: place, answer, review and save, with the map mounted throughout (MOB-26). */
 export default function Collect() {

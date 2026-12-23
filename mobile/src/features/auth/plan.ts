@@ -1,5 +1,5 @@
+import riverside from "@contracts/fixtures/sites/riverside.json";
 import { z } from "zod";
-import riverside from "../../../../contracts/fixtures/sites/riverside.json";
 
 /**
  * The Riverside plan the welcome screen shows (Mobile 23), read from the shared site fixture
