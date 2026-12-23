@@ -56,22 +56,25 @@ export type VariableScreenProps = {
  * One variable (LIBRARY-UI.md 4.3): its settings, the collector preview of this one question, and where it is
  * used. Three columns on wide screens, stacked on narrow ones. Read-only for Universal variables and for anyone
  * the library would refuse, with one line saying why and no disabled buttons. Those who may change it edit its
- * settings in place, save them whole with the ETag the page read, or delete it. A stale save keeps the edits on
- * screen; Reload replaces them with the latest, at the person's choice.
+ * settings in place, save them whole with the ETag of the version the editor's content stands on, or delete it.
+ * A stale save keeps the edits on screen; Reload replaces them with the latest, at the person's choice.
  */
 export function VariableScreen({ place, projectId, placeName, detail, usage, library, timeZone }: VariableScreenProps) {
 	const router = useRouter();
-	// The newest version the page knows: what this page saved, until a read again brings a newer one.
-	const [saved, setSaved] = useState<{ etag: string; revision: number } | null>(null);
-	const etag = saved && saved.revision >= detail.revision ? saved.etag : detail.etag;
-	// Reload after a stale save starts the editor again from the latest, once the page has read it.
+	// The version the editor's content stands on: the one it was opened with, then each one it saved. A newer
+	// version read after a save (someone else's) is not adopted, so saving older content over it is refused.
+	const [base, setBase] = useState({ etag: detail.etag, revision: detail.revision });
+	// Delete changes no content: it goes at the newest version the page knows.
+	const newest = base.revision > detail.revision ? base.etag : detail.etag;
+	// Reload starts the editor again from the latest, once the page has read it.
 	const [editorKey, setEditorKey] = useState(0);
 	const reloadWanted = useRef(false);
 	useEffect(() => {
 		if (!reloadWanted.current) return;
 		reloadWanted.current = false;
+		setBase({ etag: detail.etag, revision: detail.revision });
 		setEditorKey(key => key + 1);
-	}, [detail.etag]);
+	}, [detail.etag, detail.revision]);
 	const byId = useMemo(() => {
 		const map = new Map<string, LibraryVariable>(
 			library.variables.map(entry => [entry.variable.id, entry.variable])
@@ -93,12 +96,12 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 			...(place.scope === "project" ? { project: place.project } : {}),
 			variable: detail.id,
 			level: detail.level,
-			etag,
+			etag: base.etag,
 			body: replaceBody(draft)
 		});
 		switch (result.status) {
 			case "saved":
-				setSaved({ etag: result.variable.etag, revision: result.variable.revision });
+				setBase({ etag: result.variable.etag, revision: result.variable.revision });
 				return { status: "saved", variable: result.variable };
 			case "refused":
 				return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
@@ -128,7 +131,7 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 						<DeleteVariableDialog
 							place={place}
 							projectId={projectId}
-							variable={{ ...detail, etag }}
+							variable={{ ...detail, etag: newest }}
 							sites={sites}
 							known={{ templates: usage.templates, variables: usage.dependent_variables }}
 						/>
@@ -155,7 +158,11 @@ export function VariableScreen({ place, projectId, placeName, detail, usage, lib
 						timeZone={timeZone}
 						save={save}
 						onReload={() => {
-							reloadWanted.current = true;
+							if (detail.revision > base.revision) {
+								// The page already holds a newer version than the editor: start from it now.
+								setBase({ etag: detail.etag, revision: detail.revision });
+								setEditorKey(key => key + 1);
+							} else reloadWanted.current = true;
 							router.refresh();
 						}}
 						onSaved={() => router.refresh()}

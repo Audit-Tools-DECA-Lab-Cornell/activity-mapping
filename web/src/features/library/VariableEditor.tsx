@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Checkbox } from "@/components/contour/Checkbox";
@@ -41,6 +41,8 @@ import { FORMS_KEEP_COPY, STALE_COPY } from "./variable";
 
 const KINDS: readonly QuestionKind[] = ["one", "many", "text", "number", "dateTime"];
 const NOTHING = "Nothing was saved.";
+/** A new variable saved while the person kept typing: what they typed since is still on screen, not yet saved. */
+const TYPED_SINCE = "What you changed while it saved is still here. Save changes to keep it.";
 
 /** How a variable's display rule names other variables: by code and wording, never by identity. */
 const LIBRARY_NAMING: RuleNaming = {
@@ -129,6 +131,11 @@ export function VariableEditor({
 	const firstProblem = useRef<HTMLDivElement>(null);
 	const dirty = hasChanges(baseline, draft);
 	const guard = useLeaveGuard(dirty);
+	// The draft as it stands now, for a save that answers after the person typed more.
+	const latest = useRef(draft);
+	useEffect(() => {
+		latest.current = draft;
+	}, [draft]);
 
 	const byId = useMemo(() => new Map(variables.map(variable => [variable.id, variable])), [variables]);
 	const candidates = useMemo(
@@ -173,12 +180,18 @@ export function VariableEditor({
 					// What was sent is what the library holds; anything typed since stays, and shows as unsaved.
 					// The code is fixed once saved, so it is the library's, whatever was typed into it meanwhile.
 					const { id, code } = outcome.variable;
+					const typedSince = hasChanges(draft, latest.current);
 					setBaseline({ ...draft, code, question: { ...draft.question, id } });
 					setDraft(current => ({ ...current, code, question: { ...current.question, id } }));
 					setCreated(true);
-					toast({ title: `${outcome.variable.code} is saved`, description: FORMS_KEEP_COPY, tone: "saved" });
 					onSaved?.(outcome.variable);
-					const href = leaveTo?.(outcome.variable);
+					// Leaving would lose what was typed while the save ran: stay, with those changes still unsaved.
+					const href = typedSince ? null : leaveTo?.(outcome.variable);
+					toast({
+						title: `${outcome.variable.code} is saved`,
+						description: leaveTo && typedSince ? TYPED_SINCE : FORMS_KEEP_COPY,
+						tone: "saved"
+					});
 					if (href) guard.go(href);
 					return;
 				}

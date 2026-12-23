@@ -32,6 +32,7 @@ const EDITED = { id: id(1), code: "SynthEdit1", label: "Synthetic gate open" };
 const STALE = { id: id(2), code: "SynthStale2", label: "Synthetic bench in use" };
 const PARENT = { id: id(3), code: "SynthAuthParent1", label: "Synthetic authoring parent" };
 const CHILD = { id: id(4), code: "SynthAuthChild1", label: "Synthetic authoring child" };
+const OVER = { id: id(5), code: "SynthOver5", label: "Synthetic shade over the bench" };
 const run = Date.now().toString(36).slice(-5);
 
 function syntheticRows(): SyntheticVariable[] {
@@ -48,6 +49,7 @@ function syntheticRows(): SyntheticVariable[] {
 	return [
 		{ ...project, id: EDITED.id, code: EDITED.code, settings: text(EDITED.label, "Synthetic_Edit_1") },
 		{ ...project, id: STALE.id, code: STALE.code, settings: text(STALE.label, "Synthetic_Stale_2") },
+		{ ...project, id: OVER.id, code: OVER.code, settings: text(OVER.label, "Synthetic_Over_5") },
 		{
 			...project,
 			id: PARENT.id,
@@ -255,6 +257,113 @@ test.describe("a project manager who is not an owner or admin", () => {
 			"Synthetic bench changed elsewhere"
 		);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Synthetic bench changed elsewhere");
+	});
+
+	test("someone else's save, read in after this page's own save, is never saved over", async ({ page }) => {
+		await page.goto(projectVariable(OVER.id));
+		// Hold this page's first save until someone else has saved too, so the page's read after it brings theirs.
+		let held = false;
+		await page.route(
+			url => url.pathname === projectVariable(OVER.id),
+			async route => {
+				if (held || !route.request().headers()["next-action"]) return route.continue();
+				held = true;
+				const response = await route.fetch();
+				sql(
+					`UPDATE fieldmaps.library_variables
+					SET settings = jsonb_set(settings, '{label}', '"Synthetic shade saved elsewhere"'), revision = revision + 1
+					WHERE id = '${OVER.id}'`
+				);
+				await route.fulfill({ response });
+			}
+		);
+		const wording = settings(page).getByLabel("Question Text", { exact: true });
+		await wording.fill("Synthetic shade, mine first");
+		await settings(page).getByRole("button", { name: "Save changes" }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Synthetic shade saved elsewhere");
+		await expect(wording, "the editor keeps what it saved").toHaveValue("Synthetic shade, mine first");
+
+		await wording.fill("Synthetic shade, mine again");
+		await settings(page).getByRole("button", { name: "Save changes" }).click();
+		await expect(settings(page)).toContainText(
+			"Nothing was saved. This variable changed since you opened it. Reload to see the latest."
+		);
+		const [[label] = []] = sql(
+			`SELECT settings->>'label' FROM fieldmaps.library_variables WHERE id = '${OVER.id}'`
+		);
+		expect(label).toBe("Synthetic shade saved elsewhere");
+		await settings(page).getByRole("button", { name: "Reload" }).click();
+		await expect(wording).toHaveValue("Synthetic shade saved elsewhere");
+	});
+
+	test("what is typed while a new variable saves stays on the page and is saved to it next", async ({ page }) => {
+		const code = `SynthHeld${run}`;
+		await page.goto(projectPath("library/variables/new?level=project"));
+		await main(page).getByRole("button", { name: "Continue" }).click();
+		await fillNew(page, code, "Synthetic held create");
+		let arrive = () => {};
+		const arrived = new Promise<void>(resolve => (arrive = resolve));
+		let release = () => {};
+		const released = new Promise<void>(resolve => (release = resolve));
+		await page.route(
+			url => url.pathname === projectPath("library/variables/new"),
+			async route => {
+				if (!route.request().headers()["next-action"]) return route.continue();
+				const response = await route.fetch();
+				arrive();
+				await released;
+				await route.fulfill({ response });
+			}
+		);
+		await editor(page).getByRole("button", { name: "Save variable" }).click();
+		await arrived;
+		const wording = editor(page).getByLabel("Question Text", { exact: true });
+		await wording.fill("Synthetic held create, typed meanwhile");
+		release();
+
+		await expect(editor(page).getByRole("button", { name: "Save changes" })).toBeVisible();
+		await expect(editor(page).getByRole("status").filter({ hasText: "Unsaved changes" })).toBeVisible();
+		await expect(wording).toHaveValue("Synthetic held create, typed meanwhile");
+		await expect(page).toHaveURL(url => url.pathname === projectPath("library/variables/new"));
+		expect(variableByCode(code)?.settings.label).toBe("Synthetic held create");
+
+		await page.unroute(url => url.pathname === projectPath("library/variables/new"));
+		await editor(page).getByRole("button", { name: "Save changes" }).click();
+		await expect(page).toHaveURL(url => /\/library\/variables\/[0-9a-f-]{36}$/.test(url.pathname));
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Synthetic held create, typed meanwhile");
+		expect(variableByCode(code)?.settings.label).toBe("Synthetic held create, typed meanwhile");
+	});
+
+	test("a create whose reply is lost on the way back is checked by reading, and the variable made is offered", async ({
+		page
+	}) => {
+		const code = `SynthLost${run}`;
+		await page.goto(projectPath("library/variables/new?level=project"));
+		await main(page).getByRole("button", { name: "Continue" }).click();
+		await fillNew(page, code, "Synthetic lost reply");
+		// The library makes the variable; its reply never reaches the browser. The read after it goes through.
+		let lost = false;
+		await page.route(
+			url => url.pathname === projectPath("library/variables/new"),
+			async route => {
+				if (lost || !route.request().headers()["next-action"]) return route.continue();
+				lost = true;
+				await route.fetch();
+				await route.abort("connectionreset");
+			}
+		);
+		await editor(page).getByRole("button", { name: "Save variable" }).click();
+		await expect(editor(page)).toContainText(
+			`did not confirm the save. This library now has a variable with the code ${code}.`
+		);
+		const made = variableByCode(code);
+		expect(made, "the create ran once").not.toBeNull();
+		await expect(editor(page).getByRole("link", { name: `Open ${code}` })).toHaveAttribute(
+			"href",
+			projectVariable(made?.id ?? "")
+		);
+		await expect(editor(page).getByLabel("Question Text", { exact: true })).toHaveValue("Synthetic lost reply");
+		await expect(page).toHaveURL(url => url.pathname === projectPath("library/variables/new"));
 	});
 
 	test("a change that would break another variable's rule is refused, naming it, and nothing is saved", async ({

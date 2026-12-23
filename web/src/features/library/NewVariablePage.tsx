@@ -46,6 +46,14 @@ export async function NewVariablePage({
 				<LoadFailure failure={library.failure} what="the library" />
 			</div>
 		);
+	// A date or time a variable asks for takes the project's time zone; a failed read is shown, never guessed.
+	if (project && !project.ok)
+		return (
+			<div className="flex flex-col gap-6">
+				{header}
+				<LoadFailure failure={project.failure} what="the project" />
+			</div>
+		);
 	const choices = levelChoices(place.scope, abilities, sortedSites(library.data.sites));
 	return (
 		<div className="flex flex-col gap-6">
@@ -55,7 +63,7 @@ export async function NewVariablePage({
 				choices={choices}
 				filter={level}
 				variables={library.data.variables.map(entry => entry.variable)}
-				timeZone={project?.ok ? project.data.timezone : "UTC"}
+				timeZone={project ? project.data.timezone : "UTC"}
 			/>
 		</div>
 	);

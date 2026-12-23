@@ -6,12 +6,21 @@ import { useId, useMemo, useState } from "react";
 import { Button } from "@/components/contour/Button";
 import { Island } from "@/components/contour/Island";
 import { RadioRows } from "@/components/contour/RadioRows";
+import { causeOf } from "@/lib/action-rejection";
 import { PRODUCT_NAME } from "@/lib/brand";
 
-import { createVariablesAction, readScopeLibraryAction } from "./actions";
-import { blankDraft, createItem, type LevelChoice, preselected, saveRefusal, type VariableDraft } from "./authoring";
+import { createVariablesAction, readScopeLibraryAction, replaceVariableAction } from "./actions";
+import {
+	blankDraft,
+	createItem,
+	type LevelChoice,
+	preselected,
+	replaceBody,
+	saveRefusal,
+	type VariableDraft
+} from "./authoring";
 import { adoptionCandidates } from "./save-to-library";
-import type { LibraryVariable } from "./schema";
+import type { LibraryVariable, VariableDetail } from "./schema";
 import { type LibraryPlace, variablePageHref } from "./variable";
 import { VariableEditor, type VariableSaveOutcome } from "./VariableEditor";
 
@@ -19,8 +28,11 @@ const CLIENT_KEY = "variable";
 
 /**
  * New variable: the level first, then the variable's settings in the same editor its page uses. Saving creates it
- * and opens its page. A create whose answer never came back is not sent again: the library is read and, when it
- * now holds a variable with this code here, the manager is sent to inspect it rather than told it was saved.
+ * and opens its page. A create whose answer never came back, from the library or to the browser, is not sent
+ * again: the library is read and, when it
+ * now holds a variable with this code here, the manager is sent to inspect it rather than told it was saved. If the
+ * person typed more while the create ran, the page stays with those changes, and saving them changes the variable
+ * just made at the version the create answered.
  */
 export function NewVariableScreen({
 	place,
@@ -40,6 +52,8 @@ export function NewVariableScreen({
 	const [choice, setChoice] = useState<LevelChoice | null>(() => preselected(choices, filter));
 	const [chosen, setChosen] = useState<LevelChoice | null>(null);
 	const byId = useMemo(() => new Map(variables.map(variable => [variable.id, variable])), [variables]);
+	// The variable this page made, at the version it last saved, once the create has answered.
+	const [made, setMade] = useState<VariableDetail | null>(null);
 	const address = { org: place.org, ...(place.scope === "project" ? { project: place.project } : {}) };
 
 	if (!choice) return null;
@@ -81,12 +95,51 @@ export function NewVariableScreen({
 			</Island>
 		);
 
+	/** Changes the variable this page already made, at the version its last save answered. */
+	async function change(variable: VariableDetail, draft: VariableDraft): Promise<VariableSaveOutcome> {
+		const result = await replaceVariableAction({
+			...address,
+			variable: variable.id,
+			level: variable.level,
+			etag: variable.etag,
+			body: replaceBody(draft)
+		});
+		const open = { href: variablePageHref(place, variable.id), label: `Open ${variable.code}` };
+		switch (result.status) {
+			case "saved":
+				setMade(result.variable);
+				return { status: "saved", variable: result.variable };
+			case "refused":
+				return { status: "refused", refusal: saveRefusal(result.refusal, byId) };
+			case "stale":
+				return {
+					status: "failed",
+					message: `Nothing was saved. ${variable.code} changed since it was saved here. Open it to see the latest.`,
+					inspect: open
+				};
+			case "gone":
+			case "failed":
+				return { status: "failed", message: result.message };
+		}
+	}
+
 	async function save(draft: VariableDraft): Promise<VariableSaveOutcome> {
-		const result = await createVariablesAction({ ...address, items: [createItem(draft, CLIENT_KEY)] });
+		if (made) return change(made, draft);
+		let result: Awaited<ReturnType<typeof createVariablesAction>>;
+		try {
+			result = await createVariablesAction({ ...address, items: [createItem(draft, CLIENT_KEY)] });
+		} catch (error) {
+			// Known not to have run: the editor says so. Otherwise it may have been created: read before saying more.
+			if (causeOf(error) !== "unknown") throw error;
+			result = { status: "unconfirmed" };
+		}
 		switch (result.status) {
 			case "created": {
-				const made = result.variables.find(entry => entry.clientKey === CLIENT_KEY)?.variable;
-				if (made) return { status: "saved", variable: made };
+				const saved = result.variables.find(entry => entry.clientKey === CLIENT_KEY)?.variable;
+				if (saved) {
+					setMade(saved);
+					return { status: "saved", variable: saved };
+				}
 				return {
 					status: "failed",
 					message: `${PRODUCT_NAME} saved the variable but did not say which it is. Open the library to find it.`
