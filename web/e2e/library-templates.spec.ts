@@ -197,6 +197,18 @@ async function showTheme(page: Page, theme: "day" | "dusk") {
 	await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
+/** Holds every Server Action this page sends, never answering: a request whose answer does not come. */
+async function holdActions(page: Page, pathname: string) {
+	await page.route(
+		url => url.pathname === pathname,
+		async route => {
+			const request = route.request();
+			if (request.method() === "POST" && request.headers()["next-action"]) return;
+			await route.fallback();
+		}
+	);
+}
+
 /** Ticks variables in the library panel and adds them. */
 async function addFromLibrary(page: Page, ids: readonly string[], addLabel: string) {
 	await main(page).getByRole("button", { name: "Add from library", exact: true }).click();
@@ -441,6 +453,36 @@ test.describe("an organization owner", () => {
 		await leave.getByRole("button", { name: "Leave this page", exact: true }).click();
 		await expect(page).toHaveURL(url => url.pathname === orgPath("library/templates"));
 		await expect(templatesIsland(page)).toBeVisible();
+	});
+
+	test("a template delete that is never answered can be closed, and the page left", async ({ page }) => {
+		const name = `Synthetic delete stall ${run}`;
+		const templateId = id(64);
+		putTemplate({ id: templateId, name, description: "", variableIds: [PLAIN.id] });
+		await page.goto(orgPath(`library/templates/${templateId}`));
+		await holdActions(page, orgPath(`library/templates/${templateId}`));
+		await main(page).getByRole("button", { name: "Delete template", exact: true }).click();
+		const dialog = page.getByRole("dialog", { name: `Delete ${name}?` });
+		await dialog.getByRole("button", { name: "Delete template", exact: true }).click();
+		await expect(dialog).toContainText("The delete is on its way. You can close this, but it may still go through");
+		await dialog.getByRole("button", { name: "Close", exact: true }).click();
+		await expect(dialog).toBeHidden();
+		await main(page).getByRole("link", { name: "Form templates", exact: true }).click();
+		await expect(page).toHaveURL(url => url.pathname === orgPath("library/templates"));
+		expect(storedTemplate(name)).not.toBeNull();
+	});
+
+	test("a variable delete that is never answered can be closed, and the page left", async ({ page }) => {
+		await page.goto(orgPath(`library/variables/${SAME.id}`));
+		await holdActions(page, orgPath(`library/variables/${SAME.id}`));
+		await main(page).getByRole("button", { name: "Delete variable", exact: true }).click();
+		const dialog = page.getByRole("dialog", { name: `Delete ${SAME.code}?` });
+		await dialog.getByRole("button", { name: "Delete variable", exact: true }).click();
+		await expect(dialog).toContainText("The delete is on its way. You can close this, but it may still go through");
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await main(page).getByRole("link", { name: "Library", exact: true }).click();
+		await expect(page).toHaveURL(url => url.pathname === orgPath("library"));
 	});
 
 	test("a variable a template lists names it in its usage and cannot be deleted", async ({ page }) => {

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Dialog, DialogClose } from "@/components/contour/Dialog";
 import { TextLink } from "@/components/contour/TextLink";
+import { useToast } from "@/components/contour/Toast";
 import { causeOf, rejectionCopy } from "@/lib/action-rejection";
 import { UNCONFIRMED_CHANGE_COPY } from "@/lib/api/errors";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -13,6 +14,7 @@ import { useHere } from "@/lib/useHere";
 import { ActionNote } from "../forms/ActionNote";
 import type { FormActionFailure } from "../forms/result";
 import { checkTemplateAction, deleteTemplateAction, type TemplateDeleteResult } from "./template-actions";
+import { DELETE_DETAILS_IN_DIALOG, DELETE_ON_ITS_WAY } from "./variable";
 
 type Shown =
 	| { readonly kind: "ask" }
@@ -28,7 +30,9 @@ export const TEMPLATE_DELETE_KEEPS =
 /**
  * Delete an Organization template (6.2), for its organization's owners and admins. It goes only if it is still as
  * the page read it; a stale page is refused with a reload. A delete whose answer was lost is checked by reading
- * the template again, never by deleting again. `onDeleted` leaves the page, which the editor guards.
+ * the template again, never by deleting again. `onDeleted` leaves the page, which the editor guards. The dialog can
+ * always be closed, a delete on its way included: what that delete ends in is then told in a toast, and kept for
+ * when the dialog opens again. An answer that comes once the page is gone is only told.
  */
 export function DeleteTemplateDialog({
 	org,
@@ -44,27 +48,48 @@ export function DeleteTemplateDialog({
 	/** Reads the page again after a refusal that needs the latest. */
 	onReload: () => void;
 }) {
+	const toast = useToast();
 	const [open, setOpen] = useState(false);
 	const [shown, setShown] = useState<Shown>({ kind: "ask" });
+	// Whether the dialog is open now, for a delete that answers after it was closed.
+	const openNow = useRef(open);
+	useEffect(() => {
+		openNow.current = open;
+	}, [open]);
 	// Its own state and no transition: React holds every navigation until a transition's request is answered.
 	const [pending, setPending] = useState(false);
 	const here = useHere();
+
+	/** What became of the delete: in the dialog while it is open on this page, otherwise in a toast as well. */
+	function tell(next: Shown) {
+		setShown(next);
+		if (here.current && openNow.current) return;
+		const message = next.kind === "failed" ? next.failure.message : next.kind === "gone" ? next.message : null;
+		if (message)
+			toast({
+				title: message,
+				description: here.current ? DELETE_DETAILS_IN_DIALOG : undefined,
+				tone: "attention",
+				duration: 10_000
+			});
+	}
 
 	function show(result: TemplateDeleteResult) {
 		switch (result.status) {
 			case "deleted":
 				setOpen(false);
-				onDeleted(`${template.name} is deleted`);
+				if (here.current) onDeleted(`${template.name} is deleted`);
+				else toast({ title: `${template.name} is deleted`, description: TEMPLATE_DELETE_KEEPS, tone: "saved" });
 				return;
 			case "stale":
-				return setShown({
+				return tell({
 					kind: "failed",
 					failure: { status: "failed", message: result.message, conflict: true }
 				});
 			case "gone":
-				return setShown({ kind: "gone", message: result.message });
+				return tell({ kind: "gone", message: result.message });
 			case "failed":
-				return setShown({ kind: "failed", failure: { status: "failed", message: result.message } });
+				return tell({ kind: "failed", failure: { status: "failed", message: result.message } });
 			case "unconfirmed":
 				return;
 		}
@@ -78,23 +103,16 @@ export function DeleteTemplateDialog({
 				result = await deleteTemplateAction({ org, template: template.id, etag: template.etag });
 			} catch (error) {
 				const cause = causeOf(error);
-				if (cause !== "unknown") {
-					if (here.current)
-						setShown({
-							kind: "failed",
-							failure: { status: "failed", message: rejectionCopy(cause, "reload", NOTHING) }
-						});
-					return;
-				}
+				if (cause !== "unknown")
+					return tell({
+						kind: "failed",
+						failure: { status: "failed", message: rejectionCopy(cause, "reload", NOTHING) }
+					});
 				result = { status: "unconfirmed" };
 			}
 			// An answer that arrives after the person left never takes them anywhere.
-			if (result.status === "unconfirmed") {
-				const known = await afterLostCall();
-				if (here.current) setShown(known);
-				return;
-			}
-			if (here.current) show(result);
+			if (result.status === "unconfirmed") return tell(await afterLostCall());
+			show(result);
 		} finally {
 			setPending(false);
 		}
@@ -128,9 +146,9 @@ export function DeleteTemplateDialog({
 		<Dialog
 			open={open}
 			onOpenChange={next => {
-				if (pending) return;
 				setOpen(next);
-				if (!next) setShown({ kind: "ask" });
+				// Closed while a delete is on its way: what it ends in is told when it answers, and kept for reopening.
+				if (!next && !pending) setShown({ kind: "ask" });
 			}}
 			title={`Delete ${template.name}?`}
 			description={
@@ -149,9 +167,8 @@ export function DeleteTemplateDialog({
 				) : (
 					<>
 						<DialogClose asChild>
-							<Button variant="outline" disabled={pending}>
-								Keep it
-							</Button>
+							{/* A sent delete cannot be called back: while it is on its way this only closes the dialog. */}
+							<Button variant="outline">{pending ? "Close" : "Keep it"}</Button>
 						</DialogClose>
 						<Button
 							variant="danger-solid"
@@ -174,6 +191,11 @@ export function DeleteTemplateDialog({
 			) : (
 				<div className="flex flex-col gap-4">
 					<p className="type-body text-ink">{TEMPLATE_DELETE_KEEPS}</p>
+					{pending && (
+						<p role="status" className="type-small text-ink-2">
+							{DELETE_ON_ITS_WAY}
+						</p>
+					)}
 					<ActionNote
 						failure={shown.kind === "failed" ? shown.failure : null}
 						onReload={() => {

@@ -147,6 +147,16 @@ export const STALE_COPY = "This variable changed since you opened it. Reload to 
 /** What a delete keeps: the sentence every edit and delete dialog says about forms (L11). */
 export const FORMS_KEEP_COPY = "Forms that already use this variable keep their copy.";
 
+/**
+ * Under a delete that is on its way. A sent delete cannot be called back, so closing the dialog never claims to
+ * keep anything; what the delete ends in is told when it answers.
+ */
+export const DELETE_ON_ITS_WAY =
+	"The delete is on its way. You can close this, but it may still go through; you will be told how it ended.";
+
+/** After a toast about a delete that answered once its dialog was closed: the details wait in the dialog. */
+export const DELETE_DETAILS_IN_DIALOG = "Open the delete dialog again for the details.";
+
 export type DeleteBlock = {
 	readonly templates: readonly TemplateLink[];
 	readonly variables: readonly VariableLink[];
