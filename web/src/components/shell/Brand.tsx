@@ -13,10 +13,10 @@ export type BrandMarkProps = {
 };
 
 /**
- * The Activity Mapper brand mark: the purple app icon, the same artwork the installed app, the favicon and the store
+ * The Activity Mapper brand mark: the app icon, the same artwork the installed app, the favicon and the store
  * listing use (D29; `web/public/icons/icon.svg`, drawn from `mobile/assets/icon-source/generate.py`). The
- * file clips itself to its rounded square, so no rounding is added here, and it is artwork, not tokens: it
- * looks the same in Day and Dusk.
+ * file clips itself to its rounded square, so no rounding is added here. Its colours are Contour's Day
+ * tokens, and as artwork it keeps them in Dusk (D38).
  */
 export function BrandMark({ label, size = 36, className }: BrandMarkProps) {
 	return (

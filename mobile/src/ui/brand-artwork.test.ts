@@ -7,6 +7,9 @@ const icon = readFileSync(new URL("../../assets/icon-source/icon.svg", import.me
 /** The same artwork clipped to a rounded square, which the web shows as its mark and favicon. */
 const webIcon = readFileSync(new URL("../../../web/public/icons/icon.svg", import.meta.url), "utf8");
 
+/** The Expo config sets the colour behind the Android adaptive layer. */
+const appConfig = readFileSync(new URL("../../app.config.ts", import.meta.url), "utf8");
+
 type Attributes = ReadonlyMap<string, string>;
 
 function attributesOf(source: string): Attributes {
@@ -60,22 +63,11 @@ describe("the brand artwork matches the app icon", () => {
 		expect(svg?.get("viewBox")).toBe(`0 0 ${ART.size} ${ART.size}`);
 	});
 
-	it("lights the ground with the icon's gradient", () => {
-		const [gradient] = elements(icon, "radialGradient");
-		expect(gradient?.get("gradientUnits")).toBe("userSpaceOnUse");
-		expect(numbers(gradient ?? new Map(), "cx", "cy", "r")).toEqual([
-			ART.background.cx,
-			ART.background.cy,
-			ART.background.r,
-		]);
-		const stops = elements(icon, "stop").map((stop) => [
-			Number(stop.get("offset")),
-			stop.get("stop-color")?.toLowerCase(),
-		]);
-		expect(stops).toEqual([
-			[0, ART.background.inner],
-			[1, ART.background.outer],
-		]);
+	it("fills the ground with the icon's flat colour", () => {
+		const [ground] = elements(drawing(icon), "rect");
+		expect(numbers(ground ?? new Map(), "width", "height")).toEqual([ART.size, ART.size]);
+		expect(ground?.get("fill")?.toLowerCase()).toBe(ART.ground.toLowerCase());
+		expect(icon).not.toContain("Gradient");
 	});
 
 	it("scales the plan about the centre as the icon does", () => {
@@ -95,23 +87,17 @@ describe("the brand artwork matches the app icon", () => {
 				rx: Number(rect.get("rx")),
 				fill: rect.get("fill")?.toLowerCase(),
 			}));
-		expect(zones).toEqual(ART.zones.map((zone) => ({ ...zone, rx: ART.zoneCorner })));
-	});
-
-	it("clips the path to the same zones", () => {
-		const clip = elements(clipPath(icon, "zones"), "rect").map((rect) =>
-			numbers(rect, "x", "y", "width", "height", "rx"),
+		expect(zones).toEqual(
+			ART.zones.map((zone) => ({ ...zone, rx: ART.zoneCorner, fill: zone.fill.toLowerCase() })),
 		);
-		expect(clip).toEqual(ART.zones.map((zone) => [zone.x, zone.y, zone.width, zone.height, ART.zoneCorner]));
 	});
 
 	it("draws the icon's path", () => {
 		const [path] = elements(drawing(icon), "path");
 		expect(path?.get("d")).toBe(ART.path.d);
-		expect(path?.get("stroke")?.toLowerCase()).toBe(ART.path.stroke);
+		expect(path?.get("stroke")?.toLowerCase()).toBe(ART.path.stroke.toLowerCase());
 		expect(Number(path?.get("stroke-width"))).toBe(ART.path.width);
 		expect(path?.get("stroke-linecap")).toBe("round");
-		expect(path?.get("clip-path")).toBe("url(#zones)");
 	});
 
 	it("draws the icon's observation marker, outermost ring first", () => {
@@ -121,7 +107,21 @@ describe("the brand artwork matches the app icon", () => {
 			r: Number(circle.get("r")),
 			fill: circle.get("fill")?.toLowerCase(),
 		}));
-		expect(rings).toEqual(ART.marker.rings.map((ring) => ({ cx: ART.marker.cx, cy: ART.marker.cy, ...ring })));
+		expect(rings).toEqual(
+			ART.marker.rings.map((ring) => ({
+				cx: ART.marker.cx,
+				cy: ART.marker.cy,
+				r: ring.r,
+				fill: ring.fill.toLowerCase(),
+			})),
+		);
+	});
+});
+
+describe("the Android adaptive icon sits on the same ground", () => {
+	it("sets the background to the ground's colour", () => {
+		const background = appConfig.match(/adaptiveIcon: \{[^}]*backgroundColor: "(#[0-9a-fA-F]+)"/)?.[1];
+		expect(background?.toLowerCase()).toBe(ART.ground.toLowerCase());
 	});
 });
 
