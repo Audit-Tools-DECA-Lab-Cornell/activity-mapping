@@ -15,7 +15,7 @@ test("the web, collector and legal pages share the display name without changing
 	assert.equal(COLLECTOR_APP_NAME, PRODUCT_NAME);
 	assert.equal(policy.appName, PRODUCT_NAME);
 	assert.equal(policy.operator, "DECA Lab at Cornell University");
-	assert.equal(policy.effectiveDate, "October 15, 2026");
+	assert.equal(policy.effectiveDate, "December 23, 2026");
 });
 
 for (const destination of [
