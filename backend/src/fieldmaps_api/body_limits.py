@@ -25,7 +25,7 @@ class BodyFrame(BaseModel):
 def body_limit(method: str, path: str) -> int:
     path = path.rstrip("/")
     if method in {"POST", "PUT", "DELETE"} and re.fullmatch(
-        r"/v1/(projects|orgs)/[^/]+/library/variables(/[^/]+)?", path
+        r"/v1/(projects|orgs)/[^/]+/library/(variables|templates)(/[^/]+)?", path
     ):
         return 128 * KIB
     if method == "PUT" and re.fullmatch(r"/v1/projects/[^/]+/sites/[^/]+/zone-drafts/[^/]+", path):

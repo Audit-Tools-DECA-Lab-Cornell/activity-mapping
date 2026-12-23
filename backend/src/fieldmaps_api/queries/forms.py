@@ -78,11 +78,10 @@ PUBLISH: Final = text("SELECT fieldmaps_private.publish_form_version(:project, :
 RETIRE: Final = text("SELECT fieldmaps_private.retire_form_version(:project, :id)")
 
 FORM_SCHEMA_READY: Final = """
-(SELECT count(*) = 2
+(SELECT count(*) = 1
  FROM pg_catalog.pg_attrdef d
  JOIN pg_catalog.pg_attribute a ON a.attrelid=d.adrelid AND a.attnum=d.adnum
- WHERE d.adrelid IN (
-   to_regclass('fieldmaps.form_versions'), to_regclass('fieldmaps.form_templates'))
+ WHERE d.adrelid = to_regclass('fieldmaps.form_versions')
    AND a.attname='schema_version'
    AND pg_catalog.pg_get_expr(d.adbin,d.adrelid)=:form_schema_default)
 """
@@ -91,19 +90,3 @@ FORM_SCHEMA_DEFAULT: Final = str(FORM_SCHEMA_VERSION)
 SCHEMA_READY: Final = text(f"SELECT {FORM_SCHEMA_READY}").bindparams(
     form_schema_default=FORM_SCHEMA_DEFAULT
 )
-
-#: Whether the caller manages anything: an owner or admin of an organization, or a manager of a
-#: project. A template list belongs to no organization, so this is its role check; the role
-#: functions apply the same rules as the project routes.
-MANAGES_ANYTHING: Final = text("""
-SELECT EXISTS (SELECT FROM fieldmaps.organizations o
-    WHERE fieldmaps_private.has_org_role(o.id, ARRAY['owner','admin']))
-  OR EXISTS (SELECT FROM fieldmaps.projects p
-    WHERE fieldmaps_private.has_project_role(p.id, ARRAY['manager']))
-""")
-
-TEMPLATES: Final = text("""
-SELECT json_build_object('code', t.code, 'title', t.title, 'summary', t.summary,
-  'schema_version', t.schema_version, 'definition', t.definition)::text
-FROM fieldmaps.form_templates t ORDER BY t.title, t.code
-""")

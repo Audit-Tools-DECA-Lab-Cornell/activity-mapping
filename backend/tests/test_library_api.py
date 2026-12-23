@@ -918,7 +918,8 @@ def test_rule_bounds_and_private_grants(api_client: TestClient, scope: Scope) ->
               OR has_function_privilege('authenticated',p.oid,'execute')
               OR has_function_privilege('service_role',p.oid,'execute')
               OR (p.proname NOT IN ('create_library_variables','replace_library_variable',
-                    'delete_library_variable') AND
+                    'delete_library_variable','create_library_template','replace_library_template',
+                      'delete_library_template','lock_library_template_start') AND
                         has_function_privilege('fieldmaps_api',p.oid,'execute')))
         );
     """)

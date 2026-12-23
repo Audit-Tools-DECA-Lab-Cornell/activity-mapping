@@ -167,19 +167,25 @@ and the current pointer), with the archive built in the migration as a stored zi
 functions the API's publication path uses. A new account that signs in joins Training as an observer
 (`ensure_profile`) and reads all of this through the existing policies.
 
-`fieldmaps.form_templates` holds the forms a manager can start from: `code` (primary key), `title`, `summary`,
-`definition` and `schema_version`. It is seeded with `behaviour-mapping` (`contracts/forms/janet-test-v1.json`)
-and `zone-inventory` (`janet-inventory-v1.json`), with the title and summary the web lists today. The definitions
-are the contract files as written (`version` and `status` are stamped when a draft starts from one). Row level
-security lets any signed-in API caller read it; the API has no write grant, so only a migration changes a
-template. A future schema version rewrites the templates in the same migration as every stored form (CON-07).
+The forward migration `20261219100000_library_reference_templates.sql` (DB-24)
+replaces the two original starter definitions with reference-template storage. It refuses replacement
+if a legacy row has unexpected metadata or definition bytes. `fieldmaps.form_templates` holds UUID
+identity, Universal or Organization ownership, name, description, round, revision and timestamps.
+`fieldmaps.form_template_variables` holds ordered, distinct variable UUID references. The API role
+may read scoped templates and items; organization writes use private functions with the existing
+library locks. Template items protect variables from deletion, and proposed variable edits must
+preserve the affected recipes. Existing form versions remain independent copies.
 
-`database/tests/seed-forms.sql` (part of `pnpm db:test`) asserts, with `pg_jsonschema` and the contract files
-copied into the container, that every form version and template validates against
-`contracts/form-definition.schema.json` at `currentSchemaVersion`, that Training has one site whose current
-package names its forms and zones, that the templates match `contracts/forms`, and that a new account joins
-Training and sees the site. `backend/tests/test_training_seed.py` does the same through the real API and the
-production archive reader. `database/hosted/verify.sql` checks the seed on a target without needing the extension.
+No Universal recipe is seeded yet because the approved starter variable manifest does not contain
+the complete ordered questions for any of the seven proposed recipes. Organization templates can
+be authored through the API. See [the recipe review](../supabase/LIBRARY.md#seven-template-seed-recipes-ordered-references).
+
+`database/tests/seed-forms.sql` asserts that every seeded form version validates at
+`currentSchemaVersion`, Training's current package binds its two forms and zones, and no obsolete
+template definitions or incomplete Universal recipes are present. `database/tests/library.sql`
+covers reference-template grants, writes and blockers. The API suite exercises canonical expansion,
+permissions and concurrent writes. `database/hosted/verify.sql` checks the current schema on a
+separately authorized target without requiring the JSON Schema extension.
 
 ## Schema and access
 

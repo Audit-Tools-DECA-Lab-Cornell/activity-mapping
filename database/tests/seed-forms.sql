@@ -1,7 +1,7 @@
 -- DB-20: what every environment starts from. Included straight after supabase/seed.sql, before any
 -- scenario adds its own fixtures, so it sees only what the migrations and the local seed provide.
 -- The schema and the current schema version come from the contracts, never from this file: a future
--- schema bump fails here until a migration rewrites every stored form version and template (CON-07).
+-- schema bump fails here until a migration rewrites every stored form version (CON-07).
 CREATE EXTENSION IF NOT EXISTS pg_jsonschema WITH SCHEMA extensions;
 \set form_schema `cat /tmp/fieldmaps-tests/form-definition.schema.json`
 \set definition_cases `cat /tmp/fieldmaps-tests/form-definition.cases.json`
@@ -10,11 +10,11 @@ CREATE EXTENSION IF NOT EXISTS pg_jsonschema WITH SCHEMA extensions;
 SELECT (:'definition_cases'::jsonb ->> 'currentSchemaVersion')::integer AS current_schema \gset
 
 SELECT pg_temp.assert_true(
-  (SELECT count(*) = 2 AND bool_and(column_default IS NOT DISTINCT FROM :'current_schema')
+  (SELECT count(*) = 1 AND bool_and(column_default IS NOT DISTINCT FROM :'current_schema')
    FROM information_schema.columns
-   WHERE table_schema = 'fieldmaps' AND table_name IN ('form_versions', 'form_templates')
+   WHERE table_schema = 'fieldmaps' AND table_name = 'form_versions'
      AND column_name = 'schema_version'),
-  'form version and template defaults match the current contract');
+  'form version default match the current contract');
 SELECT pg_temp.assert_rejected($q$
   UPDATE fieldmaps.form_versions SET schema_version = schema_version + 1 WHERE code = 'training-v1'
 $q$, '23514', 'the published-form guard freezes schema metadata after cutover');
@@ -90,15 +90,12 @@ SELECT pg_temp.assert_true(
     FROM fieldmaps.package_checks WHERE package_id = '10000000-0000-4000-8000-000000000106'),
   'the Training package is a zip with a matching digest and passing checks');
 
--- Form templates: the starting points a manager picks from (BE-25 serves them).
+-- DB-24 replaces the migration-owned whole definitions. No incomplete Universal recipe is seeded.
 SELECT pg_temp.assert_true(
-  (SELECT array_agg(code ORDER BY code) = ARRAY['behaviour-mapping', 'zone-inventory'] FROM fieldmaps.form_templates)
-  AND (SELECT bool_and(schema_version = :current_schema
-      AND extensions.jsonb_matches_schema(:'form_schema'::json, definition)
-      AND length(btrim(title)) > 0 AND length(btrim(summary)) > 0) FROM fieldmaps.form_templates)
-  AND (SELECT definition = :'janet_test'::jsonb FROM fieldmaps.form_templates WHERE code = 'behaviour-mapping')
-  AND (SELECT definition = :'janet_inventory'::jsonb FROM fieldmaps.form_templates WHERE code = 'zone-inventory'),
-  'form templates exist, match contracts/forms and validate at the current schema version');
+  NOT EXISTS (SELECT FROM fieldmaps.form_templates WHERE level='universal')
+  AND NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='fieldmaps'
+    AND table_name='form_templates' AND column_name IN ('definition','schema_version','code')),
+  'reference template storage has no legacy definitions or unapproved Universal recipes');
 
 -- A signed-in API caller reads templates and cannot change them; without an identity there is nothing to read.
 SET LOCAL ROLE fieldmaps_api;
@@ -114,14 +111,14 @@ SET LOCAL ROLE fieldmaps_api;
 SELECT set_config('fieldmaps.user_id', '54000000-0000-4000-8000-000000000001', true);
 SELECT pg_temp.assert_true((SELECT count(*) = 0 FROM fieldmaps.projects), 'a new account belongs to no project before it sets up');
 SELECT fieldmaps_private.ensure_profile('New trainee');
-SELECT pg_temp.assert_true((SELECT count(*) = 2 FROM fieldmaps.form_templates),
-  'a signed-in account reads the form templates');
-SELECT pg_temp.assert_rejected($q$INSERT INTO fieldmaps.form_templates(code, title, summary, definition, schema_version)
-  VALUES ('x', 'x', 'x', '{}', 2)$q$, '42501', 'the API cannot add a form template');
-SELECT pg_temp.assert_rejected($q$UPDATE fieldmaps.form_templates SET title = 'x'$q$, '42501',
-  'the API cannot edit a form template');
+SELECT pg_temp.assert_true((SELECT count(*) = 0 FROM fieldmaps.form_templates),
+  'an observer-only account reads no reference templates');
+SELECT pg_temp.assert_rejected($q$INSERT INTO fieldmaps.form_templates(level,name,description,round)
+  VALUES ('universal','x','','standard')$q$, '42501', 'the API cannot directly add a template');
+SELECT pg_temp.assert_rejected($q$UPDATE fieldmaps.form_templates SET name = 'x'$q$, '42501',
+  'the API cannot directly edit a template');
 SELECT pg_temp.assert_rejected($q$DELETE FROM fieldmaps.form_templates$q$, '42501',
-  'the API cannot delete a form template');
+  'the API cannot directly delete a template');
 
 -- A new account joins Training and sees the site, its current package, the zones and both forms.
 SELECT pg_temp.assert_true(

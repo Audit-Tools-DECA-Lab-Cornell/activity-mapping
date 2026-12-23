@@ -209,6 +209,28 @@ class TemplateBody(Input):
     variable_ids: Annotated[list[UUID], Field(min_length=1, max_length=300)]
 
 
+class TemplateSummary(Input):
+    id: UUID
+    level: Literal["universal", "organization"]
+    organization_id: UUID | None
+    name: Label
+    description: Annotated[str, Field(max_length=1000)]
+    round: Literal["standard", "inventory"]
+    variable_count: Annotated[int, Field(ge=1, le=300)]
+    revision: Revision
+
+    @computed_field
+    @property
+    def etag(self) -> str:
+        return f'"library-template:{self.id}:{self.revision}"'
+
+
+class Template(TemplateSummary):
+    variable_ids: Annotated[list[UUID], Field(min_length=1, max_length=300)]
+    created_at: datetime
+    updated_at: datetime
+
+
 type LibraryErrorCode = Literal[
     "library_code_conflict", "library_invalid", "library_dependency_conflict", "library_in_use"
 ]

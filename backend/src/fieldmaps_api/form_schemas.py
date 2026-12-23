@@ -50,18 +50,6 @@ class FormVersionDetail(FormVersionSummary):
     definition: dict[str, JsonValue]
 
 
-class FormTemplate(BaseModel):
-    """A ready-made form to start from: a canonical definition with its schema number beside it."""
-
-    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
-
-    code: str
-    title: str
-    summary: str
-    schema_version: int
-    definition: dict[str, JsonValue]
-
-
 class FormSetSummary(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
@@ -88,6 +76,15 @@ class FormCreate(Input):
     name: Name
     schema_version: JsonValue = FORM_SCHEMA_VERSION
     definition: dict[str, JsonValue]
+
+
+class TemplateFormCreate(Input):
+    """Start a form from the current ordered references of a visible library template."""
+
+    code: Slug
+    name: Name
+    schema_version: JsonValue = FORM_SCHEMA_VERSION
+    template_id: UUID
 
 
 class DraftCreate(Input):
