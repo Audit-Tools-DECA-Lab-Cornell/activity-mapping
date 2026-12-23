@@ -75,8 +75,8 @@ const FAILURES: Failure[] = [
 			page.route("**/*", route =>
 				isAction(route.request())
 					? route.continue({
-						headers: { ...route.request().headers(), "next-action": `40${"ab".repeat(20)}` }
-					})
+							headers: { ...route.request().headers(), "next-action": `40${"ab".repeat(20)}` }
+						})
 					: route.continue()
 			),
 		disarm: page => page.unroute("**/*")

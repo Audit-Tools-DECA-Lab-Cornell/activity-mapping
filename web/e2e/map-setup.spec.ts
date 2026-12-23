@@ -311,7 +311,7 @@ test("first map keeps an incomplete draft and draws its missing boundaries", asy
 	await page.getByRole("option").filter({ hasText: "Z1" }).click();
 	await expect(page.getByLabel("Code", { exact: true })).toBeEditable();
 	await expectNoViolations(page);
-	let releaseSave: () => void = () => { };
+	let releaseSave: () => void = () => {};
 	const heldSave = new Promise<void>(resolve => {
 		releaseSave = resolve;
 	});
@@ -719,7 +719,9 @@ test("an observer opening map setup directly is routed away without setup contro
 	await page.goto(`${fixture.path}/sites/${EMPTY_SITE}/map-setup`);
 
 	const main = page.getByRole("main");
-	await expect(main.getByRole("heading", { name: "Collect with the Activity Mapper app", exact: true })).toBeVisible();
+	await expect(
+		main.getByRole("heading", { name: "Collect with the Activity Mapper app", exact: true })
+	).toBeVisible();
 	await expect(main).toContainText("Observers collect in the app. This site is for managers and viewers.");
 	await expect(main.getByLabel("QGIS project and its data files", { exact: true })).toHaveCount(0);
 	await expect(main.getByRole("button", { name: "Continue to site outline", exact: true })).toHaveCount(0);

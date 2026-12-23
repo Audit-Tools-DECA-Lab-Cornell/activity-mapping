@@ -33,15 +33,15 @@ export function loadedGroups(
 			found
 				? { ...found, count: found.count + 1 }
 				: {
-					site_id: row.site_id,
-					package_id: row.package_id,
-					package_version: row.package_version,
-					zone_id: row.zone_id,
-					zone_code: row.zone_code,
-					zone_label: row.zone_label,
-					spatial_support: row.spatial_support,
-					count: 1
-				}
+						site_id: row.site_id,
+						package_id: row.package_id,
+						package_version: row.package_version,
+						zone_id: row.zone_id,
+						zone_code: row.zone_code,
+						zone_label: row.zone_label,
+						spatial_support: row.spatial_support,
+						count: 1
+					}
 		);
 	}
 	return [...groups.values()];

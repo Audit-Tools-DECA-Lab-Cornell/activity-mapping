@@ -206,7 +206,11 @@ test("a lost change that did not land, or that may have, is said as what it is",
 	const cases = [
 		[{ status: "failed", message: "The variable is unchanged, so nothing was saved." }, /unchanged/, SETTLED],
 		[{ status: "stale" }, /^Nothing was saved\. This variable changed/, SETTLED],
-		[{ status: "stale", unsure: true }, /^Activity Mapper could not confirm the save\. This variable changed/, OPEN],
+		[
+			{ status: "stale", unsure: true },
+			/^Activity Mapper could not confirm the save\. This variable changed/,
+			OPEN
+		],
 		[{ ...NO_ANSWER, message: "It is no longer in the library.", again: false }, /no longer in the library/, OPEN]
 	];
 	for (const [result, says, status] of cases) {

@@ -320,9 +320,9 @@ test.describe("a project manager who is not an owner or admin", () => {
 		await page.goto(projectPath("library/variables/new?level=project"));
 		await main(page).getByRole("button", { name: "Continue" }).click();
 		await fillNew(page, code, "Synthetic held create");
-		let arrive = () => { };
+		let arrive = () => {};
 		const arrived = new Promise<void>(resolve => (arrive = resolve));
-		let release = () => { };
+		let release = () => {};
 		const released = new Promise<void>(resolve => (release = resolve));
 		await page.route(
 			url => url.pathname === projectPath("library/variables/new"),

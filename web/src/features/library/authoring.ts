@@ -383,11 +383,11 @@ function renamed(question: RawQuestion, renames: ReadonlyMap<string, string>): R
 		...(question.dependsOn ? { dependsOn: renamedCondition(question.dependsOn, renames) } : {}),
 		...(question.dynamicFrom
 			? {
-				dynamicFrom: {
-					...question.dynamicFrom,
-					question: renames.get(question.dynamicFrom.question) ?? question.dynamicFrom.question
+					dynamicFrom: {
+						...question.dynamicFrom,
+						question: renames.get(question.dynamicFrom.question) ?? question.dynamicFrom.question
+					}
 				}
-			}
 			: {})
 	};
 }
