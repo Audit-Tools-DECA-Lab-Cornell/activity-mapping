@@ -161,9 +161,9 @@ export default function PrivacyPage() {
 			</p>
 			<p>
 				The app asks for location permission only if you turn on “Show my location”. It then reads your device’s
-				location while the map is open, to draw your position on it and to move the map to you when you turn it
-				on or tap the location button. The app never reads it in the background and does not keep it after the
-				map closes. You can turn it off on the map or in your device’s settings at any time.
+				location while the map is open, to draw your position on it and to move the map to you when you tap the
+				location button. The app never reads it in the background and does not keep it after the map closes. You
+				can turn it off on the map or in your device’s settings at any time.
 			</p>
 			<p>
 				If you move the map to your location and place a point there, that point is saved and uploaded with the
