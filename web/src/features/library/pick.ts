@@ -59,9 +59,14 @@ export type DraftContext = {
 	readonly zone: boolean;
 	/** What the form's checks already find in the draft, so a copy is judged only on what it adds. */
 	readonly problems: ReadonlySet<string>;
+	/**
+	 * Whether adding must leave the form's round as it is (a form about play events stays one, a zone form stays a
+	 * zone form). A form template keeps no round of its own content: its manager chooses the round (6.2).
+	 */
+	readonly keepsRound: boolean;
 };
 
-export function draftContext(raw: RawDefinition): DraftContext {
+export function draftContext(raw: RawDefinition, options: { readonly keepsRound?: boolean } = {}): DraftContext {
 	const columns = new Map<string, number>();
 	raw.questions.forEach((question, index) => {
 		const held = [
@@ -76,7 +81,8 @@ export function draftContext(raw: RawDefinition): DraftContext {
 		columns,
 		observer: raw.questions.findIndex(question => question.role === "observer"),
 		zone: isZoneForm(raw),
-		problems: new Set(validateFormDefinition(toForm(raw)))
+		problems: new Set(validateFormDefinition(toForm(raw))),
+		keepsRound: options.keepsRound ?? true
 	};
 }
 
@@ -349,7 +355,11 @@ export function pickVariables(
 	}
 
 	const finalQuestions = [...draft.raw.questions, ...ordered.map(variable => libraryCopy(variable, copiedAt, ids))];
-	if (draft.raw.questions.length > 0 && draft.zone !== isZoneForm({ questions: finalQuestions })) {
+	if (
+		draft.keepsRound &&
+		draft.raw.questions.length > 0 &&
+		draft.zone !== isZoneForm({ questions: finalQuestions })
+	) {
 		// The first variable that turns the form: about play out of a zone form, about a zone into a form that
 		// asks about nothing else. Record questions belong to every form, so they turn nothing.
 		const turns = draft.zone
@@ -360,7 +370,7 @@ export function pickVariables(
 			kind: "round",
 			reason: draft.zone
 				? `This form asks only about a zone, so map packages use it for the Inventory round. A ${turns?.section} question would make it a form about play events.`
-				: `A ${turns?.section} question would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Start an inventory form from the Zone inventory template.`,
+				: `A ${turns?.section} question would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Start a separate form for the Inventory round.`,
 			...(turns ? { subject: turns.id } : {})
 		};
 	}

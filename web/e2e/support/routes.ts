@@ -84,6 +84,7 @@ export const SCAN_ROUTES: ScanRoute[] = [
 	{ name: "viewer-overview", role: "viewer", path: () => projectPath() },
 	{ name: "viewer-team", role: "viewer", path: () => projectPath("team") },
 	{ name: "viewer-new-variable", role: "viewer", path: () => projectPath("library/variables/new") },
+	{ name: "viewer-library-templates", role: "viewer", path: () => projectPath("library/templates") },
 	{
 		name: "viewer-library-variable",
 		role: "viewer",
@@ -97,6 +98,7 @@ export const SCAN_ROUTES: ScanRoute[] = [
 	{ name: "org-members", role: "owner", path: () => orgPath("members") },
 	{ name: "org-library", role: "owner", path: () => orgPath("library") },
 	{ name: "org-library-templates", role: "owner", path: () => orgPath("library/templates") },
+	{ name: "org-library-new-template", role: "owner", path: () => orgPath("library/templates/new") },
 	{ name: "org-library-variable", role: "owner", path: () => orgPath(`library/variables/${universalIdOf("Age1")}`) },
 	{ name: "org-library-new-variable", role: "owner", path: () => orgPath("library/variables/new") },
 	{ name: "org-settings", role: "owner", path: () => orgPath("settings") },

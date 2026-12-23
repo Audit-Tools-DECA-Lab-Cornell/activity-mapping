@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/contour/PageHeader";
 import { ProjectLibraryGate } from "@/features/library/gates";
 import { LibraryCatalog, LibraryLoading } from "@/features/library/LibraryCatalog";
+import { LibraryTabs } from "@/features/library/LibraryTabs";
 import { resolveOrg } from "@/lib/api/workspace";
 import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
 
@@ -33,6 +34,7 @@ export default async function ProjectLibraryPage({
 							title="Library"
 							lead="Variables this project's forms can use: Universal, this organization's, this project's and its sites'."
 						/>
+						<LibraryTabs place={{ scope: "project", org, project }} />
 						<Suspense fallback={<LibraryLoading />}>
 							<LibraryCatalog
 								place={{ scope: "project", org, project }}

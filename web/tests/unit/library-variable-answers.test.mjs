@@ -123,10 +123,18 @@ test("a save and a delete each wait for their own answer, not for another page's
 
 	await view.toggle("Delete", true);
 	await view.dialog("Delete").press("Delete variable");
+	// A sent delete cannot be called back: the dialog says it may still go through, and still closes when asked.
+	assert.match(
+		view.dialog("Delete").said(),
+		/The delete is on its way\. You can close this, but it may still go through/
+	);
+	assert.equal(view.dialog("Delete").button("Close").disabled, undefined);
 	await view.toggle("Delete", false);
-	assert.ok(view.dialog("Delete"), "a delete on its way is answered here");
+	assert.equal(Boolean(view.dialog("Delete")), false, "a delete on its way never holds the dialog open");
 	await answer({ status: "stale", message: "Nothing was deleted." });
-	assert.match(view.dialog("Delete").said(), /Nothing was deleted\./);
+	assert.equal(run.toasts.at(-1)?.title, "Nothing was deleted.", "what it ended in is told");
+	await view.toggle("Delete", true);
+	assert.match(view.dialog("Delete").said(), /Nothing was deleted\./, "and kept for when the dialog opens again");
 	await view.toggle("Delete", false);
 	assert.equal(Boolean(view.dialog("Delete")), false, "answered, it closes");
 	await finish();

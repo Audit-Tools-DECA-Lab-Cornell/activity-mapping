@@ -48,7 +48,12 @@ SELECT jsonb_build_object('forms',COALESCE((SELECT jsonb_agg(row ORDER BY row->>
  AND (jsonb_path_exists(v.settings,'$.dependsOn.**.question ? (@ == $target)',
    jsonb_build_object('target',CAST(CAST(:id AS uuid) AS text)))
    OR v.settings->'dynamicFrom'->>'question'=CAST(CAST(:id AS uuid) AS text))),'[]'::jsonb),
- 'can_edit',false,'templates','[]'::jsonb)::text
+ 'can_edit',false,'templates',COALESCE((
+ SELECT jsonb_agg(jsonb_build_object('id',t.id,'name',t.name,'level',t.level,
+  'organization_id',t.organization_id) ORDER BY t.name,t.id)
+ FROM fieldmaps.form_templates t JOIN fieldmaps.form_template_variables x ON x.template_id=t.id
+ WHERE x.variable_id=:id AND (t.level='universal' OR t.organization_id=:org)
+ ),'[]'::jsonb))::text
 """
 )
 
@@ -62,4 +67,63 @@ CREATE_VARIABLES: Final = text(
 REPLACE_VARIABLE: Final = text(
     "SELECT fieldmaps_private.replace_library_variable("
     ":org,:project,:id,:expected_id,:revision,CAST(:body AS jsonb))"
+)
+
+TEMPLATE_SCOPE: Final = "(t.level='universal' OR t.organization_id=:org)"
+TEMPLATE_SUMMARY: Final = """
+jsonb_build_object('id',t.id,'level',t.level,'organization_id',t.organization_id,
+ 'name',t.name,'description',t.description,'round',t.round,'revision',t.revision,
+ 'variable_count',count(x.variable_id))
+"""
+TEMPLATES: Final = text(
+    "SELECT (" + TEMPLATE_SUMMARY + ")::text FROM fieldmaps.form_templates t "  # noqa: S608
+    "LEFT JOIN fieldmaps.form_template_variables x ON x.template_id=t.id WHERE "
+    + TEMPLATE_SCOPE
+    + " GROUP BY t.id ORDER BY t.level DESC,t.name,t.id"
+)
+TEMPLATE_DETAIL_FIELDS: Final = (
+    TEMPLATE_SUMMARY
+    + """
+||jsonb_build_object('variable_ids',jsonb_agg(x.variable_id ORDER BY x.position),
+                     'created_at',t.created_at,'updated_at',t.updated_at)
+"""
+)
+TEMPLATE_DETAIL: Final = text(
+    "SELECT (" + TEMPLATE_DETAIL_FIELDS + ")::text FROM fieldmaps.form_templates t "  # noqa: S608
+    "LEFT JOIN fieldmaps.form_template_variables x ON x.template_id=t.id WHERE "
+    + TEMPLATE_SCOPE
+    + " AND t.id=:id GROUP BY t.id"
+)
+TEMPLATES_USING_VARIABLE: Final = text(
+    "SELECT (" + TEMPLATE_DETAIL_FIELDS + ")::text FROM fieldmaps.form_templates t "  # noqa: S608
+    "LEFT JOIN fieldmaps.form_template_variables x ON x.template_id=t.id WHERE "
+    + TEMPLATE_SCOPE
+    + " AND EXISTS (SELECT FROM fieldmaps.form_template_variables a "
+    "WHERE a.template_id=t.id AND a.variable_id=:id) GROUP BY t.id ORDER BY t.name,t.id"
+)
+TEMPLATE_VARIABLES: Final = text(
+    """
+SELECT (to_jsonb(v)-'group_name'||jsonb_build_object('group',v.group_name))::text
+FROM fieldmaps.form_template_variables x
+JOIN fieldmaps.form_templates t ON t.id=x.template_id
+JOIN fieldmaps.library_variables v ON v.id=x.variable_id
+WHERE x.template_id=:id AND """
+    + TEMPLATE_SCOPE
+    + """
+ AND (v.level='universal' OR (v.level='organization' AND v.organization_id=t.organization_id))
+ORDER BY x.position
+"""
+)
+CREATE_TEMPLATE: Final = text(
+    "SELECT fieldmaps_private.create_library_template(:org,CAST(:body AS jsonb))"
+)
+REPLACE_TEMPLATE: Final = text(
+    "SELECT fieldmaps_private.replace_library_template("
+    ":org,:id,:expected_id,:revision,CAST(:body AS jsonb))"
+)
+DELETE_TEMPLATE: Final = text(
+    "SELECT fieldmaps_private.delete_library_template(:org,:id,:expected_id,:revision)"
+)
+LOCK_TEMPLATE_START: Final = text(
+    "SELECT fieldmaps_private.lock_library_template_start(:org,:project)"
 )

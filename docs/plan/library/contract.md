@@ -1,6 +1,8 @@
 # Variable library and form templates: wire contract
 
-Planning only, 2026-11-12. Read the [brief](README.md), then this contract, the [database plan](../../../supabase/LIBRARY.md) and [API plan](../../../backend/LIBRARY.md). Implementation note (2026-11-14): BE-27 implements only the six variable list/entity/usage GET routes below. Variable mutations and reference-template interfaces remain planned. The implemented source-tag slice uses form schema 3 in source and has a separate coordinated hosted cutover. The source snapshot is `master` commit `54338e5265c353a726499c5d73399acb99303c8a` (recorded in the downloaded source archive); no hosted state was inspected.
+Agreed design, 2026-11-12. Read the [brief](README.md), this contract, the [database plan](../../../supabase/LIBRARY.md) and the [API plan](../../../backend/LIBRARY.md).
+
+Implementation checkpoint (2026-12-19): variable reads, writes, schema-3 source tags and the reference-template API/storage are implemented. Reference templates replace the old whole-definition table and global route in a coordinated release. The current source adds scoped template list/detail, organization CRUD, variable template blockers and atomic form creation from `template_id`. The migration is forward-only and refuses unexpected legacy template content. The seven Universal recipes remain held pending approved complete variable sequences. WEB-68 through WEB-70 consume this contract; see [frontend handoff](reference-template-frontend.md).
 
 ## Owner and Janet decisions (recommendations, not approvals)
 

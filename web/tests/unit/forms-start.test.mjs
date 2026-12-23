@@ -55,23 +55,10 @@ test("the blank form has one starter question and passes the form checker", () =
 	accepted(blank);
 });
 
-test("both shipped templates start a form under its own code and name, and pass the form checker", () => {
-	for (const file of ["janet-test-v1", "janet-inventory-v1"]) {
-		const template = read(file);
-		const definition = starter.startingDefinition(template, "my-form", "My form");
-		assert.equal(definition.version, "my-form-v1");
-		assert.equal(definition.title, "My form");
-		assert.equal(definition.status, "draft");
-		assert.equal(definition.questions.length, template.questions.length);
-		accepted(definition);
-	}
-});
-
-test("the three templates are the ones the screen offers", () => {
-	assert.deepEqual([...starter.TEMPLATE_IDS], ["behaviour-mapping", "zone-inventory", "blank"]);
-	assert.equal(starter.isTemplateId("blank"), true);
-	assert.equal(starter.isTemplateId("janet-test-v1"), false);
-	assert.equal(starter.isTemplateId(undefined), false);
+test("the bundled starting forms are gone: a template form is built by the API, never composed here", () => {
+	assert.equal(starter.startingDefinition, undefined);
+	assert.equal(starter.TEMPLATE_IDS, undefined);
+	assert.equal(starter.isTemplateId, undefined);
 });
 
 test("a question added to a draft is checked like any other, and gets an id of its own", () => {

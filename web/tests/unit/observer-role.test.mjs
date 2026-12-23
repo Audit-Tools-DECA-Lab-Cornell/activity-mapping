@@ -57,7 +57,6 @@ registerHooks({
 	}
 });
 
-const starter = await load("features/forms/starter.ts");
 const operations = await load("features/forms/operations.ts");
 const { formatPatch } = await load("features/forms/QuestionSettings.tsx");
 const { loadDefinition } = await load("lib/forms/index.ts");
@@ -74,7 +73,12 @@ const text = node =>
 test("both shipped templates retain observer role and renamed ID-based columns", () => {
 	for (const file of ["janet-test-v1", "janet-inventory-v1"]) {
 		const template = readTemplate(file);
-		const started = starter.startingDefinition(template, "study-form", "Study form");
+		const started = operations.questionIdColumns({
+			...template,
+			version: "study-form-v1",
+			title: "Study form",
+			status: "draft"
+		});
 		const observer = started.questions.find(question => question.id === "observer_initials");
 		assert.equal(observer?.role, "observer", file);
 

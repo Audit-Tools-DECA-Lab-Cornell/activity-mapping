@@ -35,7 +35,7 @@ Local verification on 2026-12-15 covered 788 unit tests, 11 applicable specimen 
 ## Remaining work
 
 - Hosted acceptance.
-- Reference templates.
+- Merge the reference template work described below.
 
 ## Variable page and authoring (2026-12-23, merged as PR #76 and PR #78)
 
@@ -46,3 +46,13 @@ Status and evidence are in `web/PLAN.md` under WEB-63, WEB-66 and WEB-67. This f
 - **Save to library (WEB-66).** `SaveToLibraryEntry` in Question settings, for managers on editable drafts and questions that are not library copies. Tags are stored by the draft's next ordinary save.
 - **Late and lost answers (PR #77).** `confirm-save.ts` settles an unanswered change by reading it back; `lib/useHere.ts` keeps an answer from moving a person who has left; `save-to-library.ts` keeps an unconfirmed save with its question. Keep these requests out of `useTransition`: an async transition holds every navigation until the request is answered.
 - **Not done.** WEB-67's end-to-end flows (the first needs reference templates, WEB-68 to WEB-70), and hosted checks.
+
+## Form templates (2026-12-23, not merged)
+
+Status and evidence are in `web/PLAN.md` under WEB-56 and WEB-68 to WEB-70. This follows `reference-template-frontend.md`, on BE-30 and DB-24 (branch `library-variable-writes`).
+
+- **Reads and writes.** `read.ts` adds `readTemplates` and `readTemplate` (strong ETag from the header); `write.ts` adds `createTemplate`, `replaceTemplate` and `deleteTemplate` over the generated routes. `template-actions.ts` checks the role first (owners and admins write, from the organization only), maps 412/428 to stale, 404 to gone and `library_invalid` to the positions refused, and reports a lost answer as unconfirmed for the screen to read back (`checkTemplateAction`, `listTemplatesAction`). Nothing retries.
+- **Rules.** `template.ts` holds the schemas, the list order and groups, the addresses, `templateCopies` (a form started now, for display and rules only), `appendPicked`, `moveInTemplate` (the question list's own check), `removeFromTemplate`, `templateProblems` (the API's list rules) and the refusal sentences. The library panel takes `target="template"`: the organization's library, template wording, and no round kept from the content (`draftContext(raw, { keepsRound: false })`).
+- **Screens.** Library ink tabs; `TemplatesScreen` on both Library pages; `TemplateScreen` read-only (a new project route); `TemplateEditor` for Organization templates, with preview after a fresh library read; `DeleteTemplateDialog`. Variable usage, the edit note, save refusals and the delete dialog link each template they name.
+- **New form.** `NewFormDialog` lists the scoped templates by round and level plus Blank; `createFormAction` sends `template_id` with the code and name only, or the blank first draft. `features/forms/templates.ts` and the bundled starters are gone.
+- **Not done.** Universal templates (DB-24's approved recipes), the canonical-format part of WEB-56, and hosted checks.

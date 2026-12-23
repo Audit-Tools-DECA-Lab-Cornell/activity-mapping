@@ -419,3 +419,59 @@ ALTER TABLE fieldmaps.form_versions ENABLE TRIGGER immutable_form_version;
         assert diagnostic in cast("str", rejected.value.stderr)
         assert diagnostic.replace(": /", ": reserved librarySource key at /") in str(refused.value)
     assert psql(container, _SCHEMA3_SNAPSHOT) == before
+
+
+def test_reference_template_migration_guards_legacy_replacement(schema3_container: str) -> None:
+    """A changed starter blocks the template-only replacement before any data is removed."""
+    container = schema3_container
+    psql(container, schema3.MIGRATION.read_text())
+    migration = ROOT / "supabase/migrations/20261219100000_library_reference_templates.sql"
+    for path in sorted((ROOT / "supabase/migrations").glob("*.sql")):
+        if schema3.MIGRATION.name < path.name < migration.name:
+            psql(container, "BEGIN;\n" + path.read_text() + "\nCOMMIT;")
+    original = psql(
+        container,
+        """
+        SELECT jsonb_build_object(
+          'forms',(SELECT jsonb_agg(to_jsonb(f) ORDER BY id) FROM fieldmaps.form_versions f),
+          'packages',(SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM fieldmaps.site_packages p),
+          'observations',(SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM fieldmaps.observations o)
+        );
+    """,
+    )
+    psql(
+        container,
+        "UPDATE fieldmaps.form_templates SET title='Changed' WHERE code='zone-inventory';",
+    )
+    statement = migration.read_text()
+    with pytest.raises(subprocess.CalledProcessError) as exc:
+        psql(container, statement)
+    assert "Unexpected legacy template" in cast("str", exc.value.stderr)
+    assert psql(container, "SELECT count(*) FROM fieldmaps.form_templates;") == "2"
+    assert (
+        psql(container, "SELECT title FROM fieldmaps.form_templates WHERE code='zone-inventory';")
+        == "Changed"
+    )
+    psql(
+        container,
+        "UPDATE fieldmaps.form_templates SET title='Zone inventory' WHERE code='zone-inventory';",
+    )
+    psql(container, statement)
+    assert psql(container, "SELECT count(*) FROM fieldmaps.form_templates;") == "0"
+    assert (
+        psql(container, "SELECT to_regclass('fieldmaps.form_template_variables') IS NOT NULL;")
+        == "t"
+    )
+    assert (
+        psql(
+            container,
+            """
+        SELECT jsonb_build_object(
+          'forms',(SELECT jsonb_agg(to_jsonb(f) ORDER BY id) FROM fieldmaps.form_versions f),
+          'packages',(SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM fieldmaps.site_packages p),
+          'observations',(SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM fieldmaps.observations o)
+        );
+    """,
+        )
+        == original
+    )

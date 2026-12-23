@@ -32,7 +32,11 @@ import { orgTabs, projectTabs } from "./support/ui";
 const ORG_ONLY = "Only organization owners and admins can open the organization library.";
 const MANAGERS_ONLY = "Only project managers can add variables to the library.";
 const LATER = {
-	templates: "Starting forms from templates is not available yet.",
+	/** The Form templates view (WEB-68), New template (WEB-69) and a template the library does not hold. */
+	orgTemplates: "Form templates every project in this organization can start a form from",
+	projectTemplates: "Form templates a new form in this project can start from",
+	newTemplate: "Templates hold library variables only.",
+	template: "This form template is not in the library",
 	/** New variable asks for the level first. */
 	newVariable: "The level cannot change after the variable is saved.",
 	/** A variable page for an identity the library does not hold. */
@@ -43,13 +47,14 @@ const SOME_ID = "3f0c1a52-6a55-4a37-9d57-1c5c7c2f9a10";
 const ORG_PAGES: [string, string][] = [
 	["library/variables/new", LATER.newVariable],
 	[`library/variables/${SOME_ID}`, LATER.variable],
-	["library/templates", LATER.templates],
-	["library/templates/new", LATER.templates],
-	[`library/templates/${SOME_ID}`, LATER.templates]
+	["library/templates", LATER.orgTemplates],
+	["library/templates/new", LATER.newTemplate],
+	[`library/templates/${SOME_ID}`, LATER.template]
 ];
 const PROJECT_PAGES: [string, string][] = [
 	[`library/variables/${SOME_ID}`, LATER.variable],
-	["library/templates", LATER.templates]
+	["library/templates", LATER.projectTemplates],
+	[`library/templates/${SOME_ID}`, LATER.template]
 ];
 
 const SOURCE = "Synthetic local acceptance row";
@@ -446,9 +451,10 @@ test.describe("a viewer", () => {
 		await expect(
 			page.getByRole("main").getByRole("button", { name: /\b(new variable|add|edit|delete|save|templates?)\b/i })
 		).toHaveCount(0);
-		await expect(page.getByRole("main").getByRole("link", { name: /\b(new variable|templates?)\b/i })).toHaveCount(
-			0
-		);
+		// The Form templates tab is for everyone who reads the library; nothing that adds is offered.
+		await expect(
+			page.getByRole("main").getByRole("link", { name: /\b(new variable|new template)\b/i })
+		).toHaveCount(0);
 		await expectReads("listProjectLibraryVariables", before, 1);
 
 		for (const [rest, note] of PROJECT_PAGES) {

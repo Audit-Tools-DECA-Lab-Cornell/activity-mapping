@@ -63,10 +63,13 @@ SELECT pg_temp.assert_true(
   AND (SELECT count(*) = 2 AND bool_and(state = 'published' AND schema_version = 3
         AND definition ? 'questions' AND NOT definition ? 'fields'
         AND definition ->> 'version' = code AND definition ->> 'status' = 'published')
-      FROM fieldmaps.form_versions WHERE project_id = '10000000-0000-4000-8000-000000000102')
-  AND (SELECT count(*) = 2 AND bool_and(schema_version = 3 AND definition ? 'questions')
-      FROM fieldmaps.form_templates),
-  'migrations seed Training with a current package, its two forms and the form templates');
+      FROM fieldmaps.form_versions WHERE project_id = '10000000-0000-4000-8000-000000000102'),
+  'migrations seed Training with a current package and its two forms');
+SELECT pg_temp.assert_true(
+  NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema='fieldmaps'
+    AND table_name='form_templates' AND column_name IN ('definition','schema_version','code'))
+  AND to_regclass('fieldmaps.form_template_variables') IS NOT NULL,
+  'reference template storage replaces the legacy copied definitions');
 
 \ir ../tests/current-fixture-helper.sql
 INSERT INTO fieldmaps.sites(id,organization_id,project_id,code,name)

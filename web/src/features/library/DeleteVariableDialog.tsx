@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/contour/Button";
 import { Dialog, DialogClose } from "@/components/contour/Dialog";
@@ -17,7 +17,10 @@ import { useHere } from "@/lib/useHere";
 
 import { checkVariableAction, deleteVariableAction, type DeleteVariableResult } from "./actions";
 import type { Level, LibrarySite } from "./schema";
+import { templatePageHref } from "./template";
 import {
+	DELETE_DETAILS_IN_DIALOG,
+	DELETE_ON_ITS_WAY,
 	type DeleteBlock,
 	deleteBlock,
 	FORMS_KEEP_COPY,
@@ -43,7 +46,9 @@ type Shown =
  * the variable, or another variable's display rule needs it, it lists them and offers no delete button: the
  * usage the page read says so first, and a refusal from the library can say so too, with the complete list.
  * A stale page is refused, and the dialog offers a reload; a delete whose answer was lost is checked by
- * reading the variable again, never by deleting again. An answer that comes once the page is gone is only said.
+ * reading the variable again, never by deleting again. The dialog can always be closed, a delete on its way
+ * included: what that delete ends in is then said in a toast, and kept for when the dialog opens again. An answer
+ * that comes once the page is gone is only said.
  */
 export function DeleteVariableDialog({
 	place,
@@ -67,12 +72,38 @@ export function DeleteVariableDialog({
 	// Its own state and no transition: React holds every navigation until a transition's request is answered.
 	const [deleting, setDeleting] = useState(false);
 	const here = useHere();
+	// Whether the dialog is open now, for a delete that answers after it was closed.
+	const openNow = useRef(open);
+	useEffect(() => {
+		openNow.current = open;
+	}, [open]);
 	const block = shown.kind === "blocked" ? shown.block : deleteBlock(known);
 	const address = {
 		org: place.org,
 		...(place.scope === "project" ? { project: place.project } : {}),
 		variable: variable.id
 	};
+
+	/** What became of the delete: in the dialog while it is open on this page, otherwise in a toast as well. */
+	function tell(next: Shown) {
+		setShown(next);
+		if (here.current && openNow.current) return;
+		const message =
+			next.kind === "failed"
+				? next.failure.message
+				: next.kind === "gone"
+					? next.message
+					: next.kind === "blocked"
+						? `${NOTHING} Other entries in the library still need ${variable.code}.`
+						: null;
+		if (message)
+			toast({
+				title: message,
+				description: here.current ? DELETE_DETAILS_IN_DIALOG : undefined,
+				tone: "attention",
+				duration: 10_000
+			});
+	}
 
 	function show(result: DeleteVariableResult) {
 		switch (result.status) {
@@ -82,17 +113,17 @@ export function DeleteVariableDialog({
 				if (here.current) router.replace(libraryHref(place));
 				return;
 			case "in-use":
-				setShown({ kind: "blocked", block: result.block });
+				tell({ kind: "blocked", block: result.block });
 				return;
 			case "stale":
-				setShown({ kind: "failed", failure: { status: "failed", message: result.message, conflict: true } });
+				tell({ kind: "failed", failure: { status: "failed", message: result.message, conflict: true } });
 				return;
 			case "gone":
-				setShown({ kind: "gone", message: result.message });
+				tell({ kind: "gone", message: result.message });
 				return;
 			case "failed":
 				// A refusal that needs a reload (blockers it did not name) offers Reload, never Delete again.
-				setShown({
+				tell({
 					kind: "failed",
 					failure: { status: "failed", message: result.message, conflict: result.reload === true }
 				});
@@ -109,11 +140,11 @@ export function DeleteVariableDialog({
 				const cause = causeOf(error);
 				// Known not to have run: Activity Mapper was updated, or the sign-in had ended.
 				if (cause !== "unknown")
-					return setShown({
+					return tell({
 						kind: "failed",
 						failure: { status: "failed", message: rejectionCopy(cause, "reload", NOTHING) }
 					});
-				return setShown(await afterLostCall());
+				return tell(await afterLostCall());
 			}
 			show(result);
 		} finally {
@@ -151,9 +182,9 @@ export function DeleteVariableDialog({
 		<Dialog
 			open={open}
 			onOpenChange={next => {
-				if (deleting) return;
 				setOpen(next);
-				if (!next) setShown({ kind: "ask" });
+				// Closed while a delete is on its way: what it ends in is said when it answers, and kept for reopening.
+				if (!next && !deleting) setShown({ kind: "ask" });
 			}}
 			className="wrap-anywhere"
 			title={`Delete ${variable.code}?`}
@@ -178,9 +209,8 @@ export function DeleteVariableDialog({
 				) : (
 					<>
 						<DialogClose asChild>
-							<Button variant="outline" disabled={deleting}>
-								Keep it
-							</Button>
+							{/* A sent delete cannot be called back: while it is on its way this only closes the dialog. */}
+							<Button variant="outline">{deleting ? "Close" : "Keep it"}</Button>
 						</DialogClose>
 						<Button
 							variant="danger-solid"
@@ -206,6 +236,11 @@ export function DeleteVariableDialog({
 				asking && (
 					<div className="flex flex-col gap-4">
 						<p className="type-body text-ink">{FORMS_KEEP_COPY}</p>
+						{deleting && (
+							<p role="status" className="type-small text-ink-2">
+								{DELETE_ON_ITS_WAY}
+							</p>
+						)}
 						<ActionNote
 							failure={shown.kind === "failed" ? shown.failure : null}
 							onReload={() => {
@@ -241,7 +276,9 @@ function BlockList({
 					<ul className="flex flex-col gap-1">
 						{block.templates.map(template => (
 							<li key={template.id} className="type-body text-ink">
-								{template.name}{" "}
+								<TextLink tone="ink" href={templatePageHref(place, template.id)}>
+									{template.name}
+								</TextLink>{" "}
 								<span className="type-small text-ink-2">
 									· {template.level === "universal" ? "Universal" : "Organization"} template
 								</span>

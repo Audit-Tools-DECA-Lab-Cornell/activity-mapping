@@ -3,14 +3,22 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { createDraft, createForm, discardDraft, publishVersion, retireVersion, saveDraft } from "@/lib/api/mutations";
+import { apiRequestError } from "@/lib/api/errors";
+import {
+	createDraft,
+	createForm,
+	createFormFromTemplate,
+	discardDraft,
+	publishVersion,
+	retireVersion,
+	saveDraft
+} from "@/lib/api/mutations";
 import type { VersionState } from "@/lib/api/types";
 import { getFormVersion, resolveProject } from "@/lib/api/workspace";
 import { projectAbilities } from "@/lib/workspace/access";
 
 import { failedChange, type FormActionFailure, type FormActionResult } from "./result";
-import { FORM_CODE_PATTERN, isTemplateId, NAME_LIMIT, type TemplateId } from "./starter";
-import { templateDefinition } from "./templates";
+import { blankDefinition, FORM_CODE_PATTERN, NAME_LIMIT } from "./starter";
 
 /**
  * Form changes. Each action finds the project from its web address, stops a person who is not a manager
@@ -50,25 +58,54 @@ function refused(nothing: string): FormActionFailure {
 
 /* ── New form ─────────────────────────────────────────────────────────────── */
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 const newFormInput = z.object({
 	...place,
-	template: z.custom<TemplateId>(isTemplateId),
+	/** Blank, or a library template the project can see (LIBRARY-UI.md 6.3). */
+	start: z.discriminatedUnion("kind", [
+		z.object({ kind: z.literal("blank") }),
+		z.object({ kind: z.literal("template"), id: z.string().regex(UUID) })
+	]),
 	code: z.string().regex(FORM_CODE_PATTERN),
 	name: z.string().trim().min(1).max(NAME_LIMIT)
 });
 
-/** A new form from a template; the answer is its first draft, which the screen opens. */
+const TEMPLATE_GONE =
+	"This form template is no longer available here. It may have been deleted. Choose another, or start blank.";
+const TEMPLATE_INVALID =
+	"This form template's variables no longer make a form that passes the form checks. Ask an organization owner or admin to check the template, or choose another.";
+
+/**
+ * A new form, blank or from a library template; the answer is its first draft, which the screen opens. From a
+ * template only its identity is sent: the API copies its variables as they are at that moment (C5), so a dialog
+ * left open for an hour still starts from the library as it is now.
+ */
 export async function createFormAction(
 	input: z.input<typeof newFormInput>
 ): Promise<FormActionResult<{ version: string }>> {
 	const nothing = "Nothing was created.";
 	const parsed = newFormInput.safeParse(input);
 	if (!parsed.success) return refused(nothing);
-	const { org, project, template, code, name } = parsed.data;
+	const { org, project, start, code, name } = parsed.data;
+	let templateRefusal: string | null = null;
 	const result = await asManager(org, project, nothing, async projectId => {
-		const draft = await createForm(projectId, { code, name, definition: templateDefinition(template, code, name) });
-		return { version: draft.code };
+		try {
+			const draft =
+				start.kind === "template"
+					? await createFormFromTemplate(projectId, { code, name, templateId: start.id })
+					: await createForm(projectId, { code, name, definition: blankDefinition(code, name) });
+			return { version: draft.code };
+		} catch (error) {
+			// The template's own refusals get their own sentences; the rest are said as for any form change.
+			const failure = apiRequestError(error);
+			if (start.kind === "template" && failure.status === 404) templateRefusal = TEMPLATE_GONE;
+			if (start.kind === "template" && failure.code === "library_invalid") templateRefusal = TEMPLATE_INVALID;
+			throw failure;
+		}
 	});
+	if (result.status === "failed" && templateRefusal)
+		return { status: "failed", message: `${nothing} ${templateRefusal}` };
 	// A code already in use is the one conflict a new form can meet: say so next to the code.
 	if (result.status === "failed" && result.conflict)
 		return {

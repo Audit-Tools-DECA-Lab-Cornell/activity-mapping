@@ -17,6 +17,8 @@ if TYPE_CHECKING:
 SCHEMA_READY: Final = text(f"""
 SELECT to_regprocedure('fieldmaps_private.zone_package_metadata(uuid)') IS NOT NULL
    AND to_regprocedure('fieldmaps_private.zone_authoring_available(uuid,uuid)') IS NOT NULL
+   AND to_regclass('fieldmaps.form_template_variables') IS NOT NULL
+   AND to_regprocedure('fieldmaps_private.lock_library_template_start(uuid,uuid)') IS NOT NULL
    AND {FORM_SCHEMA_READY}
 """).bindparams(form_schema_default=FORM_SCHEMA_DEFAULT)
 

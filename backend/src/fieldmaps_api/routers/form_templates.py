@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fieldmaps_api.deps import Authentication, user_transaction
 from fieldmaps_api.errors import ERROR_RESPONSES
-from fieldmaps_api.form_schemas import FormSet, FormSetCreate, FormSetSummary, FormTemplate
-from fieldmaps_api.services import form_sets, forms
+from fieldmaps_api.form_schemas import FormSet, FormSetCreate, FormSetSummary
+from fieldmaps_api.services import form_sets
 
 
 def create_router(
@@ -39,11 +39,5 @@ def create_router(
     ) -> FormSetSummary:
         async with user_transaction(sessions, user_id) as session:
             return await form_sets.save_set(session, project_id, payload.source_version, if_match)
-
-    @router.get("/v1/form-templates", operation_id="listFormTemplates")
-    async def template_list(user_id: Annotated[UUID, Depends(authenticate)]) -> list[FormTemplate]:
-        """List the ready-made forms to start from; managers only."""
-        async with user_transaction(sessions, user_id) as session:
-            return await forms.list_templates(session)
 
     return router

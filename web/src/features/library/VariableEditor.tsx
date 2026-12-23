@@ -96,6 +96,8 @@ export type VariableEditorProps = {
 	variables: readonly LibraryVariable[];
 	/** Templates that list this variable and will use the new version (L13). */
 	templates?: readonly TemplateLink[];
+	/** A named template's page in this library, so the edit note and a refusal link to it. */
+	templateHref?: (templateId: string) => string;
 	timeZone?: string;
 	/** Sends the whole variable. Called only when the checks before sending pass. */
 	save: (draft: VariableDraft) => Promise<VariableSaveOutcome>;
@@ -133,6 +135,7 @@ export function VariableEditor({
 	levelText,
 	variables,
 	templates = [],
+	templateHref,
 	timeZone = "UTC",
 	save,
 	onReload,
@@ -426,13 +429,26 @@ export function VariableEditor({
 									{templates.length === 1
 										? "1 form template will use the new version: "
 										: `${templates.length} form templates will use the new version: `}
-									{templates.map(template => template.name).join(", ")}.
+									{templates.map((template, index) => (
+										<span key={template.id}>
+											{index > 0 && ", "}
+											{templateHref ? (
+												<TextLink tone="ink" href={templateHref(template.id)}>
+													{template.name}
+												</TextLink>
+											) : (
+												template.name
+											)}
+										</span>
+									))}
+									.
 								</p>
 							)}
 						</div>
 					)}
 					<SaveResult
 						result={note}
+						templateHref={templateHref}
 						checking={busy === "checking"}
 						onReload={onReload}
 						onCheck={() => {
@@ -503,11 +519,13 @@ export function VariableEditor({
 
 function SaveResult({
 	result,
+	templateHref,
 	checking,
 	onReload,
 	onCheck
 }: {
 	result: NotSaved | null;
+	templateHref?: (templateId: string) => string;
 	checking: boolean;
 	onReload: () => void;
 	/** Asks again about a save whose answer was lost. */
@@ -587,7 +605,16 @@ function SaveResult({
 						</li>
 					))}
 					{refusal.templates.map(template => (
-						<li key={template.id}>{template.name} (form template)</li>
+						<li key={template.id}>
+							{templateHref ? (
+								<TextLink tone="ink" href={templateHref(template.id)}>
+									{template.name}
+								</TextLink>
+							) : (
+								template.name
+							)}{" "}
+							(form template)
+						</li>
 					))}
 				</ul>
 			)}
