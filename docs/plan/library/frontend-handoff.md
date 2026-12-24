@@ -47,7 +47,7 @@ Status and evidence are in `web/PLAN.md` under WEB-63, WEB-66 and WEB-67. This f
 - **Late and lost answers (PR #77).** `confirm-save.ts` settles an unanswered change by reading it back; `lib/useHere.ts` keeps an answer from moving a person who has left; `save-to-library.ts` keeps an unconfirmed save with its question. Keep these requests out of `useTransition`: an async transition holds every navigation until the request is answered.
 - **Not done.** WEB-67's end-to-end flows (the first needs reference templates, WEB-68 to WEB-70), and hosted checks.
 
-## Form templates (2026-12-23, not merged)
+## Form templates (2026-12-23, merged in PR #79)
 
 Status and evidence are in `web/PLAN.md` under WEB-56 and WEB-68 to WEB-70. This follows `reference-template-frontend.md`, on BE-30 and DB-24 (branch `library-variable-writes`).
 
