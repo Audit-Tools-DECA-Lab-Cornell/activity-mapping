@@ -2,20 +2,17 @@ import type { Condition } from "@/lib/forms/definition";
 import { type DateTimeConfig, formatTemporalValue } from "@/lib/forms/temporal";
 
 /**
- * Reading a stored record's answers against the form version it was collected with. Definitions arrive as
- * the API stores them, and two shapes exist:
+ * Reading a stored record's answers against the form version it was collected with. Definitions arrive in
+ * the canonical `questions` shape (`contracts/form-definition.schema.json`, `lib/forms/definition.ts`), with
+ * labels, option labels, conditions and dynamic option sets, after `parseServedDefinition` has accepted
+ * their schema version.
  *
- * - canonical: `questions` (`contracts/form-definition.schema.json`, `lib/forms/definition.ts`), with
- *   labels, option labels, conditions and dynamic option sets;
- * - legacy: `fields` (`backend/src/fieldmaps_api/domain/legacy_forms.py`): a code, a type and plain
- *   string options, with no labels.
- *
- * `readDefinition` turns either into one model, read leniently: a historical definition is shown as it
- * is, never refused because today's parser is stricter. Always label a record with its own
- * `form_version`, never with the newest version.
+ * `readDefinition` turns one into a model, read leniently: a historical definition is shown as it is,
+ * never refused because a display detail is missing. Always label a record with its own `form_version`,
+ * never with the newest version.
  */
 
-export type AnswerKind = "one" | "many" | "text" | "number" | "dateTime" | "boolean";
+export type AnswerKind = "one" | "many" | "text" | "number" | "dateTime";
 export type FormOption = { readonly code: string; readonly label: string };
 export type OptionSet = {
 	readonly code: string;
@@ -26,12 +23,12 @@ export type OptionSet = {
 
 export type FormQuestion = {
 	readonly id: string;
-	/** The variable code in the source workbook (legacy fields: the field code). */
+	/** The variable code in the source workbook. */
 	readonly code: string;
 	/** The analysis column; empty when the source supplied none. */
 	readonly exportColumn: string;
 	readonly label: string;
-	/** "Play", "Climate", …; null for legacy fields. */
+	/** "Play", "Climate", …; null when the question names none. */
 	readonly act: string | null;
 	readonly kind: AnswerKind;
 	readonly options: readonly FormOption[];
@@ -46,8 +43,6 @@ export type FormProtocolNote = { readonly id: string; readonly title: string; re
 export type FormModel = {
 	readonly version: string | null;
 	readonly title: string | null;
-	/** True for a `fields` definition. */
-	readonly legacy: boolean;
 	readonly questions: readonly FormQuestion[];
 	readonly protocolNotes: readonly FormProtocolNote[];
 };
@@ -78,7 +73,7 @@ const nonEmpty = (value: unknown): string | undefined => {
 	return found ? found : undefined;
 };
 
-/** "play_type_1" → "Play type 1"; "Rel_Round" → "Rel round". For legacy fields, which carry no label. */
+/** "play_type_1" → "Play type 1"; "Rel_Round" → "Rel round". For an id or key that carries no label. */
 export function humanize(code: string): string {
 	const words = code
 		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -93,7 +88,6 @@ export function humanize(code: string): string {
 function readOptions(value: unknown): FormOption[] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap(option => {
-		if (typeof option === "string") return option === "" ? [] : [{ code: option, label: option }];
 		if (!isRecord(option)) return [];
 		const code = nonEmpty(option.code);
 		return code ? [{ code, label: nonEmpty(option.label) ?? code }] : [];
@@ -153,33 +147,6 @@ function readQuestion(value: unknown): FormQuestion | null {
 	};
 }
 
-const LEGACY_KINDS: Record<string, AnswerKind> = {
-	text: "text",
-	integer: "number",
-	number: "number",
-	choice: "one",
-	"multi-choice": "many",
-	boolean: "boolean"
-};
-
-function readField(value: unknown): FormQuestion | null {
-	if (!isRecord(value)) return null;
-	const code = nonEmpty(value.code);
-	if (!code) return null;
-	return {
-		id: code,
-		code,
-		exportColumn: code,
-		label: nonEmpty(value.label) ?? humanize(code),
-		act: null,
-		kind: LEGACY_KINDS[text(value.type) ?? ""] ?? "text",
-		options: readOptions(value.options),
-		dynamicFrom: null,
-		dependsOn: null,
-		required: value.required === true
-	};
-}
-
 function readNotes(value: unknown): FormProtocolNote[] {
 	if (!Array.isArray(value)) return [];
 	return value.flatMap(note => {
@@ -190,22 +157,20 @@ function readNotes(value: unknown): FormProtocolNote[] {
 	});
 }
 
-const EMPTY_MODEL: FormModel = { version: null, title: null, legacy: false, questions: [], protocolNotes: [] };
+const EMPTY_MODEL: FormModel = { version: null, title: null, questions: [], protocolNotes: [] };
 const models = new WeakMap<object, FormModel>();
 
-/** One model for a canonical (`questions`) or legacy (`fields`) definition. Never throws. */
+/** One model for a definition's `questions`. Never throws. */
 export function readDefinition(definition: unknown): FormModel {
 	if (!isRecord(definition)) return EMPTY_MODEL;
 	const cached = models.get(definition);
 	if (cached) return cached;
 	const questions = Array.isArray(definition.questions) ? definition.questions : [];
-	const legacy = questions.length === 0 && Array.isArray(definition.fields);
-	const read = legacy ? (definition.fields as unknown[]).map(readField) : questions.map(readQuestion);
+	const read = questions.map(readQuestion);
 	const seen = new Set<string>();
 	const model: FormModel = {
 		version: nonEmpty(definition.version) ?? null,
 		title: nonEmpty(definition.title) ?? null,
-		legacy,
 		questions: read.filter((question): question is FormQuestion => {
 			if (!question || seen.has(question.id)) return false;
 			seen.add(question.id);

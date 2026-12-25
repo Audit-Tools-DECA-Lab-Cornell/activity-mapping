@@ -11,40 +11,20 @@ const janet = JSON.parse(readFileSync(new URL("../../../contracts/forms/janet-te
 const inventory = JSON.parse(
 	readFileSync(new URL("../../../contracts/forms/janet-inventory-v1.json", import.meta.url), "utf8")
 );
-/** The legacy practice form as the database stores it (`supabase/migrations/…_fieldops_initial.sql`). */
-const legacy = {
-	status: "practice-only",
-	fields: [
-		{ code: "people", type: "integer", required: true, minimum: 0, maximum: 999 },
-		{ code: "notes", type: "text", required: false, maxLength: 1000 },
-		{ code: "weather_kind", type: "choice", options: ["sunny", "cloudy"] },
-		{ code: "loose_parts", type: "multi-choice", options: ["sticks", "stones"] },
-		{ code: "supervised", type: "boolean" }
-	]
-};
+/** A small canonical definition with a number question. */
+const counts = { questions: [{ id: "people", code: "people", label: "People", kind: "number" }] };
 
 test("reads a canonical definition", () => {
 	const model = readDefinition(janet);
-	assert.equal(model.legacy, false);
 	assert.equal(model.version, "janet-test-v1");
 	assert.equal(model.questions.length, 12);
 	assert.equal(model.protocolNotes.length, janet.protocolNotes.length);
 	assert.equal(questionLabel(janet, "age_range"), "How old is the target child?");
 });
 
-test("reads a legacy fields definition, with labels from the codes", () => {
-	const model = readDefinition(legacy);
-	assert.equal(model.legacy, true);
-	assert.deepEqual(
-		model.questions.map(question => [question.id, question.kind, question.label]),
-		[
-			["people", "number", "People"],
-			["notes", "text", "Notes"],
-			["weather_kind", "one", "Weather kind"],
-			["loose_parts", "many", "Loose parts"],
-			["supervised", "boolean", "Supervised"]
-		]
-	);
+test("does not read a fields-only definition", () => {
+	const model = readDefinition({ fields: [{ code: "people", type: "integer" }] });
+	assert.deepEqual(model.questions, []);
 });
 
 test("labels one, many, text and number answers", () => {
@@ -52,10 +32,8 @@ test("labels one, many, text and number answers", () => {
 	const [sun, , overcast] = inventory.questions[0].options;
 	assert.equal(answerLabel(inventory, "weather", ["full_sun", "overcast"]), `${sun.label}, ${overcast.label}`);
 	assert.equal(answerLabel(janet, "play_event_summary", "Two children on the swings"), "Two children on the swings");
-	assert.equal(answerLabel(legacy, "people", 1204), "1,204");
-	assert.equal(answerLabel(legacy, "weather_kind", "sunny"), "sunny");
-	assert.equal(answerLabel(legacy, "loose_parts", ["sticks", "stones"]), "sticks, stones");
-	assert.equal(answerLabel(legacy, "supervised", false), "No");
+	assert.equal(answerLabel(counts, "people", 1204), "1,204");
+	assert.equal(answerLabel(janet, "age_range", "not_a_code"), "not_a_code");
 });
 
 test("a missing, null or empty answer reads Not answered; an unknown option reads as stored", () => {
@@ -94,19 +72,14 @@ test("rows follow the form's order, skip hidden and unanswered questions, and ke
 	assert.equal(rows.at(-1).label, "Extra note");
 });
 
-test("legacy records list their answers in field order", () => {
-	const rows = answerRows(legacy, { notes: "Sunny — 🌿", people: 3 });
-	assert.deepEqual(
-		rows.map(row => [row.label, row.value]),
-		[
-			["People", "3"],
-			["Notes", "Sunny — 🌿"]
-		]
-	);
-});
-
 test("an unreadable definition still lists the answers", () => {
-	for (const definition of [null, "x", {}, { questions: "nope" }]) {
+	for (const definition of [
+		null,
+		"x",
+		{},
+		{ questions: "nope" },
+		{ fields: [{ code: "people", type: "integer" }] }
+	]) {
 		const rows = answerRows(definition, { people: 2 });
 		assert.deepEqual(
 			rows.map(row => [row.label, row.value, row.known]),
@@ -124,7 +97,7 @@ test("play type is the first single-choice Play question", () => {
 
 test("decimal display retains small and high-precision values", () => {
 	for (const value of [0.00000001, -12.1234567890123, 1.23456789012345e100])
-		assert.equal(answerLabel(legacy, "people", value), String(value));
+		assert.equal(answerLabel(counts, "people", value), String(value));
 });
 
 test("date/time answers use their saved format and zone without changing stored values", () => {
