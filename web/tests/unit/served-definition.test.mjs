@@ -4,8 +4,9 @@ import test from "node:test";
 
 import { load } from "./support.mjs";
 
-const { readServed } = await load("features/forms/served.ts");
-const { FORM_SCHEMA_VERSION } = await load("lib/forms/index.ts");
+const { historicalDefinition, readServed } = await load("features/forms/served.ts");
+const { FORM_SCHEMA_VERSION, parseHistoricalDefinition, parseServedDefinition, isUnknownSchemaVersion } =
+	await load("lib/forms/index.ts");
 
 const janet = JSON.parse(readFileSync(new URL("../../../contracts/forms/janet-test-v1.json", import.meta.url), "utf8"));
 const UPDATE = "Update Activity Mapper to use this form";
@@ -31,4 +32,42 @@ test("a fields-only definition at the current schema version needs attention and
 		definition: { version: "shell-v1", fields: [{ code: "people", type: "integer" }] }
 	};
 	assert.deepEqual(readServed(version), { definition: null, problem: "This form needs attention" });
+});
+
+/** A published form saved before minimum ≤ maximum became an authoring rule. */
+const inverted = {
+	...janet,
+	questions: [
+		...janet.questions,
+		{
+			id: "people",
+			code: "people",
+			exportColumn: "people",
+			act: "Record",
+			label: "How many people?",
+			kind: "number",
+			required: false,
+			options: [],
+			min: 10,
+			max: 2,
+			source: "Test"
+		}
+	]
+};
+
+test("a stored form with inverted number bounds is still read for its records, but not opened for editing", () => {
+	const version = { schema_version: FORM_SCHEMA_VERSION, definition: inverted };
+	assert.throws(() => parseServedDefinition(FORM_SCHEMA_VERSION, inverted), /minimum greater than its maximum/);
+	assert.equal(parseHistoricalDefinition(FORM_SCHEMA_VERSION, inverted).questions.length, janet.questions.length + 1);
+	assert.equal(historicalDefinition(version), inverted);
+	assert.equal(readServed(version).problem, "This form needs attention");
+});
+
+test("a historical read still refuses an unknown schema version and a fields-only definition", () => {
+	assert.throws(() => parseHistoricalDefinition(2, janet), isUnknownSchemaVersion);
+	assert.equal(historicalDefinition({ schema_version: 2, definition: janet }), null);
+	assert.equal(
+		historicalDefinition({ schema_version: FORM_SCHEMA_VERSION, definition: { fields: [{ code: "people" }] } }),
+		null
+	);
 });

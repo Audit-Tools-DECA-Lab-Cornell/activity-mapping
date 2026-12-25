@@ -1,5 +1,5 @@
 import { PRODUCT_NAME } from "@/lib/brand";
-import { isUnknownSchemaVersion, parseServedDefinition } from "@/lib/forms";
+import { isUnknownSchemaVersion, parseHistoricalDefinition, parseServedDefinition } from "@/lib/forms";
 
 import type { RawDefinition } from "./raw";
 
@@ -28,5 +28,18 @@ export function readServed(
 				? `Update ${PRODUCT_NAME} to use this form`
 				: "This form needs attention"
 		};
+	}
+}
+
+/**
+ * The definition of a frozen version that another is compared with, read as the API reads a stored form:
+ * an authoring rule added since it was published does not hide it. Null when it does not read.
+ */
+export function historicalDefinition(version: Served): RawDefinition | null {
+	try {
+		parseHistoricalDefinition(version.schema_version, version.definition);
+		return version.definition as RawDefinition;
+	} catch {
+		return null;
 	}
 }

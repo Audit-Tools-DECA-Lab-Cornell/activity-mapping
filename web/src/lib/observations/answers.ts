@@ -4,7 +4,7 @@ import { type DateTimeConfig, formatTemporalValue } from "@/lib/forms/temporal";
 /**
  * Reading a stored record's answers against the form version it was collected with. Definitions arrive in
  * the canonical `questions` shape (`contracts/form-definition.schema.json`, `lib/forms/definition.ts`), with
- * labels, option labels, conditions and dynamic option sets, after `parseServedDefinition` has accepted
+ * labels, option labels, conditions and dynamic option sets, after `parseHistoricalDefinition` has accepted
  * their schema version.
  *
  * `readDefinition` turns one into a model, read leniently: a historical definition is shown as it is,

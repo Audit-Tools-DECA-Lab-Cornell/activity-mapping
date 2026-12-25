@@ -9,7 +9,7 @@ import { LoadFailure } from "@/components/shell/LoadFailure";
 import { type CollectorContext, DraftEditorScreen, type EditorVersion } from "@/features/forms/DraftEditorScreen";
 import { baseVersionOf, formRows } from "@/features/forms/model";
 import type { RawDefinition } from "@/features/forms/raw";
-import { readServed } from "@/features/forms/served";
+import { historicalDefinition, readServed } from "@/features/forms/served";
 import { projectHref } from "@/features/shell/navigation";
 import {
 	getFormVersion,
@@ -112,7 +112,7 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 		const before = row ? baseVersionOf(row, version.code) : null;
 		if (before) {
 			const read = await settle(getFormVersion(ref.id, before.code));
-			const earlier = read.ok ? readServed(read.data).definition : null;
+			const earlier = read.ok ? historicalDefinition(read.data) : null;
 			if (earlier) base = { code: before.code, definition: earlier };
 			else baseProblem = `What changed since ${before.code} cannot be shown right now.`;
 		}

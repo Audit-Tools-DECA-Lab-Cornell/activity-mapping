@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { ZodError } from "zod";
 
-import { parseServedDefinition } from "@/lib/forms";
+import { parseHistoricalDefinition } from "@/lib/forms";
 import { type ProjectedSite, projectSite } from "@/lib/plan";
 import { PackageArchiveError, packageSiteCollection, readPackageArchive, siteBoundaryOf } from "@/lib/sites/archive";
 import { buildWorkspaceIndex, unavailableWorkspace } from "@/lib/workspace/build";
@@ -346,12 +346,12 @@ export const getFormVersion = cache(
 
 /**
  * The historical definitions of several form versions, for labelling and exporting records. Each version
- * is a cached read; a version that cannot be read, or whose definition `parseServedDefinition` refuses
+ * is a cached read; a version that cannot be read, or whose definition `parseHistoricalDefinition` refuses
  * (a schema version this build does not read), is listed in `missing` instead of failing the rest.
  */
 function readsServed(version: FormVersionDetail): boolean {
 	try {
-		parseServedDefinition(version.schema_version, version.definition);
+		parseHistoricalDefinition(version.schema_version, version.definition);
 		return true;
 	} catch {
 		return false;
@@ -438,6 +438,6 @@ export const getObservation = cache(async (projectId: string, observationId: str
 	);
 	const parsed = observationDetailSchema.safeParse(data);
 	if (!parsed.success) throw new ApiError("unknown", "retry");
-	parseServedDefinition(parsed.data.schema_version, parsed.data.definition);
+	parseHistoricalDefinition(parsed.data.schema_version, parsed.data.definition);
 	return parsed.data;
 });

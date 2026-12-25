@@ -17,7 +17,7 @@ import {
 	sitesUsing
 } from "@/features/forms/model";
 import { PublishScreen } from "@/features/forms/PublishScreen";
-import { readServed } from "@/features/forms/served";
+import { historicalDefinition, readServed } from "@/features/forms/served";
 import { projectHref } from "@/features/shell/navigation";
 import { errorCopy } from "@/lib/api/errors";
 import { getFormVersion, listForms, listSites, resolveProject } from "@/lib/api/workspace";
@@ -142,7 +142,7 @@ export default async function PublishPage({ params }: { params: Promise<Params> 
 	const row = formList.ok ? formRows(formList.data, []).find(form => form.code === version.form_code) : undefined;
 	const before = row ? baseVersionOf(row, version.code) : null;
 	const baseRead = before ? await settle(getFormVersion(ref.id, before.code)) : null;
-	const baseDefinition = (baseRead?.ok ? readServed(baseRead.data).definition : null) ?? undefined;
+	const baseDefinition = (baseRead?.ok ? historicalDefinition(baseRead.data) : null) ?? undefined;
 
 	const olderPublished = (row?.versions ?? [])
 		.filter(item => item.state === "published" && item.code !== version.code)
