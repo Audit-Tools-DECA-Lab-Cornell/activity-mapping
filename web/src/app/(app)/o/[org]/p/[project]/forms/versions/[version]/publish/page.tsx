@@ -17,12 +17,11 @@ import {
 	sitesUsing
 } from "@/features/forms/model";
 import { PublishScreen } from "@/features/forms/PublishScreen";
-import type { RawDefinition } from "@/features/forms/raw";
+import { historicalDefinition, readServed } from "@/features/forms/served";
 import { projectHref } from "@/features/shell/navigation";
 import { errorCopy } from "@/lib/api/errors";
 import { getFormVersion, listForms, listSites, resolveProject } from "@/lib/api/workspace";
-import { PRODUCT_NAME } from "@/lib/brand";
-import { isUnknownSchemaVersion, loadDefinition, parseServedDefinition } from "@/lib/forms";
+import { loadDefinition } from "@/lib/forms";
 import { readDefinition } from "@/lib/observations/answers";
 import { projectAbilities } from "@/lib/workspace/access";
 import { isNotFound, settle } from "@/lib/workspace/result";
@@ -32,10 +31,6 @@ type Params = { org: string; project: string; version: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
 	const { version } = await params;
 	return { title: `Publish ${decodeURIComponent(version)}` };
-}
-
-function isCanonical(definition: Record<string, unknown>): definition is RawDefinition {
-	return Array.isArray(definition.questions) && definition.questions.length > 0;
 }
 
 /**
@@ -104,24 +99,18 @@ export default async function PublishPage({ params }: { params: Promise<Params> 
 	};
 	const versionsHref = projectHref(org, code, `forms/versions?form=${encodeURIComponent(version.form_code)}`);
 
-	try {
-		parseServedDefinition(version.schema_version, version.definition);
-	} catch (error) {
+	const { definition, problem } = readServed(version);
+	if (problem !== null)
 		return (
 			<ScreenState
 				kind="error"
 				icon="file-text"
-				title={
-					isUnknownSchemaVersion(error)
-						? `Update ${PRODUCT_NAME} to use this form`
-						: "This form needs attention"
-				}
+				title={problem}
 				body="The saved definition has been kept. Ask a project manager to check the form before publishing it."
 			/>
 		);
-	}
 
-	if (version.state !== "draft" || !isCanonical(version.definition))
+	if (version.state !== "draft")
 		return (
 			<div className="flex flex-col gap-6">
 				<PageHeader
@@ -137,16 +126,8 @@ export default async function PublishPage({ params }: { params: Promise<Params> 
 						kind="empty"
 						icon="lock"
 						headingLevel={2}
-						title={
-							version.state === "draft"
-								? `${version.code} cannot be published`
-								: `${version.code} is already ${version.state}`
-						}
-						body={
-							version.state === "draft"
-								? "It was made before the form editor, so it holds fields rather than questions."
-								: "A published version cannot be published again or edited. Start a new draft from the form's versions."
-						}
+						title={`${version.code} is already ${version.state}`}
+						body="A published version cannot be published again or edited. Start a new draft from the form's versions."
 						actions={
 							<ButtonLink href={versionsHref} variant="ink" icon="arrow-left">
 								Back to the versions
@@ -157,13 +138,11 @@ export default async function PublishPage({ params }: { params: Promise<Params> 
 			</div>
 		);
 
-	const definition = version.definition;
 	const [formList, siteList] = await Promise.all([settle(listForms(ref.id)), settle(listSites(ref.id))]);
 	const row = formList.ok ? formRows(formList.data, []).find(form => form.code === version.form_code) : undefined;
 	const before = row ? baseVersionOf(row, version.code) : null;
 	const baseRead = before ? await settle(getFormVersion(ref.id, before.code)) : null;
-	const baseDefinition =
-		baseRead?.ok && isCanonical(baseRead.data.definition) ? (baseRead.data.definition as RawDefinition) : undefined;
+	const baseDefinition = (baseRead?.ok ? historicalDefinition(baseRead.data) : null) ?? undefined;
 
 	const olderPublished = (row?.versions ?? [])
 		.filter(item => item.state === "published" && item.code !== version.code)

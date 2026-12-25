@@ -7,9 +7,9 @@ import { PageHeader } from "@/components/contour/PageHeader";
 import { ScreenState } from "@/components/contour/ScreenState";
 import { LoadFailure } from "@/components/shell/LoadFailure";
 import { type CollectorContext, DraftEditorScreen, type EditorVersion } from "@/features/forms/DraftEditorScreen";
-import { LegacyVersionScreen } from "@/features/forms/LegacyVersionScreen";
 import { baseVersionOf, formRows } from "@/features/forms/model";
 import type { RawDefinition } from "@/features/forms/raw";
+import { historicalDefinition, readServed } from "@/features/forms/served";
 import { projectHref } from "@/features/shell/navigation";
 import {
 	getFormVersion,
@@ -21,9 +21,6 @@ import {
 	resolveOrg,
 	resolveProject
 } from "@/lib/api/workspace";
-import { PRODUCT_NAME } from "@/lib/brand";
-import { isUnknownSchemaVersion, parseServedDefinition } from "@/lib/forms";
-import { readDefinition } from "@/lib/observations/answers";
 import { orgAbilities, projectAbilities } from "@/lib/workspace/access";
 import { isNotFound, settle } from "@/lib/workspace/result";
 
@@ -32,11 +29,6 @@ type Params = { org: string; project: string; version: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
 	const { version } = await params;
 	return { title: `Form ${decodeURIComponent(version)}` };
-}
-
-/** A definition the editor can open: it has questions, as every version made since the form editor does. */
-function isCanonical(definition: Record<string, unknown>): definition is RawDefinition {
-	return Array.isArray(definition.questions) && definition.questions.length > 0;
 }
 
 /**
@@ -93,30 +85,14 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 		formName: version.form_name
 	};
 
-	try {
-		parseServedDefinition(version.schema_version, version.definition);
-	} catch (error) {
+	const { definition, problem } = readServed(version);
+	if (problem !== null)
 		return (
 			<ScreenState
 				kind="error"
 				icon="file-text"
-				title={
-					isUnknownSchemaVersion(error)
-						? `Update ${PRODUCT_NAME} to use this form`
-						: "This form needs attention"
-				}
+				title={problem}
 				body="The saved definition has been kept. Ask a project manager to check the form before editing it."
-			/>
-		);
-	}
-
-	if (!isCanonical(version.definition))
-		return (
-			<LegacyVersionScreen
-				org={org}
-				project={code}
-				version={editorVersion}
-				fields={readDefinition(version.definition).questions}
 			/>
 		);
 
@@ -136,8 +112,8 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 		const before = row ? baseVersionOf(row, version.code) : null;
 		if (before) {
 			const read = await settle(getFormVersion(ref.id, before.code));
-			if (read.ok && isCanonical(read.data.definition))
-				base = { code: before.code, definition: read.data.definition };
+			const earlier = read.ok ? historicalDefinition(read.data) : null;
+			if (earlier) base = { code: before.code, definition: earlier };
 			else baseProblem = `What changed since ${before.code} cannot be shown right now.`;
 		}
 	} else baseProblem = "What changed since the version before cannot be shown right now.";
@@ -183,7 +159,7 @@ export default async function FormVersionPage({ params }: { params: Promise<Para
 			org={org}
 			project={code}
 			version={editorVersion}
-			definition={version.definition}
+			definition={definition}
 			base={base}
 			baseProblem={baseProblem}
 			canManage={projectAbilities(ref.role).manage}
