@@ -228,28 +228,7 @@ function conditionProblems(
 	return problems;
 }
 
-function invertedBounds(question: Question): boolean {
-	return (
-		question.kind === "number" && question.min !== undefined && question.max !== undefined && question.min > question.max
-	);
-}
-
-/** Authoring eligibility: every structural problem, plus bounds a new or edited form may not have. */
 export function validateFormDefinition(form: FormDefinition): readonly string[] {
-	return [
-		...structuralProblems(form),
-		...form.questions
-			.filter(invertedBounds)
-			.map((question) => `"${question.id}" has a minimum greater than its maximum.`),
-	];
-}
-
-/**
- * What makes a definition impossible to interpret at all. A published version is immutable, so one saved
- * before an authoring rule existed (a number question whose minimum exceeds its maximum) is still read for
- * its records, as the API's `StoredCanonicalDefinition` does.
- */
-export function structuralProblems(form: FormDefinition): readonly string[] {
 	const problems: string[] = [];
 	const byId = new Map<string, Question>();
 	for (const question of form.questions) {
@@ -302,6 +281,13 @@ export function structuralProblems(form: FormDefinition): readonly string[] {
 				(!Number.isFinite(bound) || (question.numberMode !== "decimal" && !Number.isSafeInteger(bound)))
 			)
 				problems.push(`"${question.id}" has an invalid number bound.`);
+		if (
+			question.kind === "number" &&
+			question.min !== undefined &&
+			question.max !== undefined &&
+			question.min > question.max
+		)
+			problems.push(`"${question.id}" has a minimum greater than its maximum.`);
 		if (question.optionsPending !== undefined && question.required)
 			problems.push(`"${question.id}" is required but its option list has not been supplied.`);
 		const isChoice = question.kind === "one" || question.kind === "many";
@@ -391,18 +377,6 @@ export function parseFormDefinition(input: unknown): FormDefinition {
 	const form = formDefinitionSchema.parse(input);
 	const problems = validateFormDefinition(form);
 	if (problems.length > 0) throw new Error(`Form "${form.version}" cannot be used: ${problems.join(" ")}`);
-	return form;
-}
-
-/**
- * Parses a stored definition for reading its records, with the `schema_version` the API served beside it.
- * Like `parseServedDefinition`, but only structural problems refuse it, never authoring rules.
- */
-export function parseHistoricalDefinition(schemaVersion: unknown, input: unknown): FormDefinition {
-	if (schemaVersion !== FORM_SCHEMA_VERSION) throw new UnknownSchemaVersionError(schemaVersion);
-	const form = formDefinitionSchema.parse(input);
-	const problems = structuralProblems(form);
-	if (problems.length > 0) throw new Error(`Form "${form.version}" cannot be read: ${problems.join(" ")}`);
 	return form;
 }
 
