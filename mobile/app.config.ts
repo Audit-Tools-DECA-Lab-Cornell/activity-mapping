@@ -52,6 +52,8 @@ const base = {
 		"@maplibre/maplibre-react-native",
 		"expo-system-ui",
 		"expo-secure-store",
+		// SDK 57 needs the UIKit scene lifecycle to launch apps built with Xcode 27 on iOS 27.
+		["expo-build-properties", { ios: { enableSceneSupport: true } }],
 		[
 			"expo-screen-orientation",
 			{
@@ -66,7 +68,9 @@ const base = {
 					"Activity Mapper shows where you are on the site map while you collect, and can move the map to you. Your location is not saved or sent unless you place a point there.",
 				locationAlwaysAndWhenInUsePermission: false,
 				locationAlwaysPermission: false,
-				motionUsagePermission: false,
+				// The native library links Core Motion; the collector only requests foreground location.
+				motionUsagePermission:
+					"The location tool that shows your position on the site map includes motion detection. You can leave motion access off. Activity Mapper does not record your motion activity.",
 				isIosBackgroundLocationEnabled: false,
 				isAndroidBackgroundLocationEnabled: false,
 				isAndroidForegroundServiceEnabled: false,

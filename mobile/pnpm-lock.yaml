@@ -35,6 +35,9 @@ importers:
       expo-blur:
         specifier: ~57.0.3
         version: 57.0.3(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
+      expo-build-properties:
+        specifier: ~57.0.24
+        version: 57.0.24(expo@57.0.34)
       expo-constants:
         specifier: ~57.0.25
         version: 57.0.25(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3))
@@ -1891,6 +1894,11 @@ packages:
       expo: '*'
       react: '*'
       react-native: '*'
+
+  expo-build-properties@57.0.24:
+    resolution: {integrity: sha512-It3ffT/i0ebJpTA2yiKVPBsKpeBNB6c7MDnHElOTXJVkM8+TT29oG4N4y20wUlDbTNjcMGGnLxuDyF28305tmw==}
+    peerDependencies:
+      expo: '*'
 
   expo-constants@57.0.25:
     resolution: {integrity: sha512-guFeTSjBaOSQpmuEhveWfC9aAPQp8M8F9gbIoOju/FZbhwULTDymS/l0ZfqxR16KuaDf1y090jJ5TUbOYkNo5w==}
@@ -5553,6 +5561,13 @@ snapshots:
       expo: 57.0.34(@babel/core@7.29.21)(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.19)(expo-router@57.0.32)(react-dom@19.2.3(react@19.2.3))(react-native-worklets@0.10.1(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(react-native@0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@6.0.3)
       react: 19.2.3
       react-native: 0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3)
+
+  expo-build-properties@57.0.24(expo@57.0.34):
+    dependencies:
+      '@expo/schema-utils': 57.0.3
+      expo: 57.0.34(@babel/core@7.29.21)(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.19)(expo-router@57.0.32)(react-dom@19.2.3(react@19.2.3))(react-native-worklets@0.10.1(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(react-native@0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@6.0.3)
+      resolve-from: 5.0.0
+      semver: 7.8.6
 
   expo-constants@57.0.25(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.21)(@react-native/metro-config@0.86.3(@babel/core@7.29.21))(@types/react@19.2.18)(react@19.2.3)):
     dependencies:

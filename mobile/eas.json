@@ -48,6 +48,9 @@
 				"buildType": "app-bundle"
 			},
 			"ios": {
+				"image": "macos-tahoe-26.6-xcode-27.2",
+				"node": "24.24.0",
+				"pnpm": "10.17.1",
 				"env": {
 					"EXPO_USE_PRECOMPILED_MODULES": "0"
 				}
