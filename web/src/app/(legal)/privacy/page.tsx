@@ -4,6 +4,8 @@ import Link from "next/link";
 import styles from "@/app/(legal)/legal.module.css";
 import { policy } from "@/app/(legal)/policy";
 import { Contact, DraftNotice, Missing } from "@/app/(legal)/policy-parts";
+import { Island } from "@/components/contour/Island";
+import { Table, TBody, Td, Th, THead, Tr } from "@/components/contour/Table";
 
 export const metadata: Metadata = {
 	title: { absolute: `${policy.appName} privacy policy` },
@@ -21,7 +23,7 @@ export default function PrivacyPage() {
 	const operator = policy.operator ?? <Missing>operator name</Missing>;
 
 	return (
-		<article>
+		<article className={styles.policy}>
 			<h1>Privacy policy</h1>
 			<p className={styles.meta}>
 				{policy.appName} · Effective {policy.effectiveDate}
@@ -36,8 +38,7 @@ export default function PrivacyPage() {
 				server they both use.
 			</p>
 
-			<section className={styles.summary} aria-labelledby="summary">
-				<h2 id="summary">In short</h2>
+			<Island id="summary" title="In short" className="mt-8 scroll-mt-4">
 				<ul>
 					<li>
 						We collect the email address you sign up with, the profile you enter, and the observations you
@@ -58,7 +59,7 @@ export default function PrivacyPage() {
 						<Link href="/privacy/delete-data">ask us to delete your account and data</Link>.
 					</li>
 				</ul>
-			</section>
+			</Island>
 
 			<h2 id="who-we-are">Who we are</h2>
 			<p>
@@ -69,19 +70,19 @@ export default function PrivacyPage() {
 			</p>
 
 			<h2 id="what-we-collect">What we collect</h2>
-			<div className={styles.tableWrap}>
-				<table className={styles.table}>
-					<thead>
-						<tr>
-							<th scope="col">Data</th>
-							<th scope="col">What it is</th>
-							<th scope="col">Why</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<td>Account details</td>
-							<td>
+			<Island flush className="mt-6">
+				<Table caption="What we collect" role="table" className={styles.data}>
+					<THead role="rowgroup">
+						<Tr role="row">
+							<Th role="columnheader">Data</Th>
+							<Th role="columnheader">What it is</Th>
+							<Th role="columnheader">Why</Th>
+						</Tr>
+					</THead>
+					<TBody role="rowgroup">
+						<Tr role="row">
+							<Td role="cell">Account details</Td>
+							<Td role="cell">
 								Anyone can create an account, on the website or in the app, with an email address and a
 								password of 8 to 128 characters, then sign in with it on either. We email a six-digit
 								code to confirm the address, and another if you reset your password. The app and the
@@ -89,55 +90,55 @@ export default function PrivacyPage() {
 								password manager, your device may offer to save it there. An account uploads to a
 								research project only after it joins that project with an invitation or a join code from
 								the project’s team.
-							</td>
-							<td>To sign you in and confirm the address is yours.</td>
-						</tr>
-						<tr>
-							<td>Profile</td>
-							<td>
+							</Td>
+							<Td role="cell">To sign you in and confirm the address is yours.</Td>
+						</Tr>
+						<Tr role="row">
+							<Td role="cell">Profile</Td>
+							<Td role="cell">
 								The name and observer initials you enter, and your language setting. Your initials
 								become the observer code on each observation you record. We also keep which
 								organizations and projects you belong to, and your role in each.
-							</td>
-							<td>To label your observations and decide what you can see and do.</td>
-						</tr>
-						<tr>
-							<td>Account ID</td>
-							<td>
+							</Td>
+							<Td role="cell">To label your observations and decide what you can see and do.</Td>
+						</Tr>
+						<Tr role="row">
+							<Td role="cell">Account ID</Td>
+							<Td role="cell">
 								A random identifier our sign-in provider gives your account. It is stored with each
 								record on your device and each observation you upload.
-							</td>
-							<td>
+							</Td>
+							<Td role="cell">
 								To keep each person’s records separate on a shared device, to record who uploaded each
 								observation, and to control access.
-							</td>
-						</tr>
-						<tr>
-							<td>Observations</td>
-							<td>
+							</Td>
+						</Tr>
+						<Tr role="row">
+							<Td role="cell">Observations</Td>
+							<Td role="cell">
 								The point you place on the site map, the time, your initials, and your answers to the
 								study’s questions, such as a count of the people present and your notes. The server also
 								records when each upload arrives.
-							</td>
-							<td>This is the research data the app exists to collect.</td>
-						</tr>
-						<tr>
-							<td>Study details</td>
-							<td>The study site, zone and round you choose before observing.</td>
-							<td>To file each observation under the right part of the study.</td>
-						</tr>
-						<tr>
-							<td>Connection and sign-in information</td>
-							<td>
+							</Td>
+							<Td role="cell">This is the research data the app exists to collect.</Td>
+						</Tr>
+						<Tr role="row">
+							<Td role="cell">Study details</Td>
+							<Td role="cell">The study site, zone and round you choose before observing.</Td>
+							<Td role="cell">To file each observation under the right part of the study.</Td>
+						</Tr>
+						<Tr role="row">
+							<Td role="cell">Connection and sign-in information</Td>
+							<Td role="cell">
 								Your IP address, the address of each request, and basic details your device sends with
 								it, such as the app and operating system version. Our sign-in provider also records the
 								time, IP address and device details of each sign-in against your account.
-							</td>
-							<td>To run the service securely and fix problems.</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
+							</Td>
+							<Td role="cell">To run the service securely and fix problems.</Td>
+						</Tr>
+					</TBody>
+				</Table>
+			</Island>
 
 			<h3>The Training project</h3>
 			<p>
