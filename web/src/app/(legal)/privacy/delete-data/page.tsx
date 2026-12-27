@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 /* Write apostrophes and quotes as ’ “ ”, not HTML entities; see the note in ../page.tsx. */
 export default function DeleteDataPage() {
 	return (
-		<article>
+		<article className={styles.policy}>
 			<h1>Delete your account and data</h1>
 			<p className={styles.meta}>
 				{policy.appName} · Effective {policy.effectiveDate}

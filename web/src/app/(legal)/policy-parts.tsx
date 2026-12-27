@@ -1,3 +1,5 @@
+import { Note } from "@/components/contour/Note";
+
 import styles from "./legal.module.css";
 import { missingFacts } from "./policy";
 
@@ -10,15 +12,15 @@ export function Missing({ children }: { children: React.ReactNode }) {
 export function DraftNotice() {
 	if (missingFacts.length === 0) return null;
 	return (
-		<aside className={styles.draft} role="note">
-			<p>
-				<strong>Draft.</strong> This page is not final. It still needs:
-			</p>
-			<ul>
-				{missingFacts.map(fact => (
-					<li key={fact}>{fact}</li>
-				))}
-			</ul>
+		<aside role="note" className="mt-6">
+			<Note tone="waiting" title="Draft.">
+				This page is not final. It still needs:
+				<ul className="mt-2">
+					{missingFacts.map(fact => (
+						<li key={fact}>{fact}</li>
+					))}
+				</ul>
+			</Note>
 		</aside>
 	);
 }

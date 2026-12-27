@@ -75,7 +75,7 @@ The text fields (`TextInput`, `PasswordInput`, `CodeInput`, `Textarea`) are read
 
 ## Public policy pages
 
-`/privacy` and `/privacy/delete-data` are the privacy policy and data deletion pages for the native collector, for its Google Play listing. They live in `src/app/(legal)/`, carry their own stylesheet because they follow the visitor's light or dark system setting, and are prerendered as static pages. Every statement was checked against the mobile, backend and database code; update the pages before the app collects anything new.
+`/privacy` and `/privacy/delete-data` are the privacy policy and data deletion pages for the native collector, for its Google Play listing. They live in `src/app/(legal)/`, use Contour like every other page (Day, or Dusk where the reader chose it), and are prerendered as static pages. Every statement was checked against the mobile, backend and database code; update the pages before the app collects anything new.
 
 Facts only the operator can supply live in `src/app/(legal)/policy.ts`: the operator (DECA Lab at Cornell University, led by Professor Janet Loebach), the privacy contact, and the developer. The server host, retention periods and deletion time are marked "Assumed" there and need confirming with the lab. Any field set back to `null` brings back a visible draft notice and an inline "to be confirmed" marker.
 

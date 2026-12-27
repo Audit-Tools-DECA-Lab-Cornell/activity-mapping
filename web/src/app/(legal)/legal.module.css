@@ -1,275 +1,112 @@
 /*
- * Public policy pages for the Activity Mapper mobile collector. They use the collector's own
- * palette rather than the workspace themes, so the pages match the app a Play Store
- * visitor installs. Light mode follows the visitor's system setting.
+ * Running text for the public policy pages: the headings, lists, links and table a policy is written with.
+ * Everything here is a Contour token, so the pages follow the reader's theme like every other page: Day, or
+ * Dusk if they chose it in this browser. They do not follow the device's dark mode (DESIGN.md, rule 06).
  */
+@reference "../globals.css";
 
-.page {
-	--legal-bg: #161826;
-	--legal-surface: #1d1f2e;
-	--legal-rule: rgba(255, 255, 255, 0.1);
-	--legal-text: #e9e9ed;
-	--legal-text-2: #b2b6ca;
-	--legal-text-3: #9397ab;
-	--legal-accent: #b5abfc;
-	--legal-accent-line: #796cbf;
-	--legal-attention-bg: #3a2f22;
-	--legal-attention-line: #d9a86c;
-	--legal-attention-text: #e8bd85;
-
-	min-height: 100dvh;
-	background: var(--legal-bg);
-	color: var(--legal-text);
-	font-size: 16px;
-	line-height: 1.65;
+.policy {
+	@apply type-body text-ink;
 }
 
-@media (prefers-color-scheme: light) {
-	.page {
-		/* The workspace is dark-only, so the root sets `color-scheme: dark`. These public pages
-		   follow the visitor's system setting, and their scrollbars and form controls have to
-		   follow with them. */
-		color-scheme: light;
-		--legal-bg: #f7f7fb;
-		--legal-surface: #ffffff;
-		--legal-rule: rgba(22, 24, 38, 0.12);
-		--legal-text: #1b1d2b;
-		--legal-text-2: #45485a;
-		--legal-text-3: #5f6275;
-		--legal-accent: #5d5294;
-		--legal-accent-line: #796cbf;
-		--legal-attention-bg: #fbf1e3;
-		--legal-attention-line: #b9803c;
-		--legal-attention-text: #6b4516;
-	}
+.policy > h1 {
+	@apply type-page;
 }
 
-.inner {
-	width: 100%;
-	max-width: 46rem;
-	margin: 0 auto;
-	padding: 0 1rem;
+.policy > h2 {
+	@apply mt-10 scroll-mt-4 border-t border-line pt-6 type-section;
 }
 
-.header {
-	border-bottom: 1px solid var(--legal-rule);
+.policy > h3 {
+	@apply mt-6 type-island;
 }
 
-.headerRow {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem 1.5rem;
-	padding-top: 1rem;
-	padding-bottom: 1rem;
+.policy > p,
+.policy > ul,
+.policy > ol {
+	@apply mt-3;
 }
 
-.brand {
-	display: flex;
-	align-items: center;
-	gap: 0.75rem;
-	color: var(--legal-text);
-	font-weight: 600;
-	font-size: 1.05rem;
-	text-decoration: none;
+.policy > .meta {
+	@apply mt-2 type-small text-ink-2;
 }
 
-.brand img {
-	border-radius: 22%;
-}
-
-.nav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem 1.25rem;
-	font-size: 0.95rem;
-}
-
-.nav a {
-	color: var(--legal-text-2);
-	text-decoration: none;
-	padding: 0.25rem 0;
-}
-
-.nav a:hover,
-.nav a:focus-visible {
-	color: var(--legal-accent);
-	text-decoration: underline;
-}
-
-.main {
-	padding-top: 2.5rem;
-	padding-bottom: 4rem;
-}
-
-.main h1 {
-	font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.35rem);
-	line-height: 1.2;
-	font-weight: 650;
-	letter-spacing: -0.01em;
-	margin: 0;
-}
-
-.meta {
-	color: var(--legal-text-3);
-	font-size: 0.95rem;
-	margin: 0.5rem 0 0;
-}
-
-.lead {
-	color: var(--legal-text-2);
-	font-size: 1.1rem;
-	margin: 1.5rem 0 0;
-}
-
-.main h2 {
-	font-size: 1.3rem;
-	line-height: 1.3;
-	font-weight: 620;
-	margin: 2.75rem 0 0.75rem;
-	padding-top: 1.5rem;
-	border-top: 1px solid var(--legal-rule);
-	scroll-margin-top: 1rem;
-}
-
-.main h3 {
-	font-size: 1.05rem;
-	font-weight: 620;
-	margin: 1.5rem 0 0.4rem;
-}
-
-.main p,
-.main ul,
-.main ol {
-	margin: 0.75rem 0 0;
-}
-
-.main ul,
-.main ol {
-	padding-left: 1.4rem;
+.policy > .lead {
+	@apply mt-6 type-lead text-ink-2;
 }
 
 /* Tailwind's reset removes list markers; policy lists need them back. */
-.main ul {
-	list-style: disc;
+.policy ul {
+	@apply list-disc pl-6;
 }
 
-.main ol {
-	list-style: decimal;
+.policy ol {
+	@apply list-decimal pl-6;
 }
 
-.main li::marker {
-	color: var(--legal-text-3);
+.policy li::marker {
+	color: var(--ct-ink-2);
 }
 
-.main li + li {
-	margin-top: 0.4rem;
+.policy li + li,
+.policy li > ul {
+	@apply mt-2;
 }
 
-/* Links sit inside sentences, so an underline tells them apart from the words around them, not colour alone. */
-.main a {
-	color: var(--legal-accent);
-	text-decoration: underline;
-	text-underline-offset: 0.2em;
+/* The ink TextLink, for links inside sentences: the underline tells them apart, not colour alone. */
+.policy a {
+	@apply text-ink underline decoration-1 underline-offset-4 hover:decoration-2;
 }
 
-.main strong {
-	font-weight: 620;
-}
-
-.summary {
-	margin-top: 2rem;
-	padding: 1.25rem 1.25rem 1.25rem 1.4rem;
-	background: var(--legal-surface);
-	border-left: 3px solid var(--legal-accent-line);
-	border-radius: 0 10px 10px 0;
-}
-
-.summary h2 {
-	margin: 0;
-	padding: 0;
-	border: 0;
-	font-size: 1.05rem;
-}
-
-.draft {
-	margin-top: 1.75rem;
-	padding: 1rem 1.25rem;
-	background: var(--legal-attention-bg);
-	border: 1px solid var(--legal-attention-line);
-	border-radius: 10px;
-	color: var(--legal-attention-text);
-	font-size: 0.95rem;
-}
-
-.draft p {
-	margin: 0;
-}
-
-.draft ul {
-	margin: 0.5rem 0 0;
-	padding-left: 1.25rem;
-	list-style: disc;
+.policy strong {
+	@apply font-semibold;
 }
 
 .missing {
-	padding: 0 0.3em;
-	border-radius: 4px;
-	background: var(--legal-attention-bg);
-	color: var(--legal-attention-text);
-	font-style: normal;
+	@apply rounded-sm bg-waiting-soft px-1 text-waiting not-italic;
 }
 
-.tableWrap {
-	margin-top: 1rem;
-	overflow-x: auto;
+/* These cells hold sentences, not values, so they line up at the top. */
+.data td {
+	@apply py-4 align-top;
 }
 
-.table {
-	width: 100%;
-	border-collapse: collapse;
-	font-size: 0.95rem;
+.data td:first-child {
+	@apply min-w-40 font-semibold;
 }
 
-.table th,
-.table td {
-	text-align: left;
-	vertical-align: top;
-	padding: 0.65rem 0.75rem 0.65rem 0;
-	border-bottom: 1px solid var(--legal-rule);
-}
-
-.table th {
-	color: var(--legal-text-3);
-	font-weight: 600;
-	font-size: 0.85rem;
-	letter-spacing: 0.02em;
-	text-transform: uppercase;
-}
-
-.table td:first-child {
-	font-weight: 600;
-	min-width: 9rem;
-}
-
-.footer {
-	border-top: 1px solid var(--legal-rule);
-	padding: 1.5rem 0 2.5rem;
-	color: var(--legal-text-3);
-	font-size: 0.9rem;
-}
-
-.footer p {
-	margin: 0;
-}
-
-@media (max-width: 520px) {
-	.main {
-		padding-top: 1.75rem;
+/* On a phone three columns leave a few words to a line, so each row stacks: what it is, then why. The
+   header row stays for screen readers, and the roles in the markup keep the table a table. */
+@media (width < 40rem) {
+	.data thead {
+		@apply sr-only;
 	}
 
-	.table td:first-child {
-		min-width: 7rem;
+	.data tbody,
+	.data tr,
+	.data td {
+		display: block;
+	}
+
+	.data tr {
+		@apply px-island-pad py-4;
+	}
+
+	.data tr + tr {
+		@apply border-t border-rule;
+	}
+
+	.data td {
+		@apply h-auto border-0 p-0;
+	}
+
+	.data td + td {
+		@apply mt-2;
+	}
+
+	/* The column label the header row no longer shows. */
+	.data td:last-child::before {
+		@apply mt-3 mb-1 block type-mono-label text-ink-2;
+		content: "Why";
 	}
 }
