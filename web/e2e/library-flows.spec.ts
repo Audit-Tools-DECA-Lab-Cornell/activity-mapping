@@ -104,8 +104,15 @@ async function tearDown() {
 		await api("manager", "POST", `/v1/projects/${project}/form-versions/${version}/retire`).catch(() => undefined);
 	}
 	sql(`DELETE FROM fieldmaps.form_templates WHERE id = '${TEMPLATE.id}'`);
+	// Only this run's rows: the fictional group in this organization, and the codes this run saved in this project.
+	const organization = checkedUuid(manifest().organizationId);
+	const projectId = checkedUuid(project);
+	const saved = made.savedCodes.length ? made.savedCodes.map(literal).join(", ") : "NULL";
 	const rows = sql(
-		`SELECT id FROM fieldmaps.library_variables WHERE level <> 'universal' AND (group_name = '${GROUP}' OR (group_name = '${SAVED_GROUP}' AND code LIKE 'flow_%'))`
+		`SELECT id FROM fieldmaps.library_variables WHERE level <> 'universal' AND (
+			(group_name = '${GROUP}' AND organization_id = '${organization}')
+			OR (level = 'project' AND project_id = '${projectId}' AND code IN (${saved}))
+		)`
 	).map(([value]) => checkedUuid(value ?? ""));
 	removeVariables(rows);
 }
@@ -125,6 +132,12 @@ const settingsOf = (page: Page): Locator =>
 		.or(page.getByRole("dialog", { name: "Question settings" }))
 		.first();
 const saveDraft = (page: Page) => page.getByRole("button", { name: "Save draft", exact: true });
+
+/** Both checks on the screen as it stands: no sideways scroll at 768 px, and axe. */
+async function checkScreen(page: Page, what: string) {
+	await noSidewaysScroll(page, what);
+	await expectAxeClean(page, what);
+}
 
 async function noSidewaysScroll(page: Page, what: string) {
 	expect(
@@ -159,13 +172,13 @@ async function buildFormFromLibrary(page: Page, who: string): Promise<string> {
 
 	// 1. Forms, New form, choose the template, name it. A draft opens with its questions, each tagged.
 	await page.goto(projectPath("forms"));
-	await noSidewaysScroll(page, "Forms");
+	await checkScreen(page, "Forms");
 	await main(page).getByRole("button", { name: "New form", exact: true }).click();
 	const dialog = page.getByRole("dialog", { name: "New form" });
 	await dialog.getByRole("radio", { name: TEMPLATE.name }).check();
 	await dialog.getByLabel("Form name").fill(`Synthetic flow form ${who} ${run}`);
 	await dialog.getByLabel("Form Code").fill(code);
-	await expectAxeClean(page, "New form with a template chosen");
+	await checkScreen(page, "New form with a template chosen");
 	await dialog.getByRole("button", { name: "Create form", exact: true }).click();
 	await expect(page).toHaveURL(url => url.pathname === projectPath(`forms/versions/${version}`));
 	made.versions.push(version);
@@ -176,7 +189,7 @@ async function buildFormFromLibrary(page: Page, who: string): Promise<string> {
 		storedQuestions(version).every(question => question.librarySource),
 		"every template question is tagged"
 	).toBe(true);
-	await noSidewaysScroll(page, "the draft editor");
+	await checkScreen(page, "the draft editor");
 
 	// 2. Add from library, search "wildlife", tick Wildlife2. The panel says it also adds Wildlife1. Add 2 questions.
 	await main(page).getByRole("button", { name: "Add from library", exact: true }).click();
@@ -185,7 +198,7 @@ async function buildFormFromLibrary(page: Page, who: string): Promise<string> {
 	await panel.getByRole("searchbox").fill("wildlife");
 	await panel.locator(`li[data-variable="${WILD2.id}"]`).getByRole("checkbox").check();
 	await expect(panel).toContainText(`Also adds ${WILD1.code}`);
-	await expectAxeClean(page, "the library sheet with a child ticked");
+	await checkScreen(page, "the library sheet with a child ticked");
 	await panel.getByRole("button", { name: "Add 2 questions", exact: true }).click();
 	await expect(panel).toBeHidden();
 	await expect(questionList(page)).toContainText(WILD1.label);
@@ -195,6 +208,7 @@ async function buildFormFromLibrary(page: Page, who: string): Promise<string> {
 	await main(page).getByRole("button", { name: "Add a question", exact: true }).click();
 	const add = page.getByRole("dialog", { name: "Add a question" });
 	await add.getByLabel("Question Text").fill(custom);
+	await checkScreen(page, "Add a question");
 	await add.getByLabel("Answer format").selectOption("one");
 	await add.getByRole("button", { name: "Add question", exact: true }).click();
 	await expect(questionList(page)).toContainText(custom);
@@ -206,7 +220,7 @@ async function buildFormFromLibrary(page: Page, who: string): Promise<string> {
 
 	await page.getByRole("link", { name: "Publish", exact: true }).first().click();
 	await expect(page).toHaveURL(url => url.pathname === projectPath(`forms/versions/${version}/publish`));
-	await noSidewaysScroll(page, "Publish");
+	await checkScreen(page, "Publish");
 	await page.getByRole("checkbox").first().check();
 	await page.getByRole("button", { name: /^Publish\b/ }).click();
 	await expect.poll(() => versionState(version), { timeout: 30_000 }).toBe("published");
@@ -250,8 +264,7 @@ async function keepQuestion(page: Page, who: string): Promise<string> {
 	await save.getByRole("combobox", { name: "Level" }).selectOption({ label: "Project" });
 	await save.getByRole("combobox", { name: "Group" }).fill(SAVED_GROUP);
 	await save.getByRole("textbox", { name: "Code" }).fill(code);
-	await expectAxeClean(page, "Save to library");
-	await noSidewaysScroll(page, "Save to library");
+	await checkScreen(page, "Save to library");
 	await save.getByRole("button", { name: "Save to library" }).click();
 	await expect(save).toHaveCount(0);
 	await expect(settingsOf(page).getByRole("group", { name: "Library source" })).toContainText(
@@ -277,20 +290,21 @@ async function keepQuestion(page: Page, who: string): Promise<string> {
 		.click();
 	await expect(row).toBeVisible();
 	await expect(row).toContainText(label);
+	await checkScreen(page, "the library sheet filtered to Project");
 	return code;
 }
 
 /** Flow 4: change a variable. The note says forms keep their copy and which templates will use the new version. */
 async function changeVariable(page: Page, path: string, variableId: string, expectTemplate: boolean) {
 	await page.goto(path);
-	await noSidewaysScroll(page, "the variable page");
+	await checkScreen(page, "the variable page");
 	const option = main(page).getByRole("textbox", { name: "Options: option 1" });
 	const edited = `Edited ${run}`;
 	await option.fill(edited);
 	await expect(main(page)).toContainText("Forms that already use this variable keep their copy.");
 	if (expectTemplate)
 		await expect(main(page)).toContainText(`1 form template will use the new version: ${TEMPLATE.name}`);
-	await expectAxeClean(page, "the variable editor");
+	await checkScreen(page, "the variable editor");
 	await main(page).getByRole("button", { name: "Save changes", exact: true }).click();
 	await expect(main(page).getByText("Unsaved changes")).toHaveCount(0, { timeout: 30_000 });
 	await expect
@@ -359,6 +373,9 @@ test.describe.serial("a project manager", () => {
 
 	test("flow 4: sees an Organization variable read-only, with no disabled buttons", async ({ page }) => {
 		await page.goto(projectPath(`library/variables/${GATE.id}`));
+		await expect(page.getByRole("heading", { level: 1, name: GATE.label })).toBeVisible();
+		await expect(main(page)).toContainText(`Edited ${run}`);
+		await checkScreen(page, "an Organization variable, read-only for a manager");
 		await expect(main(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
 		await expect(main(page).locator("button:disabled")).toHaveCount(0);
 	});
@@ -375,12 +392,12 @@ test.describe.serial("a project viewer", () => {
 		await page.goto(projectPath(`library/templates/${TEMPLATE.id}`));
 		await expect(page.getByRole("heading", { level: 1, name: TEMPLATE.name })).toBeVisible();
 		await expect(main(page).getByRole("link", { name: "Start a form from this" })).toHaveCount(0);
-		await noSidewaysScroll(page, "a viewer's template page");
+		await checkScreen(page, "a viewer's template page");
 		await page.goto(projectPath(`forms/versions/flow-manager-${run}-v1`));
 		await expect(questionList(page)).toContainText(WILD2.label);
 		await expect(main(page).getByRole("button", { name: "Add from library", exact: true })).toHaveCount(0);
 		await expect(main(page).getByRole("button", { name: "Add a question", exact: true })).toHaveCount(0);
-		await expectAxeClean(page, "a viewer's published form");
+		await checkScreen(page, "a viewer's published form");
 	});
 
 	test("flow 2: sees the manager's kept question under Project, and no Save to library", async ({ page }) => {
@@ -392,7 +409,7 @@ test.describe.serial("a project viewer", () => {
 		await questionList(page).getByText("Synthetic custom item manager").click();
 		await expect(page.getByRole("button", { name: "Save to library" })).toHaveCount(0);
 		await page.goto(projectPath("library"));
-		await noSidewaysScroll(page, "a viewer's Library page");
+		await checkScreen(page, "a viewer's Library page");
 		await expect(main(page)).toContainText(made.managerSaved ?? "missing");
 	});
 
@@ -401,9 +418,11 @@ test.describe.serial("a project viewer", () => {
 			`SELECT id FROM fieldmaps.library_variables WHERE level = 'project' AND code = ${literal(made.managerSaved ?? "")}`
 		);
 		await page.goto(projectPath(`library/variables/${checkedUuid(savedId ?? "")}`));
+		await expect(page.getByRole("heading", { level: 1, name: "Synthetic site specific manager" })).toBeVisible();
+		await expect(main(page)).toContainText(`Edited ${run}`);
 		await expect(main(page).getByRole("textbox", { name: "Options: option 1" })).toHaveCount(0);
 		await expect(main(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
 		await expect(main(page).locator("button:disabled")).toHaveCount(0);
-		await expectAxeClean(page, "a viewer's variable page");
+		await checkScreen(page, "a viewer's variable page");
 	});
 });
