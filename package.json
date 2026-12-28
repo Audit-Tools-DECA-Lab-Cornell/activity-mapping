@@ -51,7 +51,9 @@
     "emails:generate": "make -C backend email-templates",
     "emails:check": "make -C backend email-templates-check",
     "screenshots:web": "sh scripts/screenshots-web.sh",
-    "screenshots:mobile": "node scripts/screenshots-mobile.mjs"
+    "screenshots:mobile": "node scripts/screenshots-mobile.mjs",
+    "record:mobile": "node scripts/record-mobile.mjs",
+    "record:mobile:test": "node --test scripts/record-mobile.test.mjs"
   },
   "devDependencies": {
     "eslint-plugin-simple-import-sort": "^14.0.0"

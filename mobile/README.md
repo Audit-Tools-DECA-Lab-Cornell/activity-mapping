@@ -1,5 +1,7 @@
 # Activity Mapper mobile collector
 
+For a private iPhone walkthrough, see [App Review recording](RECORDING.md). Run `pnpm record:mobile --help` from the repository root.
+
 Current checkpoint, 2026-10-15: offline package retention, bound sessions/recovery and zone-aware screens are implemented locally. **MOB-29’s bound foreground uploader is implemented and locally verified through automated and disposable API/QGIS acceptance.** Exact immutable upload bodies, full receipt identity checks, structured rejections and reconnect/resume/retry are wired through the existing outbox. See [current acceptance evidence](../docs/reviews/mob29-2026-10-15/README.md) for mobile checks, actual disposable HTTP/SQLite replay/export and native QGIS readback. Simulator/VoiceOver and the physical iPad/Android collector scenario remain pending. Newly merged MOB-03/05/06 provide real gate/Auth/profile/join behavior with local Supabase Auth/Mailpit/API acceptance; the simulator walkthrough remains pending. MOB-07 adds Contour account/profile/sign-out/deletion screens, while account cleanup and upload-action/copy integration remain open. Use [the current roadmap](../docs/plan/current-state.md) and [mobile task status](PLAN.md) for the next sequence; older results below retain their original dates and scope.
 
 A native iOS/Android collector for observational play research: a researcher on a playground
