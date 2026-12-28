@@ -27,6 +27,7 @@ import {
 import { SaveToLibraryEntry } from "@/features/library/SaveToLibraryEntry";
 import { hasSourceTags, sourceState } from "@/features/library/source";
 import { SourceDetails } from "@/features/library/SourceDetails";
+import { rememberPicks } from "@/features/library/suggest";
 import { useEditorLibrary } from "@/features/library/useEditorLibrary";
 import { projectHref } from "@/features/shell/navigation";
 import { useLeaveGuard } from "@/features/shell/useLeaveGuard";
@@ -381,6 +382,11 @@ export function DraftEditorScreen({
 	function addFromLibrary(pick: Added) {
 		const question = pick.questions[0];
 		if (!question) return;
+		// Suggestions in "Add a question" rank what this person picked recently first.
+		rememberPicks(
+			project,
+			pick.questions.flatMap(entry => entry.librarySource?.variableId ?? [])
+		);
 		setRaw(pick.raw);
 		setChosen(question.id);
 		setCopied(current => new Set([...current, ...pick.questions.map(entry => entry.id)]));
@@ -576,7 +582,17 @@ export function DraftEditorScreen({
 					)}
 					{editable && (
 						<div className="flex flex-wrap gap-3 border-t border-rule px-5 py-4">
-							<AddQuestionDialog onAdd={add} />
+							<AddQuestionDialog
+								onAdd={add}
+								suggestions={{
+									load: library.load,
+									ensure: () => library.ensure({ retry: true }),
+									raw,
+									removable,
+									project,
+									onPick: addFromLibrary
+								}}
+							/>
 							<Button
 								ref={opener}
 								variant="outline"
