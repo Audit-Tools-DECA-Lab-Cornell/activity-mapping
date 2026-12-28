@@ -35,7 +35,6 @@ Local verification on 2026-12-15 covered 788 unit tests, 11 applicable specimen 
 ## Remaining work
 
 - Hosted acceptance.
-- Merge the reference template work described below.
 
 ## Variable page and authoring (2026-12-23, merged as PR #76 and PR #78)
 
@@ -49,7 +48,7 @@ Status and evidence are in `web/PLAN.md` under WEB-63, WEB-66 and WEB-67. This f
 
 ## Form templates (2026-12-23, merged in PR #79)
 
-Status and evidence are in `web/PLAN.md` under WEB-56 and WEB-68 to WEB-70. This follows `reference-template-frontend.md`, on BE-30 and DB-24 (branch `library-variable-writes`).
+Status and evidence are in `web/PLAN.md` under WEB-56 and WEB-68 to WEB-70. This follows `reference-template-frontend.md`, on BE-30 and DB-24 (branch `library-variable-writes`, merged with this work in PR #79).
 
 - **Reads and writes.** `read.ts` adds `readTemplates` and `readTemplate` (strong ETag from the header); `write.ts` adds `createTemplate`, `replaceTemplate` and `deleteTemplate` over the generated routes. `template-actions.ts` checks the role first (owners and admins write, from the organization only), maps 412/428 to stale, 404 to gone and `library_invalid` to the positions refused, and reports a lost answer as unconfirmed for the screen to read back (`checkTemplateAction`, `listTemplatesAction`). Nothing retries.
 - **Rules.** `template.ts` holds the schemas, the list order and groups, the addresses, `templateCopies` (a form started now, for display and rules only), `appendPicked`, `moveInTemplate` (the question list's own check), `removeFromTemplate`, `templateProblems` (the API's list rules) and the refusal sentences. The library panel takes `target="template"`: the organization's library, template wording, and no round kept from the content (`draftContext(raw, { keepsRound: false })`).
