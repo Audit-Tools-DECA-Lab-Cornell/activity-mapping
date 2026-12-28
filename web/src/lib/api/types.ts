@@ -58,6 +58,6 @@ export type FormVersionSummary = Schemas["FormVersionSummary"];
 export type FormVersionDetail = Schemas["FormVersionDetail"];
 export type FormCreate = Schemas["FormCreate"];
 export type VersionState = Schemas["VersionState"];
-/** A form definition as the API stores it: canonical `questions`, or legacy `fields`. */
+/** A form definition as the API serves it. Read it through `parseServedDefinition` with its schema version. */
 export type RawDefinition = FormVersionDetail["definition"];
 export type ErrorCode = Schemas["ErrorCode"];

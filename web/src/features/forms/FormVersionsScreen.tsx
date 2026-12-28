@@ -30,8 +30,6 @@ const LINK = "text-ink underline decoration-1 underline-offset-4 hover:decoratio
 /** Why a form cannot be copied into a new draft, or null when it can. */
 function copyBlock(form: FormRow): string | null {
 	if (!form.newest) return "This form has no version to copy.";
-	if (form.newest.legacy)
-		return "This form is from before the form editor, so it cannot be copied. Create a new form instead.";
 	return null;
 }
 
@@ -304,8 +302,7 @@ function VersionsTable({
 			: version.sites.length > 0
 				? version.sites.map(site => site.name).join(", ")
 				: "No site";
-	const questions = (version: VersionRow) =>
-		version.legacy ? "From before the form editor" : plural(version.questionCount, "question");
+	const questions = (version: VersionRow) => plural(version.questionCount, "question");
 
 	return (
 		<>

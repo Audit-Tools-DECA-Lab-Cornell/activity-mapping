@@ -26,12 +26,12 @@ const {
 const { clock } = await load("lib/time.ts");
 
 const janet = JSON.parse(readFileSync(new URL("../../../contracts/forms/janet-test-v1.json", import.meta.url), "utf8"));
-const legacy = {
-	fields: [
-		{ code: "notes", type: "text" },
-		{ code: "people", type: "integer" }
-	]
-};
+const inventory = JSON.parse(
+	readFileSync(new URL("../../../contracts/forms/janet-inventory-v1.json", import.meta.url), "utf8")
+);
+const WIND = inventory.questions
+	.find(question => question.id === "wind")
+	.options.find(option => option.code === "no_wind").label;
 const ny = clock("America/New_York");
 const A = uuid(200);
 const B = uuid(202);
@@ -164,7 +164,10 @@ test("the summary is the play type when answered, otherwise the first answer in 
 		value: "6–8 yrs"
 	});
 	assert.equal(summaryOf(janet, {}), null);
-	assert.deepEqual(summaryOf(legacy, { people: 3, notes: "Quiet" }), { label: "Notes", value: "Quiet" });
+	assert.deepEqual(summaryOf(inventory, { observer_initials: "AB", wind: "no_wind" }), {
+		label: "How windy is it?",
+		value: WIND
+	});
 	// A definition that could not be loaded still shows the answer, under its id in words.
 	assert.deepEqual(summaryOf(undefined, { weather_kind: "sunny" }), { label: "Weather kind", value: "sunny" });
 });
@@ -183,11 +186,11 @@ test("records are worded by their own form version and map version, in the proje
 		row({
 			round_type: "inventory",
 			placement: "zone",
-			form_version: "shell-v1",
-			answers: { notes: "Quiet" }
+			form_version: "janet-inventory-v1",
+			answers: { wind: "no_wind" }
 		})
 	];
-	const [first, second] = prepareRecords(rows, { "janet-test-v1": janet, "shell-v1": legacy }, ny);
+	const [first, second] = prepareRecords(rows, { "janet-test-v1": janet, "janet-inventory-v1": inventory }, ny);
 	assert.match(first.label, /^OBS-7A0B[0-9]{2}$/);
 	// 02:30 UTC on Oct 8 is 22:30 on Oct 7 in New York.
 	assert.equal(first.day, "Oct 07, 2026");
@@ -203,7 +206,7 @@ test("records are worded by their own form version and map version, in the proje
 	assert.equal(second.wholeZone, true);
 	assert.equal(second.point, null);
 	assert.equal(second.round, "inventory");
-	assert.deepEqual(second.summary, { label: "Notes", value: "Quiet" });
+	assert.deepEqual(second.summary, { label: "How windy is it?", value: WIND });
 });
 
 test("the search finds words in the loaded records: a label, an answer, an option's wording, a zone, a version", () => {

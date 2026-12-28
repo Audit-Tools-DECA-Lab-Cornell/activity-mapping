@@ -34,11 +34,6 @@ export type VersionRow = {
 	readonly createdAt: string;
 	/** The sites whose current map package was prepared with this version. */
 	readonly sites: readonly SiteRef[];
-	/**
-	 * True for a version from before the form editor, which holds a field list rather than questions. The
-	 * API counts no questions in it; it can be read, but not copied or changed.
-	 */
-	readonly legacy: boolean;
 };
 
 export type FormRow = {
@@ -81,8 +76,7 @@ export function formRows(forms: readonly FormSummary[], sites: readonly Site[]):
 					questionCount: version.question_count,
 					publishedAt: version.published_at,
 					createdAt: version.created_at,
-					sites: sitesUsing(version.code, sites),
-					legacy: version.question_count === 0
+					sites: sitesUsing(version.code, sites)
 				})
 			);
 		return {
@@ -102,14 +96,13 @@ export function formRows(forms: readonly FormSummary[], sites: readonly Site[]):
 
 /**
  * The version a draft or a published version is compared with: the nearest frozen (published or retired)
- * version before it in the same form. Null for the first version, and for one whose earlier version is
- * from before the form editor, which has no questions to compare.
+ * version before it in the same form. Null for the first version.
  */
 export function baseVersionOf(form: Pick<FormRow, "versions">, code: string): VersionRow | null {
 	const at = form.versions.find(version => version.code === code);
 	if (!at) return null;
 	const base = form.versions.find(version => version.version < at.version && version.state !== "draft");
-	return base && !base.legacy ? base : null;
+	return base ?? null;
 }
 
 /** The form a version code belongs to, by the version lists. */

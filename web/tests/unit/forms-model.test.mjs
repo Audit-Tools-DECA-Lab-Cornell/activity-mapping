@@ -107,12 +107,6 @@ test("a form without a published version has none, and a reader's form can hold 
 	assert.deepEqual(empty.versions, []);
 });
 
-test("a version with no counted questions is from before the form editor", () => {
-	const [row] = model.formRows([form("shell", [version("shell-v1", 1, "published", { question_count: 0 })])], []);
-	assert.equal(row.versions[0].legacy, true);
-	assert.equal(row.newest.legacy, true);
-});
-
 test("a version is compared with the nearest frozen version before it", () => {
 	const [row] = model.formRows(
 		[
@@ -130,14 +124,6 @@ test("a version is compared with the nearest frozen version before it", () => {
 	assert.equal(model.baseVersionOf(row, "f-v2").code, "f-v1");
 	assert.equal(model.baseVersionOf(row, "f-v1"), null);
 	assert.equal(model.baseVersionOf(row, "missing"), null);
-});
-
-test("an earlier version from before the form editor is not a base to compare with", () => {
-	const [row] = model.formRows(
-		[form("f", [version("f-v2", 2, "draft"), version("f-v1", 1, "published", { question_count: 0 })])],
-		[]
-	);
-	assert.equal(model.baseVersionOf(row, "f-v2"), null);
 });
 
 test("sitesUsing lists the sites whose current package names exactly that version, as either form", () => {

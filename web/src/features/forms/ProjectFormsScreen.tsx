@@ -214,7 +214,6 @@ const LEGEND = [
 function questionsOf(form: FormRow): string {
 	const shown = form.published ?? form.drafts[0] ?? form.newest;
 	if (!shown) return "None";
-	if (shown.legacy) return "From before the form editor";
 	const count = plural(shown.questionCount, "question");
 	return shown.state === "draft" ? `${count} in the draft` : count;
 }

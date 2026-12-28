@@ -4,8 +4,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import type { Condition, formDefinitionSchema, optionSchema, questionSchema } from "@/lib/forms";
 
 /**
- * The form editor works on the definition as authored: the shape `contracts/forms/*.json` holds and the API
- * stores, rather than the parsed shape. A saved draft then differs from its source only where a person
+ * The form editor works on the definition as authored: the shape the API stores and serves, rather than the parsed shape. A saved draft then differs from its source only where a person
  * changed something. Every edit is a pure function that returns a new definition; checking happens on the
  * result, never inside the edit, so a definition can pass through an invalid state while someone types.
  */
