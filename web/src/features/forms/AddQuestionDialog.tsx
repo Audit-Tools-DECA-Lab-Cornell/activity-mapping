@@ -110,7 +110,8 @@ function AddQuestionForm({
 	}
 
 	function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-		if (!shown) return;
+		// Keys that confirm or move through an input method's candidates belong to it, not to the suggestions.
+		if (!shown || event.nativeEvent.isComposing || event.keyCode === 229) return;
 		const index = rows.findIndex(row => row.entry.variable.id === active);
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();

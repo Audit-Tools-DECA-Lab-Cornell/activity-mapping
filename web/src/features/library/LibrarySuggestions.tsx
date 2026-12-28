@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "@/components/contour/Icon";
 import { saveProblem } from "@/features/forms/QuestionSettings";
@@ -25,8 +25,8 @@ export type QuestionSuggestions = {
 	readonly raw: RawDefinition;
 	/** Which questions Question settings offer to remove, so a reason never offers a Remove that is not there. */
 	readonly removable: (question: RawQuestion) => boolean;
-	/** The project the recent picks are kept for. */
-	readonly project: string;
+	/** Where the recent picks are kept: the organization and project, since a project's web address is unique only within its organization. */
+	readonly recentScope: string;
 	/** Adds the variable, with any parents it needs, as "Add from library" does. */
 	readonly onPick: (added: Added) => void;
 };
@@ -49,7 +49,7 @@ const NONE: SuggestionsView = { rows: [], sites: [], pick: () => null };
  */
 export function useSuggestions(source: QuestionSuggestions | undefined, text: string): SuggestionsView {
 	// Read once when the dialog opens; picks made while it is open close it.
-	const [recent] = useState(() => (source ? readRecent(source.project) : []));
+	const [recent] = useState(() => (source ? readRecent(source.recentScope) : []));
 	const library = source?.load.status === "done" ? source.load.library : null;
 	const raw = source?.raw;
 	const removable = source?.removable;
@@ -155,8 +155,15 @@ function SuggestionOption({
 	const { state } = row;
 	const addable = state.kind === "available";
 	const also = addable ? alsoText(state) : null;
+	const ref = useRef<HTMLLIElement>(null);
+	useEffect(() => {
+		// The dialog scrolls on a short screen: the option the arrow keys reach is brought into sight, focus
+		// staying in the field.
+		if (active) ref.current?.scrollIntoView?.({ block: "nearest" });
+	}, [active]);
 	return (
 		<li
+			ref={ref}
 			id={id}
 			role="option"
 			aria-selected={active}

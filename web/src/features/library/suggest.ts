@@ -218,17 +218,18 @@ export function withPicks(recent: readonly string[], picked: readonly string[]):
 	return [...fresh, ...recent.filter(id => !fresh.includes(id))].slice(0, RECENT_MAX);
 }
 
-function recentKey(project: string): string {
-	return `activity-mapper:library-recent:${project}`;
+/** `scope` is the organization and project ("org/project"): a project's web address is unique only within its organization. */
+function recentKey(scope: string): string {
+	return `activity-mapper:library-recent:${scope}`;
 }
 
 /**
  * The variables picked from this project's library in this browser, newest first. Nothing on the server
  * records picks, so they stay in this browser; an unreadable store gives none and is never an error.
  */
-export function readRecent(project: string): string[] {
+export function readRecent(scope: string): string[] {
 	try {
-		const stored = JSON.parse(window.localStorage.getItem(recentKey(project)) ?? "[]");
+		const stored = JSON.parse(window.localStorage.getItem(recentKey(scope)) ?? "[]");
 		return Array.isArray(stored)
 			? stored.filter((id): id is string => typeof id === "string").slice(0, RECENT_MAX)
 			: [];
@@ -238,10 +239,10 @@ export function readRecent(project: string): string[] {
 }
 
 /** Remembers variables picked from this project's library, from the panel or a suggestion. */
-export function rememberPicks(project: string, picked: readonly string[]): void {
+export function rememberPicks(scope: string, picked: readonly string[]): void {
 	if (picked.length === 0) return;
 	try {
-		window.localStorage.setItem(recentKey(project), JSON.stringify(withPicks(readRecent(project), picked)));
+		window.localStorage.setItem(recentKey(scope), JSON.stringify(withPicks(readRecent(scope), picked)));
 	} catch {
 		// A full or blocked store only costs the ranking; the pick itself already happened.
 	}

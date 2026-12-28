@@ -152,7 +152,7 @@ test("recent picks put the newest first, each once, and keep twenty", () => {
 	assert.equal(withPicks(long, ["new"])[0], "new");
 });
 
-test("recent picks are kept per project in this browser, and an unusable store is never an error", () => {
+test("recent picks are kept per organization and project in this browser, and an unusable store is never an error", () => {
 	const stored = new Map();
 	globalThis.window = {
 		localStorage: {
@@ -161,15 +161,15 @@ test("recent picks are kept per project in this browser, and an unusable store i
 		}
 	};
 	try {
-		assert.deepEqual(readRecent("p1"), []);
-		rememberPicks("p1", [AGE1.id]);
-		rememberPicks("p1", [WEATHER.id]);
-		assert.deepEqual(readRecent("p1"), [WEATHER.id, AGE1.id]);
-		assert.deepEqual(readRecent("p2"), []);
-		stored.set("activity-mapper:library-recent:p1", "not a list");
-		assert.deepEqual(readRecent("p1"), []);
-		stored.set("activity-mapper:library-recent:p1", JSON.stringify([AGE1.id, 7, null]));
-		assert.deepEqual(readRecent("p1"), [AGE1.id]);
+		assert.deepEqual(readRecent("org-a/p1"), []);
+		rememberPicks("org-a/p1", [AGE1.id]);
+		rememberPicks("org-a/p1", [WEATHER.id]);
+		assert.deepEqual(readRecent("org-a/p1"), [WEATHER.id, AGE1.id]);
+		assert.deepEqual(readRecent("org-b/p1"), []);
+		stored.set("activity-mapper:library-recent:org-a/p1", "not a list");
+		assert.deepEqual(readRecent("org-a/p1"), []);
+		stored.set("activity-mapper:library-recent:org-a/p1", JSON.stringify([AGE1.id, 7, null]));
+		assert.deepEqual(readRecent("org-a/p1"), [AGE1.id]);
 		globalThis.window = {
 			localStorage: {
 				getItem: () => {
@@ -180,8 +180,8 @@ test("recent picks are kept per project in this browser, and an unusable store i
 				}
 			}
 		};
-		assert.deepEqual(readRecent("p1"), []);
-		assert.doesNotThrow(() => rememberPicks("p1", [AGE1.id]));
+		assert.deepEqual(readRecent("org-a/p1"), []);
+		assert.doesNotThrow(() => rememberPicks("org-a/p1", [AGE1.id]));
 	} finally {
 		delete globalThis.window;
 	}

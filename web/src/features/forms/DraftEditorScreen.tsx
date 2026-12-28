@@ -147,6 +147,8 @@ export function DraftEditorScreen({
 
 	// "Add from library" and the source lines share one library read, asked when first needed.
 	const library = useEditorLibrary(org, project);
+	// Recent library picks are kept per project; its web address is unique only within the organization.
+	const recentScope = `${org}/${project}`;
 	const picker = usePickerState();
 	// The question being saved to the library, while its dialog is open (LIBRARY-UI.md 5.3).
 	const [savingToLibrary, setSavingToLibrary] = useState<string | null>(null);
@@ -384,7 +386,7 @@ export function DraftEditorScreen({
 		if (!question) return;
 		// Suggestions in "Add a question" rank what this person picked recently first.
 		rememberPicks(
-			project,
+			recentScope,
 			pick.questions.flatMap(entry => entry.librarySource?.variableId ?? [])
 		);
 		setRaw(pick.raw);
@@ -589,7 +591,7 @@ export function DraftEditorScreen({
 									ensure: () => library.ensure({ retry: true }),
 									raw,
 									removable,
-									project,
+									recentScope,
 									onPick: addFromLibrary
 								}}
 							/>
