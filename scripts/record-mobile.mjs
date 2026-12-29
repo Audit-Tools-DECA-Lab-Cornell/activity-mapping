@@ -18,6 +18,7 @@ pnpm record:mobile --preflight path/to/app.ipa  Also check fleet and balance, no
 pnpm record:mobile --public path/to/app.ipa     Record launch, registration and sign-in screens
 pnpm record:mobile --record path/to/app.ipa     Sign in and reach Training observation review
 pnpm record:mobile --save-training path/to/app.ipa  Also save one Training record and view deletion settings
+pnpm record:mobile --settings-only path/to/app.ipa  Sign in and show account deletion information only
 pnpm record:mobile --download SESSION_UUID       Retrieve video without another device
 
 Live runs upload the IPA and request one physical iPhone. Minimum charge 5 minutes.
@@ -444,10 +445,37 @@ export function controls(call, device, signal) {
         y: Math.round((box.y + visibleBottom) / 2),
       });
       await sleep(500, undefined, { signal });
-      const focused = (await screen()).filter(
-        (row) => row.focused && role.test(row.type) && field.test(row.label),
-      );
-      check(focused.length === 1, "Description field did not receive focus.");
+      const isFocused = (rows) =>
+        rows.filter(
+          (row) => row.focused && role.test(row.type) && field.test(row.label),
+        ).length === 1;
+      const afterTap = await screen();
+      if (!isFocused(afterTap)) {
+        check(
+          questionNumber(afterTap) === 8,
+          "Unexpected screen after focusing the description.",
+        );
+        await send("swipe_on_screen", {
+          direction: "up",
+          x: 200,
+          y: 704,
+          distance: 110,
+        });
+        await sleep(700, undefined, { signal });
+        const scrolled = await screen();
+        const target = element(scrolled, field, role);
+        const rect = scrolled.find((row) => row.ref === target)?.coordinates;
+        check(
+          target && rect && rect.y + rect.height / 2 < footer.y - 12,
+          "Description still clipped.",
+        );
+        await send("click_on_screen_at_coordinates", { ref: target });
+        await sleep(600, undefined, { signal });
+        check(
+          isFocused(await screen()),
+          "Description field did not receive focus.",
+        );
+      }
       await send("fill_text", { text: value });
       await sleep(500, undefined, { signal });
       const filled = await screen();
@@ -539,6 +567,7 @@ export async function walkthrough(ui, login, { settingsOnly = false } = {}) {
       description,
       /textview|textfield|input/i,
     );
+  await capture("03c-filled-description");
   await ui.tap(/^Continue$/);
   await capture("03d-form-result");
   await ui.see(/^Save on this device$/);
@@ -551,11 +580,12 @@ export async function walkthrough(ui, login, { settingsOnly = false } = {}) {
   await capture("05-observation-saved");
   await ui.tap(/^Records on this device$/, true);
   await ui.see(/^Account(,|$)/i);
+  await capture("05a-records");
   await showDeletionSettings(ui);
 }
 
 async function showDeletionSettings(ui) {
-  await ui.tap(/^Account(,|$)/);
+  await ui.tap(/^projects-account$|^Account(,|$)/i, false, /button|tab/i);
   await ui.capture?.("05b-account");
   await ui.tap(/^Review account deletion$/, true);
   await ui.capture?.("06a-settings");
@@ -728,6 +758,7 @@ export async function runRecording(
       "--public",
       "--record",
       "--save-training",
+      "--settings-only",
       "--download",
     ].includes(mode) &&
       path &&
@@ -806,7 +837,7 @@ export async function runRecording(
     await withPhone(phone(cloud, id, fileId, model), async (device, signal) => {
       await cloud.call("launch_app", { device, packageName: bundle });
       const ui = controls(cloud.call, device, signal);
-      if (login?.save) {
+      if (login?.save || mode === "--settings-only") {
         ui.capture = async (name) => {
           try {
             const png = await cloud.screenshot(device);
@@ -820,7 +851,9 @@ export async function runRecording(
           }
         };
       }
-      await walkthrough(ui, login);
+      await walkthrough(ui, login, {
+        settingsOnly: mode === "--settings-only",
+      });
       await sleep(3000, undefined, { signal });
       manifest.completed = true;
     });

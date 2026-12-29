@@ -385,3 +385,24 @@ test("download-only recovers a real MP4 and fully decodes it without allocating 
   assert.deepEqual(await readFile(path), video);
   assert.equal((await stat(path)).mode & 0o777, 0o600);
 });
+
+test("settings continuation never creates a second record or confirms deletion", async () => {
+  const taps = [];
+  const ui = {
+    tap: async (pattern) => taps.push(pattern.source),
+    see: async () => {},
+    fill: async () => {},
+  };
+  await walkthrough(
+    ui,
+    { email: "demo@example.invalid", password: "sample", save: true },
+    { settingsOnly: true },
+  );
+  assert.ok(taps.at(-2).includes("Account"));
+  assert.equal(taps.at(-1), "^Review account deletion$");
+  assert.ok(
+    !taps.some((pattern) =>
+      /Training|Save on this device|Delete account/.test(pattern),
+    ),
+  );
+});
