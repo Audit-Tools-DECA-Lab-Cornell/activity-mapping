@@ -123,4 +123,7 @@ jobs:
         with:
           node-version: 24
       - run: node docs/plan/check-plan.mjs
+      # scripts/record-mobile.test.mjs encodes and decodes a real MP4 with ffmpeg, which the runner lacks.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: node --test "scripts/*.test.mjs" "database/*.test.mjs"
