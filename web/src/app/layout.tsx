@@ -50,7 +50,6 @@ export default function RootLayout({
 			className={`${geologica.variable} ${splineMono.variable}`}
 			suppressHydrationWarning>
 			<head>
-				<meta name="google-site-verification" content="kxlspCXgDMZBx65C7afIxXCO0kRB1aHuoBf02jy_rQ4" />
 				<meta name="google-site-verification" content="UkRK8eAtobT7OxFtAaL5fUPD71-GDr3YPV-j37eBGhY" />
 				<script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
 			</head>
