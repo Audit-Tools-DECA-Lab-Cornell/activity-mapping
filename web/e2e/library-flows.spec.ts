@@ -15,7 +15,8 @@ import { manifest, orgPath, projectPath } from "./support/manifest";
 
 /**
  * WEB-67 acceptance (LIBRARY-UI.md section 7): the first, second and fourth flows, end to end through the UI, at
- * 768 px, for an owner, a manager and a viewer. Local stack only.
+ * 1440, 768 and 390 px, in Day and Dusk, for an owner, a manager and a viewer. Local stack only. The library panel
+ * sits beside the questions from 1024 px and is a sheet below that.
  *
  * Substitutions, because DB-24 has not seeded Janet's Universal recipes: "Standard Short Form" is a fictional
  * Organization template ("Synthetic short form") of Universal Age1, Clothing1 and PlayType1 plus a fictional
@@ -33,10 +34,34 @@ const GATE = { id: id(3), code: "SynthOrgGate1", label: "Synthetic gate state", 
 const TEMPLATE = { id: id(50), name: "Synthetic short form", description: "Fictional template for WEB-67 acceptance." };
 const run = Date.now().toString(36).slice(-5);
 
+type Theme = "day" | "dusk";
+const THEMES: readonly Theme[] = ["day", "dusk"];
+
+/** Opens every page of the test in the theme, as the account menu's choice kept in this browser would. */
+/** The theme the running test opens pages in; checkScreen checks every screen against it. */
+let currentTheme: Theme = "day";
+
+function useTheme(theme: Theme) {
+	test.beforeEach(async ({ page }) => {
+		currentTheme = theme;
+		await page.addInitScript(choice => {
+			try {
+				localStorage.setItem("fm-theme", choice);
+			} catch {
+				// Storage refused: the check below fails and says so.
+			}
+		}, theme);
+	});
+	test.afterEach(async ({ page }) => {
+		if (page.url().startsWith("http")) await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+	});
+}
+
 /** What one role's run made, for the viewer and the clean-up. */
-const made: { versions: string[]; savedCodes: string[]; managerDraft?: string; managerSaved?: string } = {
+const made: { versions: string[]; savedCodes: string[]; managerSaved: Partial<Record<Theme, string>> } = {
 	versions: [],
-	savedCodes: []
+	savedCodes: [],
+	managerSaved: {}
 };
 
 function literal(value: string): string {
@@ -117,15 +142,16 @@ async function tearDown() {
 	removeVariables(rows);
 }
 
-// The flows are written for the 768 px layout, where the library panel and question settings are sheets.
-test.skip(({ viewport }) => viewport?.width !== 768, "WEB-67's flows run in the tablet-768 project.");
-
 test.beforeAll(setUp);
 test.afterAll(tearDown);
 
 const main = (page: Page) => page.getByRole("main");
 const questionList = (page: Page) => page.getByRole("list", { name: "Questions in this version" });
-const libraryPanel = (page: Page): Locator => page.getByRole("dialog", { name: "Library", exact: true });
+/** The library panel: beside the questions from 1024 px, a full-height sheet below. */
+const libraryPanel = (page: Page): Locator =>
+	(page.viewportSize()?.width ?? 0) >= 1024
+		? page.getByRole("region", { name: "Library", exact: true })
+		: page.getByRole("dialog", { name: "Library", exact: true });
 const settingsOf = (page: Page): Locator =>
 	page
 		.getByRole("region", { name: "Question settings" })
@@ -133,8 +159,9 @@ const settingsOf = (page: Page): Locator =>
 		.first();
 const saveDraft = (page: Page) => page.getByRole("button", { name: "Save draft", exact: true });
 
-/** Both checks on the screen as it stands: no sideways scroll at 768 px, and axe. */
+/** Both checks on the screen as it stands: no sideways scroll at this width, and axe. */
 async function checkScreen(page: Page, what: string) {
+	await expect(page.locator("html"), `${what} is in ${currentTheme}`).toHaveAttribute("data-theme", currentTheme);
 	await noSidewaysScroll(page, what);
 	await expectAxeClean(page, what);
 }
@@ -142,7 +169,7 @@ async function checkScreen(page: Page, what: string) {
 async function noSidewaysScroll(page: Page, what: string) {
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-		`${what} fits 768 px without sideways scroll`
+		`${what} fits ${page.viewportSize()?.width} px without sideways scroll`
 	).toBe(true);
 }
 
@@ -295,11 +322,11 @@ async function keepQuestion(page: Page, who: string): Promise<string> {
 }
 
 /** Flow 4: change a variable. The note says forms keep their copy and which templates will use the new version. */
-async function changeVariable(page: Page, path: string, variableId: string, expectTemplate: boolean) {
+async function changeVariable(page: Page, path: string, variableId: string, expectTemplate: boolean, theme: Theme) {
 	await page.goto(path);
 	await checkScreen(page, "the variable page");
 	const option = main(page).getByRole("textbox", { name: "Options: option 1" });
-	const edited = `Edited ${run}`;
+	const edited = `Edited ${run} ${theme}`;
 	await option.fill(edited);
 	await expect(main(page)).toContainText("Forms that already use this variable keep their copy.");
 	if (expectTemplate)
@@ -319,110 +346,122 @@ async function changeVariable(page: Page, path: string, variableId: string, expe
 	return edited;
 }
 
-test.describe.serial("an organization owner", () => {
-	test.use({ storageState: authFile("owner") });
-
-	test("flow 1: builds a form from the library and publishes it", async ({ page }) => {
-		test.setTimeout(300_000);
-		await buildFormFromLibrary(page, "owner");
-	});
-
-	test("flow 2: keeps a question for next time", async ({ page }) => {
-		test.setTimeout(300_000);
-		await keepQuestion(page, "owner");
-	});
-
-	test("flow 4: changes an Organization variable a template lists", async ({ page }) => {
-		test.setTimeout(180_000);
-		const edited = await changeVariable(page, orgPath(`library/variables/${GATE.id}`), GATE.id, true);
-		const [[settings] = []] = sql(`SELECT settings::text FROM fieldmaps.library_variables WHERE id = '${GATE.id}'`);
-		expect(JSON.parse(settings ?? "{}").options[0].label).toBe(edited);
-		// The owner's published form keeps its copy.
-		const copy = storedQuestions(`flow-owner-${run}-v1`).find(question => question.label === GATE.label) as
-			| { options?: { label: string }[] }
-			| undefined;
-		expect(copy?.options?.[0]?.label).toBe("Open");
-	});
-});
-
-test.describe.serial("a project manager", () => {
-	test.use({ storageState: authFile("manager") });
-
-	test("flow 1: builds a form from the library and publishes it", async ({ page }) => {
-		test.setTimeout(300_000);
-		made.managerDraft = await buildFormFromLibrary(page, "manager");
-	});
-
-	test("flow 2: keeps a question for next time", async ({ page }) => {
-		test.setTimeout(300_000);
-		made.managerSaved = await keepQuestion(page, "manager");
-	});
-
-	test("flow 4: changes the Project variable it saved", async ({ page }) => {
-		test.setTimeout(180_000);
-		const [[savedId] = []] = sql(
-			`SELECT id FROM fieldmaps.library_variables WHERE level = 'project' AND code = ${literal(made.managerSaved ?? "")}`
+for (const theme of THEMES) {
+	const savedCode = () => made.managerSaved[theme] ?? "missing";
+	const savedId = () => {
+		const [[found] = []] = sql(
+			`SELECT id FROM fieldmaps.library_variables WHERE level = 'project' AND code = ${literal(savedCode())}`
 		);
-		await changeVariable(
-			page,
-			projectPath(`library/variables/${checkedUuid(savedId ?? "")}`),
-			savedId ?? "",
-			false
-		);
+		return checkedUuid(found ?? "");
+	};
+
+	test.describe.serial(`an organization owner, in ${theme}`, () => {
+		test.use({ storageState: authFile("owner") });
+		useTheme(theme);
+
+		test("flow 1: builds a form from the library and publishes it", async ({ page }) => {
+			test.setTimeout(300_000);
+			await buildFormFromLibrary(page, `owner-${theme}`);
+		});
+
+		test("flow 2: keeps a question for next time", async ({ page }) => {
+			test.setTimeout(300_000);
+			await keepQuestion(page, `owner-${theme}`);
+		});
+
+		test("flow 4: changes an Organization variable a template lists", async ({ page }) => {
+			test.setTimeout(180_000);
+			// The owner's published form, made in flow 1, keeps the copy it was made with.
+			const copyOption = () =>
+				(
+					storedQuestions(`flow-owner-${theme}-${run}-v1`).find(question => question.label === GATE.label) as
+						| { options?: { label: string }[] }
+						| undefined
+				)?.options?.[0]?.label;
+			const before = copyOption();
+			expect(before, "the published form has a copy of the variable").toBeTruthy();
+			const edited = await changeVariable(page, orgPath(`library/variables/${GATE.id}`), GATE.id, true, theme);
+			const [[settings] = []] = sql(
+				`SELECT settings::text FROM fieldmaps.library_variables WHERE id = '${GATE.id}'`
+			);
+			expect(JSON.parse(settings ?? "{}").options[0].label).toBe(edited);
+			expect(copyOption()).toBe(before);
+			expect(copyOption()).not.toBe(edited);
+		});
 	});
 
-	test("flow 4: sees an Organization variable read-only, with no disabled buttons", async ({ page }) => {
-		await page.goto(projectPath(`library/variables/${GATE.id}`));
-		await expect(page.getByRole("heading", { level: 1, name: GATE.label })).toBeVisible();
-		await expect(main(page)).toContainText(`Edited ${run}`);
-		await checkScreen(page, "an Organization variable, read-only for a manager");
-		await expect(main(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
-		await expect(main(page).locator("button:disabled")).toHaveCount(0);
-	});
-});
+	test.describe.serial(`a project manager, in ${theme}`, () => {
+		test.use({ storageState: authFile("manager") });
+		useTheme(theme);
 
-test.describe.serial("a project viewer", () => {
-	test.use({ storageState: authFile("viewer") });
+		test("flow 1: builds a form from the library and publishes it", async ({ page }) => {
+			test.setTimeout(300_000);
+			await buildFormFromLibrary(page, `manager-${theme}`);
+		});
 
-	test("flow 1: cannot start a form, from a template or otherwise, and a draft offers no library", async ({
-		page
-	}) => {
-		await page.goto(projectPath("forms"));
-		await expect(main(page).getByRole("button", { name: "New form", exact: true })).toHaveCount(0);
-		await page.goto(projectPath(`library/templates/${TEMPLATE.id}`));
-		await expect(page.getByRole("heading", { level: 1, name: TEMPLATE.name })).toBeVisible();
-		await expect(main(page).getByRole("link", { name: "Start a form from this" })).toHaveCount(0);
-		await checkScreen(page, "a viewer's template page");
-		await page.goto(projectPath(`forms/versions/flow-manager-${run}-v1`));
-		await expect(questionList(page)).toContainText(WILD2.label);
-		await expect(main(page).getByRole("button", { name: "Add from library", exact: true })).toHaveCount(0);
-		await expect(main(page).getByRole("button", { name: "Add a question", exact: true })).toHaveCount(0);
-		await checkScreen(page, "a viewer's published form");
-	});
+		test("flow 2: keeps a question for next time", async ({ page }) => {
+			test.setTimeout(300_000);
+			made.managerSaved[theme] = await keepQuestion(page, `manager-${theme}`);
+		});
 
-	test("flow 2: sees the manager's kept question under Project, and no Save to library", async ({ page }) => {
-		// A viewer cannot open a draft at all; on a published form a selected question offers no Save to library.
-		await page.goto(projectPath(`forms/versions/flow-keep-manager-${run}-v1`));
-		await expect(page.getByRole("heading", { level: 1, name: "This version is not available" })).toBeVisible();
-		await expect(main(page)).toContainText("which only project managers can see");
-		await page.goto(projectPath(`forms/versions/flow-manager-${run}-v1`));
-		await questionList(page).getByText("Synthetic custom item manager").click();
-		await expect(page.getByRole("button", { name: "Save to library" })).toHaveCount(0);
-		await page.goto(projectPath("library"));
-		await checkScreen(page, "a viewer's Library page");
-		await expect(main(page)).toContainText(made.managerSaved ?? "missing");
+		test("flow 4: changes the Project variable it saved", async ({ page }) => {
+			test.setTimeout(180_000);
+			await changeVariable(page, projectPath(`library/variables/${savedId()}`), savedId(), false, theme);
+		});
+
+		test("flow 4: sees an Organization variable read-only, with no disabled buttons", async ({ page }) => {
+			await page.goto(projectPath(`library/variables/${GATE.id}`));
+			await expect(page.getByRole("heading", { level: 1, name: GATE.label })).toBeVisible();
+			await expect(main(page)).toContainText(`Edited ${run} ${theme}`);
+			await checkScreen(page, "an Organization variable, read-only for a manager");
+			await expect(main(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+			await expect(main(page).locator("button:disabled")).toHaveCount(0);
+		});
 	});
 
-	test("flow 4: opens a variable read-only: no editor, no disabled buttons", async ({ page }) => {
-		const [[savedId] = []] = sql(
-			`SELECT id FROM fieldmaps.library_variables WHERE level = 'project' AND code = ${literal(made.managerSaved ?? "")}`
-		);
-		await page.goto(projectPath(`library/variables/${checkedUuid(savedId ?? "")}`));
-		await expect(page.getByRole("heading", { level: 1, name: "Synthetic site specific manager" })).toBeVisible();
-		await expect(main(page)).toContainText(`Edited ${run}`);
-		await expect(main(page).getByRole("textbox", { name: "Options: option 1" })).toHaveCount(0);
-		await expect(main(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
-		await expect(main(page).locator("button:disabled")).toHaveCount(0);
-		await checkScreen(page, "a viewer's variable page");
+	test.describe.serial(`a project viewer, in ${theme}`, () => {
+		test.use({ storageState: authFile("viewer") });
+		useTheme(theme);
+
+		test("flow 1: cannot start a form, from a template or otherwise, and a published form offers no library", async ({
+			page
+		}) => {
+			await page.goto(projectPath("forms"));
+			await expect(main(page).getByRole("button", { name: "New form", exact: true })).toHaveCount(0);
+			await page.goto(projectPath(`library/templates/${TEMPLATE.id}`));
+			await expect(page.getByRole("heading", { level: 1, name: TEMPLATE.name })).toBeVisible();
+			await expect(main(page).getByRole("link", { name: "Start a form from this" })).toHaveCount(0);
+			await checkScreen(page, "a viewer's template page");
+			await page.goto(projectPath(`forms/versions/flow-manager-${theme}-${run}-v1`));
+			await expect(questionList(page)).toContainText(WILD2.label);
+			await expect(main(page).getByRole("button", { name: "Add from library", exact: true })).toHaveCount(0);
+			await expect(main(page).getByRole("button", { name: "Add a question", exact: true })).toHaveCount(0);
+			await checkScreen(page, "a viewer's published form");
+		});
+
+		test("flow 2: sees the manager's kept question under Project, and no Save to library", async ({ page }) => {
+			// A viewer cannot open a draft at all; on a published form a selected question offers no Save to library.
+			await page.goto(projectPath(`forms/versions/flow-keep-manager-${theme}-${run}-v1`));
+			await expect(page.getByRole("heading", { level: 1, name: "This version is not available" })).toBeVisible();
+			await expect(main(page)).toContainText("which only project managers can see");
+			await page.goto(projectPath(`forms/versions/flow-manager-${theme}-${run}-v1`));
+			await questionList(page).getByText(`Synthetic custom item manager-${theme}`).click();
+			await expect(page.getByRole("button", { name: "Save to library" })).toHaveCount(0);
+			await page.goto(projectPath("library"));
+			await checkScreen(page, "a viewer's Library page");
+			await expect(main(page)).toContainText(savedCode());
+		});
+
+		test("flow 4: opens a variable read-only: no editor, no disabled buttons", async ({ page }) => {
+			await page.goto(projectPath(`library/variables/${savedId()}`));
+			await expect(
+				page.getByRole("heading", { level: 1, name: `Synthetic site specific manager-${theme}` })
+			).toBeVisible();
+			await expect(main(page)).toContainText(`Edited ${run} ${theme}`);
+			await expect(main(page).getByRole("textbox", { name: "Options: option 1" })).toHaveCount(0);
+			await expect(main(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+			await expect(main(page).locator("button:disabled")).toHaveCount(0);
+			await checkScreen(page, "a viewer's variable page");
+		});
 	});
-});
+}
