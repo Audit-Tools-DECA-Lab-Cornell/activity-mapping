@@ -322,7 +322,7 @@ Also needed once: Universal variables and templates seeded from Janet's workbook
 
 **Type-ahead in "Add a question" (WEB-72).** As the manager types the wording, matching variables appear under the field; choosing one adds it by the same rules as the panel. Start with a typo-tolerant search over the list the browser already holds, ranked by this manager's recent picks. Move search to the server, or to learned ranking, only if measurements on real libraries show the browser search is too slow or misses too much. The suggestion list must never delay typing; on a failed or slow load it stays hidden.
 
-As built (2026-12-28):
+As built (merged 2026-12-29 in PR #89):
 
 - Opening the dialog asks for the editor's one library read, shared with "Add from library". Suggestions appear once it has answered and three or more letters are typed: at most five, under Question Text, headed "From the library".
 - The search (`suggest.ts`) reads the code (also without its number, so "climate" finds Climate1), the wording, the data column and option labels. It ignores case, accents and the little words every question has ("what", "is", "the"). A word of four to seven letters may have one slip and a longer word two; the last word counts as half typed until a space follows. A variable must match a third of the typed words, so a question typed in full still finds the variable it shares its key words with.
