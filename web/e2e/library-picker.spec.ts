@@ -48,10 +48,14 @@ const FOLLOWS = { id: id(2), code: "SynthFollow1", label: "Synthetic play subtyp
 const SHADE = { id: id(3), code: "SynthShade1", label: "Synthetic shade conditions", column: "Synthetic_Shade" };
 const GONE = { id: id(4), code: "SynthGone1", label: "Synthetic group size", column: "Synthetic_Group_Size" };
 const BROKEN = id(9);
+/** The weather question WEB-72 names, added only for the type-ahead tests: no seeded variable asks it. */
+const WEATHER = { id: id(5), code: "Climate1", label: "What is the weather right now?", column: "Synthetic_Weather" };
 /** The Universal parent both synthetic rules name. */
 const PARENT = { code: "PlayType1", label: "Primary Play Type 1", column: "Play_Type_1" };
 const RENAMED = "Play_Kind";
 
+const INVENTORY_REASON =
+	"A Climate question would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Start a separate form for the Inventory round.";
 const ROUND_REASON =
 	"Removing it would leave this form asking only about a zone, so map packages would use it for the Inventory round instead. Remove the questions in the Climate section first.";
 
@@ -156,6 +160,30 @@ function goneRow(): SyntheticVariable {
 	};
 }
 
+/** A standalone Climate question asking about the weather, for "wether" to find. */
+function weatherRow(): SyntheticVariable {
+	const { organizationId, projectId } = manifest();
+	return {
+		id: WEATHER.id,
+		level: "project",
+		organizationId,
+		projectId,
+		code: WEATHER.code,
+		group: "Synthetic Climate Conditions",
+		section: "Climate",
+		settings: {
+			label: WEATHER.label,
+			exportColumn: WEATHER.column,
+			kind: "many",
+			options: [
+				{ code: "full_sun", label: "Full sun" },
+				{ code: "light_rain", label: "Light rain" }
+			],
+			source: SOURCE
+		}
+	};
+}
+
 /** A project variable the API cannot send (no label): the whole project read fails while it is there. */
 function brokenRow(): SyntheticVariable {
 	const { organizationId, projectId } = manifest();
@@ -172,7 +200,7 @@ function brokenRow(): SyntheticVariable {
 }
 
 test.beforeAll(() => putVariables(syntheticRows()));
-test.afterAll(() => removeVariables([RULE.id, FOLLOWS.id, SHADE.id, GONE.id, BROKEN]));
+test.afterAll(() => removeVariables([RULE.id, FOLLOWS.id, SHADE.id, GONE.id, BROKEN, WEATHER.id]));
 
 type Stored = { etag: string; state: string; definition: RawDefinition };
 const versions = () => `/v1/projects/${manifest().projectId}/form-versions`;
@@ -246,6 +274,11 @@ async function usageIn(scope: Locator): Promise<number> {
 	return Number(match[1]);
 }
 
+const addQuestion = (page: Page) => page.getByRole("button", { name: "Add a question", exact: true });
+const questionDialog = (page: Page) => page.getByRole("dialog", { name: "Add a question" });
+const suggestionsOf = (dialog: Locator) => dialog.getByRole("listbox", { name: "From the library" });
+const suggestion = (list: Locator, code: string) =>
+	list.getByRole("option").filter({ has: list.page().getByText(code, { exact: true }) });
 const opener = (page: Page) => page.getByRole("button", { name: "Add from library", exact: true });
 /**
  * The opener as an element, for its state while the panel is open: the sheet hides the page behind it from
@@ -1262,6 +1295,135 @@ test.describe("a project manager", () => {
 		await expect(questionRows(page)).toHaveCount(1);
 		await expect(preview).toContainText("Standard round");
 		await noSidewaysScroll(page, "the editor");
+	});
+
+	test("Add a question suggests library variables as the wording is typed: wether finds Climate1, a choice adds it, and blocked ones say why", async ({
+		page
+	}) => {
+		test.setTimeout(180_000);
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		putVariables([weatherRow()]);
+		try {
+			const version = await newDraft("Library type-ahead acceptance");
+			const before = readsNow(READS);
+			await page.goto(editorPath(version));
+			await interactive(page);
+			await expectReads(READS, before, 0);
+
+			// Opening the dialog reads the library once, so suggestions are ready by the time a word is typed.
+			await addQuestion(page).click();
+			const dialog = questionDialog(page);
+			const wording = dialog.getByRole("combobox", { name: "Question Text" });
+			await expectReads(READS, before, 1);
+			await wording.pressSequentially("wether");
+			// Typing is never held up: every letter is in the field.
+			await expect(wording).toHaveValue("wether");
+			const list = suggestionsOf(dialog);
+			await expect(list).toBeVisible();
+			await expect(wording).toHaveAttribute("aria-expanded", "true");
+			await expect(suggestion(list, WEATHER.code)).toContainText(WEATHER.label);
+			await expect(dialog.getByRole("status")).toHaveText(/library variables? match/);
+			await expectAxeClean(page, "Add a question with suggestions");
+
+			// The draft asks only for notes, so a Climate question alone would make it an Inventory form: the
+			// suggestion stays in the list, says why, and choosing it adds nothing.
+			await expect(suggestion(list, WEATHER.code)).toContainText(`Cannot be added. ${INVENTORY_REASON}`);
+			await expect(suggestion(list, WEATHER.code)).toHaveAttribute("aria-disabled", "true");
+			// Playwright will not click an option marked disabled; a person can, and the keyboard can choose it.
+			await wording.press("ArrowDown");
+			await wording.press("Enter");
+			await expect(dialog.getByRole("alert")).toHaveText(`${WEATHER.code} cannot be added. ${INVENTORY_REASON}`);
+
+			// A question typed in full finds Age1; a click adds it as "Add from library" does.
+			await wording.fill("What is the child's age range?");
+			await expect(suggestion(list, "Age1")).toBeVisible();
+			await suggestion(list, "Age1").click();
+			await expect(dialog).toHaveCount(0);
+			await expect(page.getByText("Age1 added from the library").first()).toBeVisible();
+			await expect(questionIdField(page)).toHaveValue("Child_AgeRange");
+			await expect(questionRows(page)).toHaveCount(2);
+
+			// With a question about the child in the form, Climate1 can join it. The arrow keys move through the
+			// list while focus stays in the field; Enter adds the highlighted variable.
+			await addQuestion(page).click();
+			await wording.pressSequentially("wether");
+			await expect(suggestion(list, WEATHER.code)).not.toHaveAttribute("aria-disabled", "true");
+			await wording.press("ArrowDown");
+			await expect(wording).toBeFocused();
+			await expect(wording).toHaveAttribute("aria-activedescendant", /.+/);
+			await expect(suggestion(list, WEATHER.code)).toHaveAttribute("aria-selected", "true");
+			await wording.press("Enter");
+			await expect(dialog).toHaveCount(0);
+			await expect(page.getByText(`${WEATHER.code} added from the library`).first()).toBeVisible();
+			await expect(questionIdField(page)).toHaveValue(WEATHER.column);
+			await expect(sourceOf(page)).toBeVisible();
+			await expect(questionRows(page)).toHaveCount(3);
+
+			// The copy is in the form now: its suggestion says where, and choosing it adds nothing.
+			await addQuestion(page).click();
+			await wording.fill("wether");
+			await expect(suggestion(list, WEATHER.code)).toContainText(/In this form · Question \d\d/);
+			await expect(suggestion(list, WEATHER.code)).toHaveAttribute("aria-disabled", "true");
+			await suggestion(list, WEATHER.code).click({ force: true });
+			await expect(dialog.getByRole("alert")).toHaveText(
+				new RegExp(`^${WEATHER.code} is in this form already, as question \\d\\d\\.$`)
+			);
+
+			// Age2 shares Age1's data column, so it stays in the list and says why instead of adding.
+			await wording.fill("age range");
+			await expect(suggestion(list, "Age2")).toContainText(
+				"Cannot be added. Uses the same data column as Age1 in this form. Remove Age1 first."
+			);
+			// Age1 was picked in this browser and Age2 was not, so Age1 ranks first among the equal matches.
+			await expect(list.getByRole("option").first()).toContainText("Age1");
+			await suggestion(list, "Age2").click({ force: true });
+			await expect(dialog.getByRole("alert")).toContainText("Age2 cannot be added.");
+			await page.keyboard.press("Escape");
+			await expect(dialog).toHaveCount(0);
+			// Choosing the suggestions that could not be added added nothing.
+			await expect(questionRows(page)).toHaveCount(3);
+			// Saved first, so the reload that applies Dusk does not ask about leaving.
+			await saveDraft(page);
+			await showTheme(page, "dusk");
+			await addQuestion(page).click();
+			await wording.fill("age range");
+			await expect(suggestion(list, "Age2")).toBeVisible();
+			await expectAxeClean(page, "Add a question with a blocked suggestion in Dusk");
+
+			// Without a highlighted suggestion, Enter adds a new question with the typed wording as before.
+			await wording.fill("Synthetic notes about the weather");
+			await wording.press("Enter");
+			await expect(dialog).toHaveCount(0);
+			await expect(questionRows(page)).toHaveCount(4);
+			await expect(questionList(page)).toContainText("Synthetic notes about the weather");
+			await noSidewaysScroll(page, "the editor after the type-ahead");
+		} finally {
+			removeVariables([WEATHER.id]);
+		}
+	});
+
+	test("Add a question shows no suggestions when the library could not be read, and still adds a question", async ({
+		page
+	}) => {
+		test.setTimeout(120_000);
+		const version = await newDraft("Library type-ahead failure acceptance");
+		await page.goto(editorPath(version));
+		await interactive(page);
+		putVariables([brokenRow()]);
+		const dialog = questionDialog(page);
+		try {
+			await addQuestion(page).click();
+			const wording = dialog.getByRole("combobox", { name: "Question Text" });
+			await wording.pressSequentially("Child age range");
+			await expect(wording).toHaveValue("Child age range");
+			await expect(wording).toHaveAttribute("aria-expanded", "false");
+			await expect(dialog.getByRole("listbox")).toHaveCount(0);
+		} finally {
+			removeVariables([BROKEN]);
+		}
+		await dialog.getByRole("button", { name: "Add question", exact: true }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(questionList(page)).toContainText("Child age range");
 	});
 });
 
