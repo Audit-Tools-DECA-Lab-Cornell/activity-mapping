@@ -92,7 +92,8 @@ export default defineConfig({
 		},
 		{
 			name: "tablet-768",
-			testMatch: /(honesty|screenshots)\.spec\.ts$/,
+			// WEB-67's library flows also run here, and call axe themselves.
+			testMatch: /(honesty|screenshots|library-flows)\.spec\.ts$/,
 			dependencies: ["setup"],
 			use: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2 },
 			metadata: { axe: false }
