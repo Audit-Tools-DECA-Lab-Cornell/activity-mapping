@@ -24,6 +24,7 @@ const base = {
 		supportsTablet: true,
 		bundleIdentifier: applicationId,
 		requireFullScreen: true,
+		appleTeamId: "86QG5CGM7V",
 		infoPlist: {
 			ITSAppUsesNonExemptEncryption: false,
 		},
@@ -81,11 +82,11 @@ const base = {
 		typedRoutes: true,
 	},
 	backgroundColor: "#F0F3EC",
-	owner: "yee-decalab-cornell",
+	owner: "decalab-cornell",
 	extra: {
 		router: {},
 		eas: {
-			projectId: "f4d17ed8-bac9-4bcd-b13b-4fb3bcd339f1",
+			projectId: "41607db6-dc6a-4d53-b0c3-69551634cdbd",
 		},
 	},
 } satisfies ExpoConfig;
