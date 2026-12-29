@@ -425,6 +425,42 @@ export function controls(call, device, signal) {
     fill,
     bringIntoView,
     chooseAnswer,
+    async openDeletionSettings() {
+      for (let i = 0; i < 8; i++) {
+        const rows = await screen();
+        const review = rows.find(
+          (row) =>
+            row.label === "Review account deletion" && row.enabled !== false,
+        );
+        const box = review?.coordinates;
+        if (
+          box &&
+          box.y >= 80 &&
+          box.y + box.height <= 800 &&
+          box.height > 20
+        ) {
+          await send("click_on_screen_at_coordinates", {
+            x: Math.round(box.x + box.width / 2),
+            y: Math.round(box.y + box.height / 2),
+          });
+          await sleep(650, undefined, { signal });
+          if (
+            (await screen()).some((row) =>
+              /What deleting does|Delete your account\?/i.test(row.label ?? ""),
+            )
+          )
+            return;
+        }
+        await send("swipe_on_screen", {
+          direction: "up",
+          x: 195,
+          y: 720,
+          distance: 470,
+        });
+        await sleep(450, undefined, { signal });
+      }
+      throw Error("Review account deletion could not be opened.");
+    },
     async enterDescription(value) {
       const field = /^Describe the play event(?: |$)/i;
       const role = /textview|textfield|input/i;
@@ -587,9 +623,10 @@ export async function walkthrough(ui, login, { settingsOnly = false } = {}) {
 async function showDeletionSettings(ui) {
   await ui.tap(/^projects-account$|^Account(,|$)/i, false, /button|tab/i);
   await ui.capture?.("05b-account");
-  await ui.tap(/^Review account deletion$/, true);
+  if (ui.openDeletionSettings) await ui.openDeletionSettings();
+  else await ui.tap(/^Review account deletion$/, true);
   await ui.capture?.("06a-settings");
-  await ui.see(/^What deleting does/i);
+  await ui.see(/What deleting does|Delete your account\?/i);
   await ui.capture?.("06-account-deletion-settings");
 }
 
