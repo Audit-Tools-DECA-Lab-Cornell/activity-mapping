@@ -38,8 +38,12 @@ type Theme = "day" | "dusk";
 const THEMES: readonly Theme[] = ["day", "dusk"];
 
 /** Opens every page of the test in the theme, as the account menu's choice kept in this browser would. */
+/** The theme the running test opens pages in; checkScreen checks every screen against it. */
+let currentTheme: Theme = "day";
+
 function useTheme(theme: Theme) {
 	test.beforeEach(async ({ page }) => {
+		currentTheme = theme;
 		await page.addInitScript(choice => {
 			try {
 				localStorage.setItem("fm-theme", choice);
@@ -157,6 +161,7 @@ const saveDraft = (page: Page) => page.getByRole("button", { name: "Save draft",
 
 /** Both checks on the screen as it stands: no sideways scroll at this width, and axe. */
 async function checkScreen(page: Page, what: string) {
+	await expect(page.locator("html"), `${what} is in ${currentTheme}`).toHaveAttribute("data-theme", currentTheme);
 	await noSidewaysScroll(page, what);
 	await expectAxeClean(page, what);
 }
@@ -366,16 +371,22 @@ for (const theme of THEMES) {
 
 		test("flow 4: changes an Organization variable a template lists", async ({ page }) => {
 			test.setTimeout(180_000);
+			// The owner's published form, made in flow 1, keeps the copy it was made with.
+			const copyOption = () =>
+				(
+					storedQuestions(`flow-owner-${theme}-${run}-v1`).find(question => question.label === GATE.label) as
+						| { options?: { label: string }[] }
+						| undefined
+				)?.options?.[0]?.label;
+			const before = copyOption();
+			expect(before, "the published form has a copy of the variable").toBeTruthy();
 			const edited = await changeVariable(page, orgPath(`library/variables/${GATE.id}`), GATE.id, true, theme);
 			const [[settings] = []] = sql(
 				`SELECT settings::text FROM fieldmaps.library_variables WHERE id = '${GATE.id}'`
 			);
 			expect(JSON.parse(settings ?? "{}").options[0].label).toBe(edited);
-			// The owner's published form keeps its copy.
-			const copy = storedQuestions(`flow-owner-${theme}-${run}-v1`).find(
-				question => question.label === GATE.label
-			) as { options?: { label: string }[] } | undefined;
-			expect(copy?.options?.[0]?.label).toBe(theme === "day" ? "Open" : `Edited ${run} day`);
+			expect(copyOption()).toBe(before);
+			expect(copyOption()).not.toBe(edited);
 		});
 	});
 
